@@ -315,3 +315,28 @@ def test_wgc_regions_of_a_window():
 def test_wgc_bad_window_is_window_unavailable():
     with pytest.raises(scc_native.WindowUnavailable):
         scc_native.grab_window(0x7FFFFFF0, [(0, 0, 10, 10)])
+
+
+def test_native_calls_leave_the_thread_free_for_single_threaded_com():
+    """After OCR and a screen copy on a thread, Python code there can still
+    make it single-threaded (comtypes, which dxcam imports, does on import:
+    it failed with "Cannot change thread mode" when the OCR had put the
+    thread in the multithreaded apartment)."""
+    out = {}
+
+    def run():
+        scc_native.ocr_words(np.asarray(text_image("kills 12")))
+        try:
+            scc_native.grab_box(0, 0, 64, 64)
+        except RuntimeError:
+            pass
+        ole32 = ctypes.windll.ole32
+        ole32.CoInitializeEx.restype = ctypes.c_long
+        out["hr"] = ole32.CoInitializeEx(None, 0x2)   # COINIT_APARTMENTTHREADED
+        if out["hr"] in (0, 1):
+            ole32.CoUninitialize()
+
+    t = threading.Thread(target=run)
+    t.start()
+    t.join()
+    assert out["hr"] in (0, 1), hex(out["hr"] & 0xFFFFFFFF)   # not RPC_E_CHANGED_MODE (0x80010106)

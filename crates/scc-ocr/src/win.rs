@@ -7,15 +7,19 @@ use windows::Globalization::Language;
 use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
 use windows::Media::Ocr::OcrEngine;
 use windows::Storage::Streams::DataWriter;
-use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
+use windows::Win32::System::Com::CoIncrementMTAUsage;
 
 fn ensure_apartment() {
     thread_local! { static DONE: Once = const { Once::new() }; }
-    // A thread nobody initialised COM on joins the multithreaded apartment;
-    // one that's already in an apartment (e.g. a GUI thread) is left as is.
+    // Keep the process's implicit multithreaded apartment alive, so WinRT
+    // works on a thread nobody initialised COM on, WITHOUT putting the
+    // calling thread itself in an apartment: Python code on the same thread
+    // may still CoInitialize it as single-threaded later (comtypes, which
+    // dxcam imports, does on import and fails if the thread were already MTA:
+    // "Cannot change thread mode after it is set").
     DONE.with(|once| {
         once.call_once(|| unsafe {
-            let _ = RoInitialize(RO_INIT_MULTITHREADED);
+            let _ = CoIncrementMTAUsage();
         })
     });
 }

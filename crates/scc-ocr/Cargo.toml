@@ -21,4 +21,5 @@ windows = { workspace = true, features = [
     "Storage_Streams",
     "Win32_Foundation",
     "Win32_System_WinRT",
+    "Win32_System_Com",
 ] }
