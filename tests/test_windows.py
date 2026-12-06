@@ -129,34 +129,111 @@ def test_grab_box_matches_pil():
 
 
 class ColourWindow:
-    """A tkinter window: client 320x200, left half red, right half blue."""
+    """A plain Win32 window (ctypes; no tkinter): client 320x200, left half
+    red, right half blue, painted on WM_PAINT."""
 
     W, H = 320, 200
+    CLASS = "SccNativeCaptureTest"
 
     def __enter__(self):
-        import tkinter
-        try:
-            self.root = tkinter.Tk()
-        except tkinter.TclError as e:
-            pytest.skip(f"can't open a window here: {e}")
-        self.root.title("scc_native capture test")
-        self.root.geometry(f"{self.W}x{self.H}+60+60")
-        self.root.attributes("-topmost", True)
-        c = tkinter.Canvas(self.root, width=self.W, height=self.H, highlightthickness=0, bd=0)
-        c.pack()
-        c.create_rectangle(0, 0, self.W // 2, self.H, fill="#ff0000", width=0)
-        c.create_rectangle(self.W // 2, 0, self.W, self.H, fill="#0000ff", width=0)
+        from ctypes import wintypes as wt
+        self.user32 = user32 = ctypes.windll.user32
+        gdi32, kernel32 = ctypes.windll.gdi32, ctypes.windll.kernel32
+        LRESULT = ctypes.c_ssize_t
+        WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+
+        class WNDCLASSW(ctypes.Structure):
+            _fields_ = [("style", wt.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                        ("cbWndExtra", ctypes.c_int), ("hInstance", wt.HINSTANCE), ("hIcon", wt.HICON),
+                        ("hCursor", wt.HANDLE), ("hbrBackground", wt.HBRUSH), ("lpszMenuName", wt.LPCWSTR),
+                        ("lpszClassName", wt.LPCWSTR)]
+
+        class PAINTSTRUCT(ctypes.Structure):
+            _fields_ = [("hdc", wt.HDC), ("fErase", wt.BOOL), ("rcPaint", wt.RECT), ("fRestore", wt.BOOL),
+                        ("fIncUpdate", wt.BOOL), ("rgbReserved", ctypes.c_byte * 32)]
+
+        user32.DefWindowProcW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+        user32.DefWindowProcW.restype = LRESULT
+        user32.BeginPaint.argtypes = [wt.HWND, ctypes.POINTER(PAINTSTRUCT)]
+        user32.BeginPaint.restype = wt.HDC
+        user32.EndPaint.argtypes = [wt.HWND, ctypes.POINTER(PAINTSTRUCT)]
+        user32.GetClientRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+        user32.FillRect.argtypes = [wt.HDC, ctypes.POINTER(wt.RECT), wt.HBRUSH]
+        user32.CreateWindowExW.argtypes = [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, ctypes.c_int, ctypes.c_int,
+                                           ctypes.c_int, ctypes.c_int, wt.HWND, wt.HMENU, wt.HINSTANCE, wt.LPVOID]
+        user32.CreateWindowExW.restype = wt.HWND
+        user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
+        user32.AdjustWindowRectEx.argtypes = [ctypes.POINTER(wt.RECT), wt.DWORD, wt.BOOL, wt.DWORD]
+        user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                        wt.UINT]
+        user32.InvalidateRect.argtypes = [wt.HWND, ctypes.c_void_p, wt.BOOL]
+        user32.DestroyWindow.argtypes = [wt.HWND]
+        user32.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
+        user32.UpdateWindow.argtypes = [wt.HWND]
+        user32.PeekMessageW.argtypes = [ctypes.POINTER(wt.MSG), wt.HWND, wt.UINT, wt.UINT, wt.UINT]
+        user32.TranslateMessage.argtypes = [ctypes.POINTER(wt.MSG)]
+        user32.DispatchMessageW.argtypes = [ctypes.POINTER(wt.MSG)]
+        gdi32.CreateSolidBrush.argtypes = [wt.COLORREF]
+        gdi32.CreateSolidBrush.restype = wt.HBRUSH
+        gdi32.DeleteObject.argtypes = [wt.HGDIOBJ]
+        kernel32.GetModuleHandleW.restype = wt.HMODULE
+
+        def proc(hwnd, msg, wp, lp):
+            if msg == 0x000F:   # WM_PAINT
+                ps = PAINTSTRUCT()
+                hdc = user32.BeginPaint(hwnd, ctypes.byref(ps))
+                r = wt.RECT()
+                user32.GetClientRect(hwnd, ctypes.byref(r))
+                half = r.right // 2
+                for colour, box in ((0x0000FF, wt.RECT(0, 0, half, r.bottom)),        # COLORREF is 0x00BBGGRR
+                                    (0xFF0000, wt.RECT(half, 0, r.right, r.bottom))):
+                    brush = gdi32.CreateSolidBrush(colour)
+                    user32.FillRect(hdc, ctypes.byref(box), brush)
+                    gdi32.DeleteObject(brush)
+                user32.EndPaint(hwnd, ctypes.byref(ps))
+                return 0
+            if msg == 0x0014:   # WM_ERASEBKGND (all painted in WM_PAINT)
+                return 1
+            return user32.DefWindowProcW(hwnd, msg, wp, lp)
+
+        self._proc = WNDPROC(proc)   # (kept alive while the window is)
+        hinst = kernel32.GetModuleHandleW(None)
+        wc = WNDCLASSW(style=3, lpfnWndProc=self._proc, hInstance=hinst, lpszClassName=self.CLASS)
+        user32.RegisterClassW(ctypes.byref(wc))   # (fails harmlessly when already registered)
+        self.style, self.exstyle = 0x10CF0000, 0x8    # WS_OVERLAPPEDWINDOW | WS_VISIBLE, WS_EX_TOPMOST
+        w, h = self._outer(self.W, self.H)
+        self.hwnd = user32.CreateWindowExW(self.exstyle, self.CLASS, "scc_native capture test", self.style,
+                                           60, 60, w, h, None, None, hinst, None)
+        if not self.hwnd:
+            pytest.skip(f"can't open a window here (error {ctypes.GetLastError()})")
+        user32.ShowWindow(self.hwnd, 5)
+        user32.UpdateWindow(self.hwnd)
         self.pump(0.5)
-        user32 = ctypes.windll.user32
-        user32.GetParent.restype = ctypes.c_void_p
-        self.hwnd = user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
         return self
 
+    def _outer(self, cw, ch):
+        from ctypes import wintypes as wt
+        r = wt.RECT(0, 0, cw, ch)
+        self.user32.AdjustWindowRectEx(ctypes.byref(r), self.style, False, self.exstyle)
+        return r.right - r.left, r.bottom - r.top
+
+    def resize(self, cw, ch):
+        w, h = self._outer(cw, ch)
+        self.user32.SetWindowPos(self.hwnd, None, 0, 0, w, h, 0x0002 | 0x0004)   # SWP_NOMOVE | SWP_NOZORDER
+        self.user32.InvalidateRect(self.hwnd, None, True)
+        self.pump(0.5)
+
     def pump(self, seconds):
+        from ctypes import wintypes as wt
         end = time.time() + seconds
-        while time.time() < end:
-            self.root.update()
-            time.sleep(0.01)
+        msg = wt.MSG()
+        while True:
+            while self.user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):   # PM_REMOVE
+                self.user32.TranslateMessage(ctypes.byref(msg))
+                self.user32.DispatchMessageW(ctypes.byref(msg))
+            if time.time() >= end:
+                break
+            time.sleep(0.005)
 
     def run(self, fn, seconds=8.0):
         """fn() on another thread (the GIL is free while it waits), with this
@@ -173,18 +250,15 @@ class ColourWindow:
         t.start()
         end = time.time() + seconds
         while t.is_alive() and time.time() < end:
-            self.root.update()
-            time.sleep(0.005)
+            self.pump(0.005)
         t.join()
         if "err" in box:
             raise box["err"]
         return box["out"]
 
     def __exit__(self, *exc):
-        try:
-            self.root.destroy()
-        except Exception:
-            pass
+        self.user32.DestroyWindow(self.hwnd)
+        self.pump(0.1)
 
 
 def is_colour(a, rgb, tol=40):
@@ -229,8 +303,7 @@ def test_wgc_regions_of_a_window():
         assert is_colour(full[:, :w.W // 2 - 2], (255, 0, 0)) and is_colour(full[:, w.W // 2 + 2:], (0, 0, 255))
 
         # the window changes size: the frame pool is recreated
-        w.root.geometry(f"{w.W + 80}x{w.H + 40}")
-        w.pump(0.5)
+        w.resize(w.W + 80, w.H + 40)
         full = w.run(lambda: scc_native.grab_window_full(w.hwnd))
         assert full.shape == (w.H + 40, w.W + 80, 3)
         assert scc_native.release_window(w.hwnd) is True
