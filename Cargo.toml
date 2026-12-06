@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/owenbparker/SCCBroadcast-ReWritten"
+rust-version = "1.80"
+
+[workspace.dependencies]
+scc-vision = { path = "crates/scc-vision" }
+scc-capture = { path = "crates/scc-capture" }
+scc-ocr = { path = "crates/scc-ocr" }
+ndarray = "0.17"
+rayon = "1"
+matrixmultiply = { version = "0.3", default-features = false, features = ["std", "avx512"] }
+thiserror = "2"
+windows = "0.62"
+pyo3 = { version = "0.30", features = ["abi3-py312"] }
+numpy = "0.30"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3

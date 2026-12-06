@@ -1,0 +1,20 @@
+[package]
+name = "scc-native-py"
+description = "scc_native: the Python extension module the current (Python) SCC Broadcast Engine uses for its hot paths"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "scc_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+scc-vision = { workspace = true }
+scc-capture = { workspace = true }
+scc-ocr = { workspace = true }
+pyo3 = { workspace = true }
+numpy = { workspace = true }

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "scc-native"
+description = "Native (Rust) hot paths for the SCC Broadcast Engine screen readers: template matching, screen/window capture, Windows OCR"
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26"]
+license = { text = "MIT" }
+classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: Implementation :: CPython"]
+dynamic = ["version"]
+
+[tool.maturin]
+manifest-path = "crates/scc-native-py/Cargo.toml"
+module-name = "scc_native"
+features = ["pyo3/extension-module"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
