@@ -1,5 +1,6 @@
 use super::{OcrError, Result, Word};
 use std::cell::RefCell;
+use std::mem::ManuallyDrop;
 use std::sync::Once;
 
 use windows::core::HSTRING;
@@ -27,7 +28,11 @@ fn ensure_apartment() {
 thread_local! {
     // One engine per thread (OcrEngine is agile, but recognitions running at
     // once on one engine aren't documented as safe; an engine is cheap).
-    static ENGINE: RefCell<Option<OcrEngine>> = const { RefCell::new(None) };
+    // Never released: a thread-local's destructor runs at thread or process
+    // exit, when releasing a WinRT object can crash the process (the app's
+    // smoke test ended with 0xC0000409 after it had passed). The reader's
+    // threads live as long as the app, so nothing builds up.
+    static ENGINE: RefCell<Option<ManuallyDrop<OcrEngine>>> = const { RefCell::new(None) };
 }
 
 fn create() -> Result<OcrEngine> {
@@ -44,7 +49,7 @@ fn with_engine<T>(f: impl FnOnce(&OcrEngine) -> Result<T>) -> Result<T> {
     ENGINE.with(|cell| {
         let mut slot = cell.borrow_mut();
         if slot.is_none() {
-            *slot = Some(create()?);
+            *slot = Some(ManuallyDrop::new(create()?));
         }
         f(slot.as_ref().expect("engine"))
     })

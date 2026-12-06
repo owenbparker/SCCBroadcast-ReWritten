@@ -340,3 +340,18 @@ def test_native_calls_leave_the_thread_free_for_single_threaded_com():
     t.start()
     t.join()
     assert out["hr"] in (0, 1), hex(out["hr"] & 0xFFFFFFFF)   # not RPC_E_CHANGED_MODE (0x80010106)
+
+
+def test_process_exits_cleanly_after_ocr_and_capture():
+    """A program that read text (on its main thread and another) and copied
+    the screen ends with exit code 0, every time (a WinRT engine released
+    while the process was ending crashed it with 0xC0000409)."""
+    import subprocess
+    code = ("import threading, numpy as np, scc_native\n"
+            "img = np.full((40, 200), 255, np.uint8); img[10:30, 20:60] = 0\n"
+            "scc_native.ocr_words(img); scc_native.capabilities()\n"
+            "t = threading.Thread(target=lambda: scc_native.ocr_words(img)); t.start(); t.join()\n"
+            "try:\n    scc_native.grab_box(0, 0, 32, 32)\nexcept RuntimeError:\n    pass\n")
+    for _ in range(15):
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=60)
+        assert r.returncode == 0, (hex(r.returncode & 0xFFFFFFFF), r.stderr.decode(errors="replace")[-500:])
