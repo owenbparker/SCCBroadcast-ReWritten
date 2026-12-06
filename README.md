@@ -32,6 +32,26 @@ screen copy). The GFX Engine's HTTP servers share that process and stalled.
 Doing the work in native code with the GIL released, copying only the
 regions that are read, fixes that without rewriting the app.
 
+## Rules every phase keeps
+
+These are features the current app (owenbparker/SCCBroadcastEngine) has, so
+the Rust app must have them too. New features are added to both repos.
+
+- **Update channels (Stable / Nightly).** Settings > Updates picks the
+  channel. Stable installs normal releases only (GitHub `releases/latest`,
+  published from main). Nightly installs the newest build, pre-releases
+  (test builds from other branches) included. The choice is the file
+  `test-channel.txt` next to the app (present = Nightly), so it survives
+  updates and both apps read the same setting. Releases and test builds count
+  up together (v2.0.N), so a PC switched back to Stable while on a test build
+  is offered the latest release even though its number is lower (the app
+  checks `releases/tags/<its version>` for `prerelease`). Updates keep the
+  replaced version for "Go back", and wait while a match is being read.
+- **User data is never lost or hidden.** Same data folder layout, unknown
+  fields kept on save, a dated backup before migrations and updates.
+- **Same ports, URLs and APIs**, so OBS/vMix browser sources, Companion
+  buttons and cam links keep working.
+
 ## Layout
 
 ```
