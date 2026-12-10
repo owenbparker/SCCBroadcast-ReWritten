@@ -51,6 +51,13 @@ the Rust app must have them too. New features are added to both repos.
   fields kept on save, a dated backup before migrations and updates.
 - **Same ports, URLs and APIs**, so OBS/vMix browser sources, Companion
   buttons and cam links keep working.
+- **Show health (pre-show checklist).** One page (top bar chip + System >
+  Show health) lists every check green/amber/red with a "Fix it" that opens
+  the right page: each game HUD's client, reader, engine link and cam links;
+  OBS on this PC and OBS browser sources on the outputs; teams, logos,
+  tournament, the fonts the graphics use, sponsor logos; Multistream's relay.
+  Same JSON as SCCBE's `/api/health` (shell) and the engine's `/api/health`.
+  The logic is `crates/scc-health`.
 
 ## Layout
 

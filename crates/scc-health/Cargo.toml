@@ -1,0 +1,13 @@
+[package]
+name = "scc-health"
+description = "Show health: the pre-show checklist (readers, engine link, cams, fonts, sponsors, OBS sources, relay)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
