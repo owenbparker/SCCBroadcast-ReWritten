@@ -51,6 +51,12 @@ the Rust app must have them too. New features are added to both repos.
   fields kept on save, a dated backup before migrations and updates.
 - **Same ports, URLs and APIs**, so OBS/vMix browser sources, Companion
   buttons and cam links keep working.
+- **Saved match stats ("Save stats and export data").** One JSON file a save
+  in `<data>/gfxengine/match-stats/` (same layout as SCCBE's
+  `matchstats.py`), deleted saves moved to `.deleted/`, exported as a zip of
+  `matches.csv`, `players.csv`, `matches.json`. Head to Head and Recent
+  Results each have "Fill in data manually" / "Recent match data"; Head to
+  Head counts the last N matches. The logic is `crates/scc-matchstats`.
 
 ## Layout
 
