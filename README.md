@@ -57,6 +57,13 @@ the Rust app must have them too. New features are added to both repos.
   `matches.csv`, `players.csv`, `matches.json`. Head to Head and Recent
   Results each have "Fill in data manually" / "Recent match data"; Head to
   Head counts the last N matches. The logic is `crates/scc-matchstats`.
+- **Rocket League stats to CSV, as the game sends them.** On by default,
+  folder picked on the RL HUD's Live Game page (default
+  `Documents\SCC Rocket League stats`): `Live - players.csv`, one file a
+  match in `Matches\` (Live, then Final), and `All players.csv`,
+  `All matches.csv`, `All goals.csv` that are only ever added to. Same files,
+  columns and `csv-export.json` as SCCBE's `apps/rlhud/rlhud/csvexport.py`.
+  The logic is `crates/scc-rlcsv`.
 
 ## Layout
 
