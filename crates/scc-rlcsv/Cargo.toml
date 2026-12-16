@@ -1,0 +1,12 @@
+[package]
+name = "scc-rlcsv"
+description = "Rocket League stats to CSV, as the game sends them (live file, a file a match, All players / matches / goals)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
