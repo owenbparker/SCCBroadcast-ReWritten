@@ -1,0 +1,38 @@
+[package]
+name = "scc-shared"
+description = "What every SCC game HUD shares (the Python scc_shared package and the per-HUD copies): the GFX Engine link, browser control, Appearance, other networks, performance, Player Cams, scoreboard reading"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-capture = { path = "../scc-capture" }
+scc-ocr = { path = "../scc-ocr" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+ureq = { version = "3", default-features = false, features = ["json"] }
+regex = "1"
+rand = "0.9"
+sha1 = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+socket2 = "0.6"
+gethostname = "1"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+ab_glyph = "0.2"
+anyhow = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+] }
