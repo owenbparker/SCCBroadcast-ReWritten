@@ -250,7 +250,10 @@ def compare_reply(step, a, b, ignore):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scenarios", nargs="+")
-    ap.add_argument("--py-app", default=os.path.join(os.path.dirname(HERE), "sccbroadcastengine"))
+    # (a worktree under another folder has no ../sccbroadcastengine: then the usual checkout)
+    py_app = next((c for c in (os.path.join(os.path.dirname(HERE), "sccbroadcastengine"), "/home/user/sccbroadcastengine")
+                   if os.path.exists(c)), os.path.join(os.path.dirname(HERE), "sccbroadcastengine"))
+    ap.add_argument("--py-app", default=py_app)
     ap.add_argument("--python", default="/home/user/pyenv/bin/python" if os.path.exists("/home/user/pyenv/bin/python") else sys.executable)
     ap.add_argument("--rust-bin", default=os.path.join(HERE, "target", "debug", "SCCBroadcastEngine"))
     ap.add_argument("--keep", action="store_true")

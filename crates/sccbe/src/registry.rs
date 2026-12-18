@@ -36,7 +36,7 @@ pub static PARTS: &[PartDef] = &[
     part!("smash", "Smash Ultimate", "game", "smashhud", "/control", 8784, "smash.png", false, None),
     part!("ow", "Overwatch", "game", "owhud", "/start", 8785, "overwatch.png", true, None),
     part!("r6", "Rainbow Six Siege", "game", "r6hud", "/start", 8786, "r6.png", true, None),
-    part!("eafc", "EA SPORTS FC", "game", "eafchud", "/control", 8789, "eafc.png", false, None),
+    part!("eafc", "EA SPORTS FC", "game", "eafchud", "/control", 8789, "eafc.png", false, Some(scc_eafchud::start)),
     part!("builder", "HUD Builder", "tool", "hudbuilder", "/", 8800, "builder.svg", false, None),
     part!("stream", "Multistream", "tool", "multistream", "/", 8775, "stream.svg", false, None),
 ];

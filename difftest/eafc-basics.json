@@ -1,0 +1,30 @@
+{
+  "part": "eafc",
+  "port": 8789,
+  "why_ignored": "now: the time; app.data_dir: each app has its own temporary data folder; gfx_engine.hud_id: a random ID made at the first start; lines.*.time: the clock",
+  "ignore": ["now", "app.data_dir", "config.gfx_engine.hud_id", "gfx_engine.hud_id", "lines.*.time"],
+  "steps": [
+    {"method": "GET", "path": "/api/state"},
+    {"method": "GET", "path": "/api/engine"},
+    {"method": "GET", "path": "/", "compare": "status"},
+    {"method": "GET", "path": "/start", "compare": "status"},
+    {"method": "GET", "path": "/control", "compare": "bytes"},
+    {"method": "GET", "path": "/overlay", "compare": "bytes"},
+    {"method": "GET", "path": "/cam?box=left", "compare": "bytes"},
+    {"method": "GET", "path": "/enginelink.js", "compare": "bytes"},
+    {"method": "GET", "path": "/shell.css", "compare": "bytes"},
+    {"method": "GET", "path": "/assets/cam_border.png", "compare": "bytes"},
+    {"method": "GET", "path": "/assets/cam_border_mask.svg", "compare": "bytes"},
+    {"method": "GET", "path": "/nope.html"},
+    {"method": "GET", "path": "/../config.json"},
+    {"method": "GET", "path": "/logos/none.png"},
+    {"method": "GET", "path": "/api/log"},
+    {"method": "GET", "path": "/api/log?after=1"},
+    {"method": "OPTIONS", "path": "/api/state", "compare": "status"},
+    {"method": "POST", "path": "/api/nothing", "body": {}},
+    {"method": "POST", "path": "/api/nothing", "body": "x"},
+    {"method": "POST", "path": "/api/update/check", "body": {}},
+    {"method": "GET", "path": "/api/state"}
+  ],
+  "files_after": ["eafchud/config.json"]
+}
