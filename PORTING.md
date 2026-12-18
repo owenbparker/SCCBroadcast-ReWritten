@@ -89,7 +89,8 @@ Background loops are `std::thread`s; shared state behind
 with `ureq` (blocking, always with timeouts). Do not use async in part code.
 Windows-only code goes behind `#[cfg(windows)]` (the `windows` crate) with a
 stub elsewhere, so everything builds and tests on Linux; check it with
-`cargo check -p <crate> --target x86_64-pc-windows-msvc`.
+`tools/wincheck.sh -p <crate>` (cargo check for x86_64-pc-windows-msvc with the clang-cl
+workaround ring needs).
 
 Add dependencies in **your crate's own Cargo.toml** with explicit versions
 (not the workspace table: several people edit at once). Prefer crates the
@@ -106,7 +107,13 @@ sha2/hmac, base64, zip 2, image 0.25, chrono, anyhow, thiserror.
    `cargo build -p sccbe`. Ignore only keys that are truly volatile (times,
    random ids), and say why in the scenario (`"why_ignored"`).
 3. `cargo test -p <crate>`, `cargo clippy -p <crate>` clean of errors, and
-   the Windows check above.
+   the Windows check above (`tools/wincheck.sh -p <crate>`).
+
+The reference port to copy for a game HUD is `crates/scc-eafchud` on
+`crates/scc-shared` (engine link, browser control, Appearance, Player Cam
+hub, perf, OCR table, screen grab): read scc-shared's crate docs first. Stop
+processes you started by their PID only (never pkill patterns: other people
+run the same programs).
 
 Build settings for this shared 4-core machine (several people build at
 once): `export PATH=$HOME/.cargo/bin:$PATH RUSTC_WRAPPER=sccache
