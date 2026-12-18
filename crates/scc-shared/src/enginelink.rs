@@ -166,11 +166,19 @@ pub fn http_get(url: &str, timeout: f64) -> Result<Vec<u8>, NetErr> {
     Ok(body)
 }
 
+/// `json.loads(body or b"{}")`.
 fn parse_json(body: &[u8]) -> Result<Value, NetErr> {
+    if body.is_empty() {
+        return Ok(Value::Object(Map::new()));
+    }
+    loads(body)
+}
+
+/// `json.loads(body)` with Python's error message.
+pub fn loads(body: &[u8]) -> Result<Value, NetErr> {
     let text = String::from_utf8_lossy(body);
-    let text = if text.trim().is_empty() { "{}".into() } else { text };
     scc_core::pyjson::loads(&text).map_err(|e| {
-        NetErr::Json(format!("Expecting value: line {} column {} (char {})", e.line(), e.column(), e.column().saturating_sub(1)))
+        NetErr::Json(scc_core::pyjson::loads_error(&text).unwrap_or_else(|| e.to_string()))
     })
 }
 
@@ -272,7 +280,7 @@ pub fn normalise(url: &str) -> Result<String, String> {
 /// The engine's `{"app", "name", "version", "id"}` at url, or None.
 pub fn hello(url: &str, timeout: f64) -> Option<Value> {
     let body = http_get(&format!("{}/api/hello", url), timeout).ok()?;
-    let info = parse_json(&body).ok()?;
+    let info = loads(&body).ok()?;
     if info.get("app").and_then(Value::as_str) == Some(APP) {
         Some(info)
     } else {
@@ -984,7 +992,7 @@ impl EngineLink {
         };
         let url = format!("{}/api/global{}", url, if eid.is_empty() { String::new() } else { format!("?engine={}", eid) });
         match http_get(&url, 5.0) {
-            Ok(body) => parse_json(&body).map_err(|e| LinkError::Value(format!("Couldn't reach the GFX Engine: {}", e.reason()))),
+            Ok(body) => loads(&body).map_err(|e| LinkError::Value(format!("Couldn't reach the GFX Engine: {}", e.reason()))),
             Err(e @ NetErr::Http { .. }) => {
                 let NetErr::Http { body, .. } = &e else { unreachable!() };
                 let reply = parse_json(body).unwrap_or(json!({}));

@@ -107,7 +107,7 @@ impl Req {
             return Ok(Value::Object(Default::default()));
         }
         let text = std::str::from_utf8(&self.body).map_err(|e| e.to_string())?;
-        crate::pyjson::loads(text).map_err(|e| python_json_error(&e))
+        crate::pyjson::loads(text).map_err(|e| crate::pyjson::loads_error(text).unwrap_or_else(|| python_json_error(&e)))
     }
 
     /// The body as a JSON object; anything else is `{}`.

@@ -473,8 +473,7 @@ impl EafcApp {
         let mut rosters: Map<String, Value> = Map::new();
         let got = (|| -> Result<Map<String, Value>, String> {
             let body = fetch(&format!("{}/api/roster/links", self.engine.url()))?;
-            let reply = scc_core::pyjson::loads(&String::from_utf8_lossy(&body))
-                .map_err(|e| format!("Expecting value: line {} column {} (char {})", e.line(), e.column(), e.column().saturating_sub(1)))?;
+            let reply = enginelink::loads(&body).map_err(|e| e.to_string())?;
             let sides = reply.get("sides").filter(|v| truthy(v)).cloned().unwrap_or(json!({}));
             let mut out = Map::new();
             for s in SIDES {

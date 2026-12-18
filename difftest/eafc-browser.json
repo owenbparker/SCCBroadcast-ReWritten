@@ -1,0 +1,326 @@
+{
+  "part": "eafc",
+  "port": 8789,
+  "why_ignored": "now: the time; app.data_dir: each app has its own temporary data folder; gfx_engine.hud_id: a random ID made at the first start; lines.*.time: the clock",
+  "ignore": [
+    "now",
+    "app.data_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "lines.*.time"
+  ],
+  "files": {
+    "eafchud/config.json": {
+      "left": {
+        "name": "St. Clair Saints",
+        "short": "SCS",
+        "logo": "",
+        "color": "#ff0000",
+        "player": "Hyper"
+      },
+      "right": {
+        "name": "Fuel",
+        "short": "FUEL",
+        "logo": "",
+        "color": "#0000ff",
+        "player": ""
+      },
+      "allow_network": false
+    },
+    "shell/browser-control.json": {
+      "on": true,
+      "code": "ABCDEFGH"
+    }
+  },
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/control",
+      "client": "lan",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/control?x=1&y=a%20b",
+      "client": "lan",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "client": "lan",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/overlay",
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/remote/login?next=/control",
+      "client": "lan",
+      "compare": "text"
+    },
+    {
+      "method": "GET",
+      "path": "/remote/login?next=//evil.example/",
+      "client": "lan",
+      "compare": "text"
+    },
+    {
+      "method": "GET",
+      "path": "/remote/login",
+      "client": "lan",
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONGCDE&next=/control",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=abcd-efgh&next=/control",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "redirect": false,
+      "compare_headers": [
+        "Location",
+        "Set-Cookie"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=ABCDEFGH&next=http://evil.example/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "redirect": false,
+      "compare_headers": [
+        "Location",
+        "Set-Cookie"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan",
+      "headers": {
+        "Cookie": "scc_bc=forged"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan",
+      "headers": {
+        "Cookie": "a=1; scc_bc=50787de799bc977b2d3b5f55621dec6c4b5cc8204b26bc5a1e8eee5a676a5805"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/control",
+      "client": "lan",
+      "headers": {
+        "Cookie": "scc_bc=50787de799bc977b2d3b5f55621dec6c4b5cc8204b26bc5a1e8eee5a676a5805"
+      },
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "From the tablet"
+      },
+      "client": "lan",
+      "headers": {
+        "Cookie": "scc_bc=50787de799bc977b2d3b5f55621dec6c4b5cc8204b26bc5a1e8eee5a676a5805"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "Same site"
+      },
+      "client": "lan",
+      "headers": {
+        "Cookie": "scc_bc=50787de799bc977b2d3b5f55621dec6c4b5cc8204b26bc5a1e8eee5a676a5805",
+        "Origin": "http://{lan}:8771"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "evil"
+      },
+      "client": "lan",
+      "headers": {
+        "Cookie": "scc_bc=50787de799bc977b2d3b5f55621dec6c4b5cc8204b26bc5a1e8eee5a676a5805",
+        "Origin": "http://evil.example"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "no cookie"
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c1",
+        "team": "Fuel",
+        "wait": 0
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "look": "glass"
+      },
+      "client": "lan",
+      "headers": {
+        "Cookie": "scc_bc=50787de799bc977b2d3b5f55621dec6c4b5cc8204b26bc5a1e8eee5a676a5805"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/control",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG0&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG1&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG2&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG3&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG4&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG5&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG6&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=WRONG7&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/remote/login",
+      "body": "code=ABCDEFGH&next=/",
+      "client": "lan",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "compare": "text"
+    }
+  ],
+  "files_after": [
+    "eafchud/config.json",
+    "eafchud/appearance.json"
+  ]
+}

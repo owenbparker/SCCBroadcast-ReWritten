@@ -1,0 +1,139 @@
+{
+  "part": "eafc",
+  "port": 8789,
+  "why_ignored": "now: the time; app.data_dir: each app has its own temporary data folder; gfx_engine.hud_id: a random ID made at the first start; lines.*.time: the clock; age: seconds since the last send",
+  "ignore": [
+    "now",
+    "app.data_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "lines.*.time",
+    "age",
+    "app.engine.age"
+  ],
+  "files": {
+    "eafchud/config.json": {
+      "left": {
+        "name": "St. Clair Saints",
+        "short": "SCS",
+        "logo": "",
+        "color": "#ff0000",
+        "player": "Hyper"
+      },
+      "right": {
+        "name": "Fuel",
+        "short": "FUEL",
+        "logo": "",
+        "color": "#0000ff",
+        "player": ""
+      }
+    }
+  },
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/use-global",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/roster",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/link",
+      "body": {
+        "side": "left",
+        "player": 0,
+        "ign": "Hyper"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "body": {
+        "url": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "body": {
+        "url": "127.0.0.1:1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "body": {
+        "url": "http://127.0.0.1:1/control",
+        "key": "12-34"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/key",
+      "body": {
+        "key": "12-34 56abc7890123456"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/key",
+      "body": {
+        "key": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/key",
+      "body": {
+        "key": 4321
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/disconnect",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/nothing",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/key",
+      "body": {
+        "key": "1",
+        "side": "up"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine/key"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "eafchud/config.json"
+  ]
+}

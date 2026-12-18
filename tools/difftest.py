@@ -26,8 +26,10 @@ fresh data folder made from the scenario's "files", one app after the other
         {"method": "POST", "path": "/api/name", "body": {"side": "left", "name": "Bo"},
          "ignore": ["version"], "client": "lan"},     # client "lan": sent from this PC's LAN address
         {"method": "GET", "path": "/control", "compare": "status"},   # only the status (+ type)
+        {"method": "GET", "path": "/", "redirect": false, "compare_headers": ["Location"]},
+                                            # a redirect itself (not followed), and headers compared
         {"sleep": 0.5}
-      ],
+      ],                                    # ("{lan}" in a header value: this PC's LAN address)
       "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
     }
 
@@ -115,11 +117,23 @@ def write_files(data, files):
                 json.dump(content, f, indent=2)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+_NO_PROXY = urllib.request.ProxyHandler({})   # (this PC: never a proxy)
+_FOLLOW = urllib.request.build_opener(_NO_PROXY)
+_STAY = urllib.request.build_opener(_NO_PROXY, _NoRedirect())
+
+
 def request(port, step, host):
+    """(status, Content-Type, body, {header: value} of compare_headers)."""
     method = step.get("method", "GET")
     body = step.get("body")
     data = None
-    headers = dict(step.get("headers") or {})
+    # ("{lan}" in a header: this PC's LAN address, e.g. an Origin from this same PC)
+    headers = {k: str(v).replace("{lan}", lan_ip()) for k, v in (step.get("headers") or {}).items()}
     if body is not None:
         if isinstance(body, (dict, list)):
             data = json.dumps(body).encode()
@@ -129,13 +143,16 @@ def request(port, step, host):
     elif method == "POST":
         data = b""
     req = urllib.request.Request(f"http://{host}:{port}{step['path']}", data=data, method=method, headers=headers)
+    opener = _FOLLOW if step.get("redirect", True) else _STAY
+    picked = lambda h: {k: h.get(k) for k in step.get("compare_headers", [])}
     try:
-        with urllib.request.urlopen(req, timeout=step.get("timeout", 15)) as r:
-            return r.status, r.headers.get("Content-Type", ""), r.read(step.get("max_bytes", -1) if step.get("max_bytes") else -1)
+        with opener.open(req, timeout=step.get("timeout", 15)) as r:
+            return (r.status, r.headers.get("Content-Type", ""),
+                    r.read(step.get("max_bytes", -1) if step.get("max_bytes") else -1), picked(r.headers))
     except urllib.error.HTTPError as e:
-        return e.code, e.headers.get("Content-Type", ""), e.read()
+        return e.code, e.headers.get("Content-Type", ""), e.read(), picked(e.headers)
     except Exception as e:   # (refused, timed out)
-        return -1, "", repr(e).encode()
+        return -1, "", repr(e).encode(), {}
 
 
 def run_app(name, cmd, cwd, scenario, keep, env_extra=None):
@@ -219,9 +236,12 @@ def as_json(body):
 
 def compare_reply(step, a, b, ignore):
     mode = step.get("compare")
-    sa, ta, ba = a
-    sb, tb, bb = b
+    sa, ta, ba, ha = a
+    sb, tb, bb, hb = b
     problems = []
+    for k in step.get("compare_headers", []):
+        if ha.get(k) != hb.get(k):
+            problems.append(f"header {k}: Python {ha.get(k)!r} != Rust {hb.get(k)!r}")
     if sa != sb:
         problems.append(f"status: Python {sa} != Rust {sb}" + (f" (Rust said {bb[:200]!r})" if sb != 200 else ""))
     base = lambda t: (t or "").split(";")[0].strip().lower()

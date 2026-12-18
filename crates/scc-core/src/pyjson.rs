@@ -291,6 +291,175 @@ pub fn py_str(v: &Value) -> String {
     }
 }
 
+/// What Python's `json.loads(text)` says about text that isn't JSON
+/// ("Expecting value: line 1 column 1 (char 0)", "Expecting ',' delimiter:
+/// ...", "Extra data: ..."), the same message at the same place (Python
+/// 3.13's scanner). None when Python would read it.
+pub fn loads_error(text: &str) -> Option<String> {
+    let s: Vec<char> = text.chars().collect();
+    let err = match py_scan::document(&s) {
+        Ok(()) => return None,
+        Err(e) => e,
+    };
+    let (msg, pos) = err;
+    let line = s[..pos].iter().filter(|c| **c == '\n').count() + 1;
+    let col = match s[..pos].iter().rposition(|c| *c == '\n') {
+        Some(nl) => pos - nl,
+        None => pos + 1,
+    };
+    Some(format!("{}: line {} column {} (char {})", msg, line, col, pos))
+}
+
+mod py_scan {
+    type R = Result<usize, (&'static str, usize)>;
+
+    fn ws(s: &[char], mut i: usize) -> usize {
+        while i < s.len() && matches!(s[i], ' ' | '\t' | '\n' | '\r') {
+            i += 1;
+        }
+        i
+    }
+
+    fn lit(s: &[char], i: usize, w: &str) -> bool {
+        let w: Vec<char> = w.chars().collect();
+        s.len() >= i + w.len() && s[i..i + w.len()] == w[..]
+    }
+
+    pub fn document(s: &[char]) -> Result<(), (&'static str, usize)> {
+        let i = ws(s, 0);
+        let end = ws(s, value(s, i)?);
+        if end != s.len() {
+            return Err(("Extra data", end));
+        }
+        Ok(())
+    }
+
+    fn value(s: &[char], i: usize) -> R {
+        let Some(&c) = s.get(i) else { return Err(("Expecting value", i)) };
+        match c {
+            '"' => string(s, i + 1),
+            '{' => object(s, i + 1),
+            '[' => array(s, i + 1),
+            'n' if lit(s, i, "null") => Ok(i + 4),
+            't' if lit(s, i, "true") => Ok(i + 4),
+            'f' if lit(s, i, "false") => Ok(i + 5),
+            'N' if lit(s, i, "NaN") => Ok(i + 3),
+            'I' if lit(s, i, "Infinity") => Ok(i + 8),
+            '-' if lit(s, i, "-Infinity") => Ok(i + 9),
+            '-' | '0'..='9' => number(s, i),
+            _ => Err(("Expecting value", i)),
+        }
+    }
+
+    fn number(s: &[char], i: usize) -> R {
+        let mut j = i;
+        if s.get(j) == Some(&'-') {
+            j += 1;
+        }
+        match s.get(j) {
+            Some('0') => j += 1,
+            Some('1'..='9') => {
+                while s.get(j).map(|c| c.is_ascii_digit()).unwrap_or(false) {
+                    j += 1;
+                }
+            }
+            _ => return Err(("Expecting value", i)),
+        }
+        if s.get(j) == Some(&'.') && s.get(j + 1).map(|c| c.is_ascii_digit()).unwrap_or(false) {
+            j += 1;
+            while s.get(j).map(|c| c.is_ascii_digit()).unwrap_or(false) {
+                j += 1;
+            }
+        }
+        if matches!(s.get(j), Some('e') | Some('E')) {
+            let mut k = j + 1;
+            if matches!(s.get(k), Some('+') | Some('-')) {
+                k += 1;
+            }
+            if s.get(k).map(|c| c.is_ascii_digit()).unwrap_or(false) {
+                while s.get(k).map(|c| c.is_ascii_digit()).unwrap_or(false) {
+                    k += 1;
+                }
+                j = k;
+            }
+        }
+        Ok(j)
+    }
+
+    fn string(s: &[char], mut i: usize) -> R {
+        let begin = i - 1;
+        loop {
+            let Some(&c) = s.get(i) else { return Err(("Unterminated string starting at", begin)) };
+            match c {
+                '"' => return Ok(i + 1),
+                '\\' => {
+                    let Some(&e) = s.get(i + 1) else { return Err(("Unterminated string starting at", begin)) };
+                    match e {
+                        '"' | '\\' | '/' | 'b' | 'f' | 'n' | 'r' | 't' => i += 2,
+                        'u' => {
+                            let hex = s.get(i + 2..i + 6).map(|h| h.iter().all(|c| c.is_ascii_hexdigit())).unwrap_or(false);
+                            if !hex {
+                                return Err(("Invalid \\uXXXX escape", i + 1));
+                            }
+                            i += 6;
+                        }
+                        _ => return Err(("Invalid \\escape", i)),
+                    }
+                }
+                c if (c as u32) < 0x20 => return Err(("Invalid control character at", i)),
+                _ => i += 1,
+            }
+        }
+    }
+
+    fn object(s: &[char], i: usize) -> R {
+        let mut i = ws(s, i);
+        if s.get(i) == Some(&'}') {
+            return Ok(i + 1);
+        }
+        loop {
+            if s.get(i) != Some(&'"') {
+                return Err(("Expecting property name enclosed in double quotes", i));
+            }
+            i = ws(s, string(s, i + 1)?);
+            if s.get(i) != Some(&':') {
+                return Err(("Expecting ':' delimiter", i));
+            }
+            i = ws(s, value(s, ws(s, i + 1))?);
+            match s.get(i) {
+                Some('}') => return Ok(i + 1),
+                Some(',') => {}
+                _ => return Err(("Expecting ',' delimiter", i)),
+            }
+            let comma = i;
+            i = ws(s, i + 1);
+            if s.get(i) == Some(&'}') {
+                return Err(("Illegal trailing comma before end of object", comma));
+            }
+        }
+    }
+
+    fn array(s: &[char], i: usize) -> R {
+        let mut i = ws(s, i);
+        if s.get(i) == Some(&']') {
+            return Ok(i + 1);
+        }
+        loop {
+            i = ws(s, value(s, i)?);
+            match s.get(i) {
+                Some(']') => return Ok(i + 1),
+                Some(',') => {}
+                _ => return Err(("Expecting ',' delimiter", i)),
+            }
+            let comma = i;
+            i = ws(s, i + 1);
+            if s.get(i) == Some(&']') {
+                return Err(("Illegal trailing comma before end of array", comma));
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -324,6 +493,32 @@ mod tests {
         ] {
             assert_eq!(py_float(f), s);
         }
+    }
+
+    #[test]
+    fn errors_like_python() {
+        for (t, m) in [
+            ("not json", "Expecting value: line 1 column 1 (char 0)"),
+            ("", "Expecting value: line 1 column 1 (char 0)"),
+            ("  ", "Expecting value: line 1 column 3 (char 2)"),
+            ("{", "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"),
+            ("{\"a\"", "Expecting ':' delimiter: line 1 column 5 (char 4)"),
+            ("{\"a\":1", "Expecting ',' delimiter: line 1 column 7 (char 6)"),
+            ("{\"a\":1,}", "Illegal trailing comma before end of object: line 1 column 7 (char 6)"),
+            ("[1,]", "Illegal trailing comma before end of array: line 1 column 3 (char 2)"),
+            ("\"abc", "Unterminated string starting at: line 1 column 1 (char 0)"),
+            ("\"a\\x\"", "Invalid \\escape: line 1 column 3 (char 2)"),
+            ("\"\\u12\"", "Invalid \\uXXXX escape: line 1 column 3 (char 2)"),
+            ("\"a\u{1}\"", "Invalid control character at: line 1 column 3 (char 2)"),
+            ("1 2", "Extra data: line 1 column 3 (char 2)"),
+            ("01", "Extra data: line 1 column 2 (char 1)"),
+            ("1.", "Extra data: line 1 column 2 (char 1)"),
+            ("\n\n  x", "Expecting value: line 3 column 3 (char 4)"),
+            ("{\"a\": [1, {\"b\": }]}", "Expecting value: line 1 column 17 (char 16)"),
+        ] {
+            assert_eq!(loads_error(t).as_deref(), Some(m), "{:?}", t);
+        }
+        assert_eq!(loads_error("{\"a\": [1, -2.5e3, null, NaN]}"), None);
     }
 
     #[test]
