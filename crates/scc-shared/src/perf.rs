@@ -202,8 +202,10 @@ pub fn watched() -> bool {
 
 // --- the pages' frame reports ---------------------------------------------------------
 
-fn frames_map() -> &'static Mutex<Vec<((String, String, String), Value)>> {
-    static F: OnceLock<Mutex<Vec<((String, String, String), Value)>>> = OnceLock::new();
+type FrameList = Vec<((String, String, String), Value)>;
+
+fn frames_map() -> &'static Mutex<FrameList> {
+    static F: OnceLock<Mutex<FrameList>> = OnceLock::new();
     F.get_or_init(|| Mutex::new(Vec::new()))
 }
 

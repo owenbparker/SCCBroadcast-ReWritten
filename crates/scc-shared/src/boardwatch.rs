@@ -50,6 +50,7 @@ type Grab<P> = Box<dyn Fn() -> (Option<P>, String) + Send + Sync>;
 type Read<P> = Box<dyn Fn(&P) -> Result<Value, String> + Send + Sync>;
 type Take = Box<dyn Fn(&Value) -> Option<String> + Send + Sync>;
 type Enabled = Box<dyn Fn() -> bool + Send + Sync>;
+type LogFn = Box<dyn Fn(&str) + Send + Sync>;
 
 struct WatchState {
     status: String,
@@ -65,7 +66,7 @@ pub struct BoardWatch<P: Send + 'static> {
     enabled: Enabled,
     pub every: f64,
     pub per_team: usize,
-    log: Option<Box<dyn Fn(&str) + Send + Sync>>,
+    log: Option<LogFn>,
     st: Mutex<WatchState>,
     stop: AtomicBool,
 }

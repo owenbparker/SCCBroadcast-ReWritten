@@ -458,6 +458,8 @@ impl Event {
 }
 
 pub type Fetch<'a> = dyn Fn(&str) -> Result<Vec<u8>, String> + 'a;
+/// How the logo/sponsor savers report what they did: `(level, message)`.
+pub type SaveLog<'a> = &'a dyn Fn(&str, &str);
 pub type SnapshotFn = Box<dyn Fn() -> Result<Value, String> + Send + Sync>;
 pub type ApplyGlobalFn = Box<dyn Fn(&Value, &Fetch) -> Result<String, String> + Send + Sync>;
 pub type LoadFn = Box<dyn Fn() -> Value + Send + Sync>;
@@ -1362,7 +1364,7 @@ pub fn take_tournament_logos(
     applied: &mut Map<String, Value>,
     have: &Value,
     force: bool,
-    log: Option<&dyn Fn(&str, &str)>,
+    log: Option<SaveLog>,
 ) -> Map<String, Value> {
     let mut out = Map::new();
     for (key, ukey, base) in [
@@ -1442,7 +1444,7 @@ pub fn save_sponsors(
     fetch: &Fetch,
     folder: &Path,
     prefix: &str,
-    log: Option<&dyn Fn(&str, &str)>,
+    log: Option<SaveLog>,
     mut colour: Option<&mut Vec<String>>,
 ) -> (Vec<String>, Value) {
     let mut paths = Vec::new();
