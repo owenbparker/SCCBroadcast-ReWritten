@@ -1,4 +1,4 @@
-use super::{OcrError, Result, Word};
+use super::{OcrError, Result, Word, WordBox};
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 use std::sync::Once;
@@ -62,6 +62,15 @@ fn failed(what: &str, e: windows::core::Error) -> OcrError {
 /// Words in a picture: `pixels` is (height, width, channels) rows `stride`
 /// bytes apart, channels 1 (grey), 2 (grey + alpha), 3 (RGB) or 4 (RGBA).
 pub fn words(pixels: &[u8], width: usize, height: usize, channels: usize, stride: usize) -> Result<Vec<Word>> {
+    Ok(word_boxes(pixels, width, height, channels, stride)?
+        .into_iter()
+        .map(|(text, x, y, w, h)| (text, x + w / 2.0, y + h / 2.0))
+        .collect())
+}
+
+/// Words in a picture with their bounding boxes (`(text, x, y, width,
+/// height)`, what Python's `WindowsOcr.words` gives).
+pub fn word_boxes(pixels: &[u8], width: usize, height: usize, channels: usize, stride: usize) -> Result<Vec<WordBox>> {
     if width == 0 || height == 0 {
         return Ok(Vec::new());
     }
@@ -89,7 +98,7 @@ pub fn words(pixels: &[u8], width: usize, height: usize, channels: usize, stride
             for word in line.Words().map_err(|e| failed("Words", e))? {
                 let r = word.BoundingRect().map_err(|e| failed("BoundingRect", e))?;
                 let text = word.Text().map_err(|e| failed("Text", e))?.to_string_lossy();
-                out.push((text, r.X as f64 + r.Width as f64 / 2.0, r.Y as f64 + r.Height as f64 / 2.0));
+                out.push((text, r.X as f64, r.Y as f64, r.Width as f64, r.Height as f64));
             }
         }
         Ok(out)

@@ -59,6 +59,7 @@ pub mod cams;
 pub mod dpi;
 pub mod enginelink;
 pub mod netpeers;
+pub mod ocrtable;
 pub mod perf;
 pub mod remoteaccess;
 pub mod screengrab;
