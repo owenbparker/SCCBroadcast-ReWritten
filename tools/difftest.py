@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Differential test: the same HTTP requests to a part of the Python app
+(owenbparker/SCCBroadcastEngine) and to its Rust port, replies and saved
+files compared.
+
+    python3 tools/difftest.py difftest/eafc.json            # one scenario
+    python3 tools/difftest.py difftest/*.json               # every scenario
+    options: --py-app PATH (SCCBE checkout, default ../sccbroadcastengine)
+             --python PATH (a Python with the app's packages, default /home/user/pyenv/bin/python or python3)
+             --rust-bin PATH (default target/debug/SCCBroadcastEngine)
+             --keep (leave the data folders in /tmp)  -v (print every reply)
+
+Each part runs as its own program (`--part KEY`, both apps have it) with a
+fresh data folder made from the scenario's "files", one app after the other
+(they use the same port). A scenario:
+
+    {
+      "part": "eafc",                       # the part's key (sccbe/parts.py)
+      "port": 8789,                         # where it answers
+      "files": {"eafchud/config.json": {...}, "shell/browser-control.json": {...}},
+                                            # put in the data folder first (JSON values are
+                                            # written as JSON, strings as text)
+      "ignore": ["updated_at", "*.time"],   # keys never compared (dotted paths, * = any key/index)
+      "steps": [
+        {"method": "GET", "path": "/api/state"},
+        {"method": "POST", "path": "/api/name", "body": {"side": "left", "name": "Bo"},
+         "ignore": ["version"], "client": "lan"},     # client "lan": sent from this PC's LAN address
+        {"method": "GET", "path": "/control", "compare": "status"},   # only the status (+ type)
+        {"sleep": 0.5}
+      ],
+      "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
+    }
+
+"compare" is "json" (default when the reply is JSON), "text", "bytes" or
+"status". Exit code 0 when everything matched.
+"""
+
+import argparse
+import copy
+import fnmatch
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATUS_TAG = "SCCBE-PART "
+
+
+def lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except OSError:
+        return "127.0.0.1"
+
+
+class Running:
+    def __init__(self, cmd, data, cwd, env_extra=None):
+        env = dict(os.environ, SCCBE_DATA=data, PYTHONUNBUFFERED="1", SCC_NO_UPDATE_CHECK="1")
+        env.update(env_extra or {})
+        self.log = open(os.path.join(data, "_process.log"), "w")
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log,
+                                     cwd=cwd, env=env)
+        self.status = None
+        self.ready = threading.Event()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for raw in iter(self.proc.stdout.readline, b""):
+            line = raw.decode("utf-8", "replace").strip()
+            if line.startswith(STATUS_TAG):
+                try:
+                    self.status = json.loads(line[len(STATUS_TAG):])
+                except ValueError:
+                    continue
+                if self.status.get("ready") or self.status.get("error"):
+                    self.ready.set()
+        self.ready.set()
+
+    def stop(self):
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            self.proc.wait(10)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait(5)
+        self.log.close()
+
+
+def write_files(data, files):
+    for rel, content in (files or {}).items():
+        path = os.path.join(data, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if isinstance(content, str) and not rel.endswith(".json"):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+        elif isinstance(content, dict) and set(content) == {"$copy"}:
+            shutil.copyfile(os.path.join(HERE, content["$copy"]) if not os.path.isabs(content["$copy"]) else content["$copy"], path)
+        else:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(content, f, indent=2)
+
+
+def request(port, step, host):
+    method = step.get("method", "GET")
+    body = step.get("body")
+    data = None
+    headers = dict(step.get("headers") or {})
+    if body is not None:
+        if isinstance(body, (dict, list)):
+            data = json.dumps(body).encode()
+            headers.setdefault("Content-Type", "application/json")
+        else:
+            data = str(body).encode()
+    elif method == "POST":
+        data = b""
+    req = urllib.request.Request(f"http://{host}:{port}{step['path']}", data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=step.get("timeout", 15)) as r:
+            return r.status, r.headers.get("Content-Type", ""), r.read(step.get("max_bytes", -1) if step.get("max_bytes") else -1)
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Content-Type", ""), e.read()
+    except Exception as e:   # (refused, timed out)
+        return -1, "", repr(e).encode()
+
+
+def run_app(name, cmd, cwd, scenario, keep, env_extra=None):
+    data = tempfile.mkdtemp(prefix=f"difftest-{name}-")
+    write_files(data, scenario.get("files"))
+    app = Running(cmd, data, cwd, env_extra)
+    replies, files = [], {}
+    try:
+        if not app.ready.wait(scenario.get("start_timeout", 40)) or not app.status or app.status.get("error"):
+            raise RuntimeError(f"{name} didn't start: {app.status}\n" + open(os.path.join(data, "_process.log")).read()[-3000:])
+        port = scenario.get("port") or app.status.get("port")
+        time.sleep(scenario.get("settle", 0.3))
+        lan = lan_ip()
+        for step in scenario["steps"]:
+            if "sleep" in step:
+                time.sleep(step["sleep"])
+                replies.append(None)
+                continue
+            host = lan if step.get("client") == "lan" else "127.0.0.1"
+            replies.append(request(port, step, host))
+        for rel in scenario.get("files_after", []):
+            p = os.path.join(data, *rel.split("/"))
+            try:
+                with open(p, "rb") as f:
+                    files[rel] = f.read()
+            except OSError:
+                files[rel] = None
+    finally:
+        app.stop()
+        if not keep:
+            shutil.rmtree(data, ignore_errors=True)
+        else:
+            print(f"  ({name} data kept in {data})")
+    return replies, files
+
+
+def strip(v, patterns, path=""):
+    """v without the keys whose dotted path matches a pattern."""
+    if isinstance(v, dict):
+        out = {}
+        for k, x in v.items():
+            p = f"{path}.{k}" if path else str(k)
+            if any(fnmatch.fnmatchcase(p, pat) or fnmatch.fnmatchcase(str(k), pat) for pat in patterns):
+                continue
+            out[k] = strip(x, patterns, p)
+        return out
+    if isinstance(v, list):
+        return [strip(x, patterns, f"{path}.{i}" if path else str(i)) for i, x in enumerate(v)]
+    return v
+
+
+def diff(a, b, path="", out=None, limit=30):
+    out = [] if out is None else out
+    if len(out) >= limit:
+        return out
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in list(a) + [k for k in b if k not in a]:
+            p = f"{path}.{k}" if path else str(k)
+            if k not in b:
+                out.append(f"{p}: only in Python ({json.dumps(a[k])[:120]})")
+            elif k not in a:
+                out.append(f"{p}: only in Rust ({json.dumps(b[k])[:120]})")
+            else:
+                diff(a[k], b[k], p, out, limit)
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            out.append(f"{path}: {len(a)} items in Python, {len(b)} in Rust")
+        for i, (x, y) in enumerate(zip(a, b)):
+            diff(x, y, f"{path}.{i}", out, limit)
+    elif a != b or type(a) is not type(b) and not (isinstance(a, (int, float)) and isinstance(b, (int, float)) and a == b):
+        out.append(f"{path or '(whole)'}: Python {json.dumps(a)[:200]} != Rust {json.dumps(b)[:200]}")
+    return out
+
+
+def as_json(body):
+    try:
+        return True, json.loads(body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return False, None
+
+
+def compare_reply(step, a, b, ignore):
+    mode = step.get("compare")
+    sa, ta, ba = a
+    sb, tb, bb = b
+    problems = []
+    if sa != sb:
+        problems.append(f"status: Python {sa} != Rust {sb}" + (f" (Rust said {bb[:200]!r})" if sb != 200 else ""))
+    base = lambda t: (t or "").split(";")[0].strip().lower()
+    if base(ta) != base(tb) and mode != "status_only":
+        problems.append(f"Content-Type: Python {ta!r} != Rust {tb!r}")
+    if mode in ("status", "status_only"):
+        return problems
+    ja, va = as_json(ba)
+    jb, vb = as_json(bb)
+    if mode == "bytes":
+        if ba != bb:
+            problems.append(f"bytes differ ({len(ba)} vs {len(bb)} bytes)")
+    elif mode == "text":
+        if ba.decode("utf-8", "replace") != bb.decode("utf-8", "replace"):
+            problems.append(f"text differs: Python {ba[:200]!r} != Rust {bb[:200]!r}")
+    elif ja and jb:
+        pats = list(ignore) + list(step.get("ignore", []))
+        problems += diff(strip(va, pats), strip(vb, pats))
+    elif ja != jb:
+        problems.append(f"Python {'JSON' if ja else 'not JSON'} {ba[:150]!r}, Rust {'JSON' if jb else 'not JSON'} {bb[:150]!r}")
+    elif ba != bb:
+        problems.append(f"body differs ({len(ba)} vs {len(bb)} bytes): Python {ba[:120]!r} Rust {bb[:120]!r}")
+    return problems
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scenarios", nargs="+")
+    ap.add_argument("--py-app", default=os.path.join(os.path.dirname(HERE), "sccbroadcastengine"))
+    ap.add_argument("--python", default="/home/user/pyenv/bin/python" if os.path.exists("/home/user/pyenv/bin/python") else sys.executable)
+    ap.add_argument("--rust-bin", default=os.path.join(HERE, "target", "debug", "SCCBroadcastEngine"))
+    ap.add_argument("--keep", action="store_true")
+    ap.add_argument("-v", action="store_true")
+    a = ap.parse_args()
+    if not os.path.exists(a.py_app):
+        sys.exit(f"No Python app at {a.py_app} (--py-app)")
+    failed = 0
+    for path in a.scenarios:
+        with open(path, encoding="utf-8") as f:
+            sc = json.load(f)
+        print(f"== {path} ({sc['part']}, {len(sc['steps'])} steps)")
+        py_cmd = [a.python, os.path.join(a.py_app, "SCCBroadcastEngine.py"), "--part", sc["part"]]
+        rs_cmd = [a.rust_bin, "--part", sc["part"]]
+        try:
+            py, py_files = run_app("python", py_cmd, a.py_app, sc, a.keep)
+            rs, rs_files = run_app("rust", rs_cmd, HERE, sc, a.keep, {"SCCBE_RESOURCES": a.py_app})
+        except RuntimeError as e:
+            print(f"  ERROR {e}")
+            failed += 1
+            continue
+        bad = 0
+        ignore = sc.get("ignore", [])
+        for i, (step, x, y) in enumerate(zip(sc["steps"], py, rs)):
+            if x is None:
+                continue
+            problems = compare_reply(step, x, y, ignore)
+            label = f"{step.get('method', 'GET')} {step['path']}"
+            if problems:
+                bad += 1
+                print(f"  step {i} {label}: DIFFERENT")
+                for p in problems:
+                    print(f"      {p}")
+            elif a.v:
+                print(f"  step {i} {label}: same")
+        for rel in sc.get("files_after", []):
+            x, y = py_files.get(rel), rs_files.get(rel)
+            if x is None or y is None:
+                if (x is None) != (y is None):
+                    bad += 1
+                    print(f"  file {rel}: {'missing in Python' if x is None else 'missing in Rust'}")
+                continue
+            ja, va = as_json(x)
+            jb, vb = as_json(y)
+            problems = diff(strip(va, ignore), strip(vb, ignore)) if ja and jb else ([] if x == y else ["contents differ"])
+            if problems:
+                bad += 1
+                print(f"  file {rel}: DIFFERENT")
+                for p in problems:
+                    print(f"      {p}")
+        print(f"  {'OK' if not bad else f'{bad} differences'}")
+        failed += bool(bad)
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
