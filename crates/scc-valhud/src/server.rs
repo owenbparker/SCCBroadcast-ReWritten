@@ -175,6 +175,62 @@ fn need<'a>(body: &'a Value, key: &str) -> Result<&'a Value, String> {
 }
 
 impl HudApp {
+    /// Scan names' result (`/api/reader/names`): kept by agent, not seat
+    /// (they used to go in as typed names by seat, and stayed on those seats
+    /// the next map).
+    pub fn use_scanned_names(
+        &self,
+        names: &std::collections::BTreeMap<scc_valreader::reader::Side, std::collections::BTreeMap<i64, String>>,
+        missed: &[String],
+    ) -> Result<(), String> {
+        let two = self.config.key("team_size") == json!(2);
+        let agents: std::collections::HashMap<(String, i64), Value> = self
+            .shown
+            .lock()
+            .state
+            .get("players")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(|p| ((s(get(p, "team")), get(p, "slot").as_i64().unwrap_or(0)), p.get("agent").cloned().unwrap_or(Value::Null)))
+            .collect();
+        let mut scanned = Vec::new();
+        for (side, seats) in names {
+            let side_s = side.as_str().to_string();
+            for (seat, name) in seats {
+                let seat = if two {
+                    match game::seat_2v2(&side_s, *seat) {
+                        Some(x) => x,
+                        None => continue,
+                    }
+                } else {
+                    *seat
+                };
+                if let Some(a) = agents.get(&(side_s.clone(), seat)).filter(|a| truthy(a)) {
+                    scanned.push(json!({"team": side_s, "agent": a, "name": name}));
+                }
+            }
+        }
+        self.config.update(&json!({"scanned_names": scanned})).map_err(|e| e.to_string())?;
+        let found = scanned.len();
+        let size = {
+            let t = self.config.key("team_size");
+            if truthy(&t) {
+                int(&t, 5)
+            } else {
+                5
+            }
+        };
+        self.log.info(format!(
+            "Scanned names: {} of {} placed{}",
+            found,
+            2 * size,
+            if missed.is_empty() { String::new() } else { format!("; couldn't tell whose: {}", missed.join(", ")) }
+        ));
+        self.core.lock().last_scan = json!({"found": found, "missed": missed});
+        Ok(())
+    }
+
     fn bind(self: &Arc<Self>, host: &str, port: u16, tls: Option<(&Path, &Path)>) -> std::io::Result<Server> {
         let w: Weak<HudApp> = Arc::downgrade(self);
         let handler: http::Handler = Arc::new(move |req: Req| match w.upgrade() {
@@ -654,51 +710,7 @@ impl HudApp {
                 }
                 "/api/reader/names" => {
                     let (names, missed) = self.reader.scan_names()?;
-                    let two = self.config.key("team_size") == json!(2);
-                    let agents: std::collections::HashMap<(String, i64), Value> = self
-                        .shown
-                        .lock()
-                        .state
-                        .get("players")
-                        .and_then(Value::as_array)
-                        .into_iter()
-                        .flatten()
-                        .map(|p| ((s(get(p, "team")), get(p, "slot").as_i64().unwrap_or(0)), p.get("agent").cloned().unwrap_or(Value::Null)))
-                        .collect();
-                    let mut scanned = Vec::new();
-                    for (side, seats) in &names {
-                        let side_s = side.as_str().to_string();
-                        for (seat, name) in seats {
-                            let seat = if two {
-                                match game::seat_2v2(&side_s, *seat) {
-                                    Some(x) => x,
-                                    None => continue,
-                                }
-                            } else {
-                                *seat
-                            };
-                            if let Some(a) = agents.get(&(side_s.clone(), seat)).filter(|a| truthy(a)) {
-                                scanned.push(json!({"team": side_s, "agent": a, "name": name}));
-                            }
-                        }
-                    }
-                    self.config.update(&json!({"scanned_names": scanned})).map_err(|e| e.to_string())?;
-                    let found = scanned.len();
-                    let size = {
-                        let t = self.config.key("team_size");
-                        if truthy(&t) {
-                            int(&t, 5)
-                        } else {
-                            5
-                        }
-                    };
-                    self.log.info(format!(
-                        "Scanned names: {} of {} placed{}",
-                        found,
-                        2 * size,
-                        if missed.is_empty() { String::new() } else { format!("; couldn't tell whose: {}", missed.join(", ")) }
-                    ));
-                    self.core.lock().last_scan = json!({"found": found, "missed": missed});
+                    self.use_scanned_names(&names, &missed)?;
                 }
                 "/api/report" => {
                     self.problem_report()?;

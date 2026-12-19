@@ -196,7 +196,7 @@ pub struct Series {
     pub stats: Option<Map<String, Value>>,
     last_score: Option<(i64, i64)>,
     won_score: Option<(i64, i64)>,
-    low: Option<(f64, (i64, i64))>,
+    pub low: Option<(f64, (i64, i64))>,
     bans: Option<String>,
     side_key: Option<(i64, Option<&'static str>)>,
     round: Option<(Value, bool)>,

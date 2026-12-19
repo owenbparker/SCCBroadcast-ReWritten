@@ -83,6 +83,23 @@ fn more_map_ids() -> &'static Mutex<HashMap<String, String>> {
     M.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// `_load_maps`' reading of valorant-api.com's map list: the codes of maps
+/// the HUD has art for that MAP_IDS doesn't have yet.
+pub fn learn_maps(v: &Value) {
+    let Some(data) = v.get("data") else { return };
+    for m in data.as_array().cloned().unwrap_or_default() {
+        let url = m.get("mapUrl").filter(|v| truthy(v)).map(py_str).unwrap_or_default();
+        let code = url.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
+        let dn = m.get("displayName").filter(|v| truthy(v)).map(py_str).unwrap_or_default().to_lowercase();
+        let name = crate::mapbans::ALL_MAPS.iter().find(|n| n.to_lowercase() == dn);
+        if let Some(name) = name {
+            if !code.is_empty() && !MAP_IDS.iter().any(|(k, _)| *k == code) {
+                more_map_ids().lock().insert(code, name.to_string());
+            }
+        }
+    }
+}
+
 /// "/Game/Maps/Ascent/Ascent" -> "Ascent"; "/Game/Maps/Triad/Triad" -> "Haven".
 pub fn map_from_id(map_id: &Value) -> String {
     let s = if truthy(map_id) { py_str(map_id) } else { String::new() };
@@ -486,18 +503,7 @@ impl RiotClient {
     /// later), from valorant-api.com: only maps the HUD has art for.
     fn load_maps(&self) {
         let Ok(v) = self.get("https://valorant-api.com/v1/maps", &[], false, "GET", None, 8.0) else { return };
-        let Some(data) = v.get("data") else { return };
-        for m in data.as_array().cloned().unwrap_or_default() {
-            let url = m.get("mapUrl").filter(|v| truthy(v)).map(py_str).unwrap_or_default();
-            let code = url.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
-            let dn = m.get("displayName").filter(|v| truthy(v)).map(py_str).unwrap_or_default().to_lowercase();
-            let name = crate::mapbans::ALL_MAPS.iter().find(|n| n.to_lowercase() == dn);
-            if let Some(name) = name {
-                if !code.is_empty() && !MAP_IDS.iter().any(|(k, _)| *k == code) {
-                    more_map_ids().lock().insert(code, name.to_string());
-                }
-            }
-        }
+        learn_maps(&v);
     }
 
     fn load_version(&self) -> Option<String> {
