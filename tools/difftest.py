@@ -35,6 +35,11 @@ fresh data folder made from the scenario's "files", one app after the other
       "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
     }
 
+The whole app (the shell: top bar, Home, Settings, parts manager on 8770)
+is "part": "shell": both apps run with `--no-window --port <port>` (the
+scenario's "port", default 18770), it's ready once /api/state answers, and
+it's stopped with Ctrl+C (SIGINT) as a person would.
+
 A library a part serves (not a part of its own) is tested the same way with
 "python_cmd" / "rust_cmd": the two commands to run instead of `--part`
 (e.g. difftest/builder-hudedit.json: hudbuilder.hudedit behind a tiny server).
@@ -60,6 +65,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATUS_TAG = "SCCBE-PART "
+SHELL_PORT = 18770   # (the whole app in a scenario: not 8770, so an open app isn't in the way)
 
 
 def lan_ip():
@@ -74,7 +80,7 @@ def lan_ip():
 
 
 class Running:
-    def __init__(self, cmd, data, cwd, env_extra=None):
+    def __init__(self, cmd, data, cwd, env_extra=None, shell_port=None):
         env = dict(os.environ, SCCBE_DATA=data, PYTHONUNBUFFERED="1", SCC_NO_UPDATE_CHECK="1")
         env.update(env_extra or {})
         self.log = open(os.path.join(data, "_process.log"), "w")
@@ -82,7 +88,30 @@ class Running:
                                      cwd=cwd, env=env)
         self.status = None
         self.ready = threading.Event()
-        threading.Thread(target=self._read, daemon=True).start()
+        self.shell_port = shell_port
+        if shell_port:   # (the whole app: ready once its pages answer)
+            threading.Thread(target=self._poll, daemon=True).start()
+            threading.Thread(target=self._drain, daemon=True).start()
+        else:
+            threading.Thread(target=self._read, daemon=True).start()
+
+    def _drain(self):
+        for _ in iter(self.proc.stdout.readline, b""):
+            pass
+
+    def _poll(self):
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline and self.proc.poll() is None:
+            try:
+                with _FOLLOW.open(f"http://127.0.0.1:{self.shell_port}/api/state", timeout=2) as r:
+                    if r.status == 200:
+                        self.status = {"ready": True, "port": self.shell_port}
+                        break
+            except Exception:
+                time.sleep(0.2)
+        if self.status is None:
+            self.status = {"error": f"exited with {self.proc.poll()}" if self.proc.poll() is not None else "no answer"}
+        self.ready.set()
 
     def _read(self):
         for raw in iter(self.proc.stdout.readline, b""):
@@ -97,6 +126,9 @@ class Running:
         self.ready.set()
 
     def stop(self):
+        if self.shell_port and self.proc.poll() is None:
+            import signal
+            self.proc.send_signal(signal.SIGINT)   # (Ctrl+C: the app stops its parts and saves)
         try:
             self.proc.stdin.close()
         except OSError:
@@ -167,7 +199,8 @@ def request(port, step, host):
 def run_app(name, cmd, cwd, scenario, keep, env_extra=None):
     data = tempfile.mkdtemp(prefix=f"difftest-{name}-")
     write_files(data, scenario.get("files"))
-    app = Running(cmd, data, cwd, env_extra)
+    shell_port = scenario.get("port", SHELL_PORT) if scenario["part"] == "shell" else None
+    app = Running(cmd, data, cwd, env_extra, shell_port)
     replies, files = [], {}
     try:
         if not app.ready.wait(scenario.get("start_timeout", 40)) or not app.status or app.status.get("error"):
@@ -297,6 +330,10 @@ def main():
         print(f"== {path} ({sc['part']}, {len(sc['steps'])} steps)")
         py_cmd = [a.python, os.path.join(a.py_app, "SCCBroadcastEngine.py"), "--part", sc["part"]]
         rs_cmd = [a.rust_bin, "--part", sc["part"]]
+        if sc["part"] == "shell":   # (the whole app, without a window)
+            shell_args = ["--no-window", "--port", str(sc.get("port", SHELL_PORT))]
+            py_cmd = py_cmd[:2] + shell_args
+            rs_cmd = rs_cmd[:1] + shell_args
         # (a library a part serves, run on its own: "python_cmd"/"rust_cmd" replace the commands;
         # {python}, {py_app}, {here} = the Python, the SCCBE checkout, this repo)
         fill = lambda cmd: [c.format(python=a.python, py_app=a.py_app, here=HERE) for c in cmd]

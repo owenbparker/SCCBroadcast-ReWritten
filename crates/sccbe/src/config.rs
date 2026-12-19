@@ -152,8 +152,10 @@ impl Settings {
 }
 
 /// `urlparse(text)` enough for the addresses typed in Settings:
-/// (scheme, hostname lower-cased, port) or None.
-pub fn url_parts(text: &str) -> Option<(String, String, Option<u16>, String)> {
+/// (scheme, hostname lower-cased, port (Err: Python's ValueError text), the
+/// rest) or None.
+pub type UrlParts = (String, String, Result<Option<u16>, String>, String);
+pub fn url_parts(text: &str) -> Option<UrlParts> {
     let (scheme, rest) = text.split_once("://")?;
     let scheme = scheme.to_ascii_lowercase();
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
@@ -171,8 +173,12 @@ pub fn url_parts(text: &str) -> Option<(String, String, Option<u16>, String)> {
         }
     };
     let port = match port {
-        Some("") | None => None,
-        Some(p) => Some(p.parse::<u16>().ok()?),
+        Some("") | None => Ok(None),
+        Some(p) if p.bytes().all(|b| b.is_ascii_digit()) => match p.parse::<u64>() {
+            Ok(n) if n <= 65535 => Ok(Some(n as u16)),
+            _ => Err("Port out of range 0-65535".to_string()),
+        },
+        Some(p) => Err(format!("Port could not be cast to integer value as {}", crate::ros::py_repr(&serde_json::Value::String(p.to_string())))),
     };
     Some((scheme, host.to_ascii_lowercase(), port, tail))
 }
@@ -188,16 +194,11 @@ pub fn control_pc_url(text: &str) -> Result<String, String> {
         text = format!("http://{}", text);
     }
     let bad = || format!("That doesn't look like an address: {}", text);
-    let (scheme, host, port, _) = match url_parts(&text) {
-        Some(p) => p,
-        None => {
-            // (Python: a port that isn't a number raises ValueError from urlparse)
-            return Err(bad());
-        }
-    };
+    let Some((scheme, host, port, _)) = url_parts(&text) else { return Err(bad()) };
     if (scheme != "http" && scheme != "https") || host.is_empty() {
         return Err(bad());
     }
+    let port = port?;
     let host = if host.contains(':') { format!("[{}]", host) } else { host };
     Ok(format!("{}://{}:{}", scheme, host, port.unwrap_or(8782)))
 }
