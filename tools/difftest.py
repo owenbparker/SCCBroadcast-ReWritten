@@ -186,7 +186,8 @@ def request(port, step, host):
             data = f.read()
     elif body is not None:
         if isinstance(body, (dict, list)):
-            data = json.dumps(body).encode()
+            # ("{here}" in a string of the body: this repo's folder, e.g. a fixture folder to import)
+            data = json.dumps(body).replace("{here}", json.dumps(HERE)[1:-1]).encode()
             headers.setdefault("Content-Type", "application/json")
         else:
             data = str(body).encode()

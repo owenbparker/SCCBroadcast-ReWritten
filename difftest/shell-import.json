@@ -1,0 +1,30 @@
+{
+  "part": "shell",
+  "why_ignored": "as shell-basics; when things were imported and the dated backups' names and folder (each run's own data folder)",
+  "ignore": ["app.app_dir", "app.data_dir", "update", "engine.error", "browser.code",
+             "imported.backup", "imported.backups", "imported.last.at", "imported.last.backup", "imported.folders.*.at",
+             "*|*.at", "_last.at", "_last.backup"],
+  "files": {
+    "shell/settings.json": {"setup_done": true, "role": "custom", "parts": {"engine": false, "builder": false}},
+    "gfxengine/settings.json": {"name": "", "http_port": 18799, "camera_looks": []},
+    "gfxengine/workspaces/scc-broadcast/project.json": {"name": "SCC Broadcast", "compositions": [{"id": "c1"}]},
+    "gfxengine/library/teams.csv": "Name,Short name,Logo,Colour,Game,Overlay name,Secondary colour\nAlpha,AL,,#000000,VALORANT,,\n",
+    "gfxengine/library/teams/a.png": "new A",
+    "valhud/config.json": {"team_left": "", "x": 1, "show": {}}
+  },
+  "steps": [
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/import-old", "body": {"folder": "{here}/difftest/fixtures/old-sccbe"}},
+    {"method": "POST", "path": "/api/import-old", "body": {"folder": "{here}/difftest/fixtures/old-sccbe"}},
+    {"method": "POST", "path": "/api/import-old", "body": {"folder": "\"{here}/difftest/fixtures/old-sccbe/data\" "}},
+    {"method": "POST", "path": "/api/import-old", "body": {"folder": "/no/such/folder"}},
+    {"method": "POST", "path": "/api/import-old", "body": {}},
+    {"method": "POST", "path": "/api/import-old", "body": {"folder": "x"}, "headers": {"X-SCCBE-Remote": "http://pc:8782"}},
+    {"method": "GET", "path": "/api/state"}
+  ],
+  "files_after": ["gfxengine/settings.json", "gfxengine/workspaces/scc-broadcast/project.json",
+                  "gfxengine/workspaces/scc-broadcast-2/project.json", "gfxengine/workspaces/mine/project.json",
+                  "gfxengine/workspaces/mine/cover.txt", "gfxengine/library/teams.csv", "gfxengine/library/teams/a.png",
+                  "gfxengine/library/teams/a-old.png", "gfxengine/library/teams/b.png", "valhud/config.json",
+                  "valhud/logos/x.png", "valhud/old.log", "valhud/frames/f.png", "shell/imported.json", "shell/settings.json"]
+}
