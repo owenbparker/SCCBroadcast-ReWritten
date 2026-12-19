@@ -261,7 +261,7 @@ pub fn is_black(image: &Image) -> bool {
     small.data.iter().all(|&v| v < 8)
 }
 
-fn rows_of(top: Option<f64>, height: i64) -> i64 {
+pub fn rows_of(top: Option<f64>, height: i64) -> i64 {
     match top {
         None => height,
         Some(t) => height.min(1.max(crate::np::round_i(t * height as f64 / REF_H))),

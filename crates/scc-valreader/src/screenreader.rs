@@ -366,9 +366,10 @@ struct SelectState {
     unread_since: f64,
     names: selectreader::Names,
     layout: Option<selectreader::Layout>,
-    steady: HashMap<(String, i64), (Option<String>, bool)>,
-    steady_order: Vec<(String, i64)>,
-    pending: HashMap<(String, i64), (Option<String>, bool)>,
+    // (agent, locked) as read: the values themselves ("" is not None), as
+    // the Python compares them
+    steady: HashMap<(String, i64), (Value, Value)>,
+    pending: HashMap<(String, i64), (Value, Value)>,
     blank_since: HashMap<(String, i64), f64>,
     known: Vec<String>,
 }
@@ -436,7 +437,6 @@ impl SelectTracker {
     fn reset_cards(s: &mut SelectState) {
         s.names = selectreader::Names::default();
         s.steady.clear();
-        s.steady_order.clear();
         s.pending.clear();
         s.blank_since.clear();
     }
@@ -503,19 +503,19 @@ impl SelectTracker {
         }
         let counts = r.shift_remove("locked_count").unwrap_or(Value::Null);
         let t = now();
-        let before: HashMap<(String, i64), bool> = s.steady.iter().map(|(k, v)| (k.clone(), v.1)).collect();
-        let mut raw: HashMap<(String, i64), (Option<String>, bool)> = HashMap::new();
+        let before: HashMap<(String, i64), bool> = s.steady.iter().map(|(k, v)| (k.clone(), crate::truthy(&v.1))).collect();
+        let mut raw: HashMap<(String, i64), (Value, Value)> = HashMap::new();
+        let tr = crate::truthy;
         for p in r["players"].as_array_mut().unwrap() {
             let key = (p["team"].as_str().unwrap_or("").to_string(), p["slot"].as_i64().unwrap_or(0));
-            let agent = p["agent"].as_str().filter(|a| !a.is_empty()).map(str::to_string);
-            let mut value = (agent, crate::truthy(&p["locked"]));
+            let mut value = (p["agent"].clone(), p["locked"].clone());
             let held = s.steady.get(&key).cloned();
             if let Some(h) = &held {
-                if h.1 && !(value.1 && value.0.is_some()) {
+                if tr(&h.1) && !(tr(&value.1) && tr(&value.0)) {
                     value = h.clone(); // Locked in is final.
                 }
             }
-            if held.as_ref().is_some_and(|h| h.0.is_some() && !h.1) && value.0.is_none() {
+            if held.as_ref().is_some_and(|h| tr(&h.0) && !tr(&h.1)) && !tr(&value.0) {
                 // A hovered agent read as gone: only gone once it's stayed gone.
                 let since = *s.blank_since.entry(key.clone()).or_insert(t);
                 if t - since < Self::HOVER_GONE {
@@ -524,19 +524,16 @@ impl SelectTracker {
             } else {
                 s.blank_since.remove(&key);
             }
-            if value.0.is_some() && value.1 {
+            if tr(&value.0) && tr(&value.1) {
                 raw.insert(key.clone(), value.clone());
             }
             if !s.steady.contains_key(&key) || s.pending.get(&key) == Some(&value) {
-                if !s.steady.contains_key(&key) {
-                    s.steady_order.push(key.clone());
-                }
                 s.steady.insert(key.clone(), value.clone());
             }
             s.pending.insert(key.clone(), value);
             let st = s.steady[&key].clone();
-            p["agent"] = st.0.map(Value::String).unwrap_or(Value::Null);
-            p["locked"] = json!(st.1);
+            p["agent"] = st.0;
+            p["locked"] = st.1;
         }
         Self::check_locks(&mut s, r["players"].as_array_mut().unwrap(), &counts, &before, &raw);
         let reply = self.send(json!({"source": "screen", "agent_select": reading}));
@@ -552,13 +549,13 @@ impl SelectTracker {
         players: &mut [Value],
         counts: &Value,
         before: &HashMap<(String, i64), bool>,
-        raw: &HashMap<(String, i64), (Option<String>, bool)>,
+        raw: &HashMap<(String, i64), (Value, Value)>,
     ) {
         let Some(counts) = counts.as_object() else { return };
         for (side, n) in counts {
             let n = n.as_i64().unwrap_or(0);
             let mine: Vec<usize> = (0..players.len()).filter(|&i| players[i]["team"].as_str() == Some(side)).collect();
-            let has_agent = |p: &Value| p["agent"].as_str().is_some_and(|a| !a.is_empty());
+            let has_agent = |p: &Value| crate::truthy(&p["agent"]);
             let locked: Vec<usize> = mine.iter().copied().filter(|&i| crate::truthy(&players[i]["locked"]) && has_agent(&players[i])).collect();
             let mut extra = locked.len() as i64 - n;
             for &i in &locked {
@@ -568,9 +565,9 @@ impl SelectTracker {
                 let key = (side.clone(), players[i]["slot"].as_i64().unwrap_or(0));
                 if !before.get(&key).copied().unwrap_or(false) {
                     players[i]["locked"] = json!(false);
-                    let agent = players[i]["agent"].as_str().map(str::to_string);
-                    s.steady.insert(key.clone(), (agent.clone(), false));
-                    s.pending.insert(key, (agent, false));
+                    let agent = players[i]["agent"].clone();
+                    s.steady.insert(key.clone(), (agent.clone(), json!(false)));
+                    s.pending.insert(key, (agent, json!(false)));
                     extra -= 1;
                 }
             }
@@ -579,8 +576,8 @@ impl SelectTracker {
                 let key = (side.clone(), players[i]["slot"].as_i64().unwrap_or(0));
                 if room > 0 && raw.contains_key(&key) && !crate::truthy(&players[i]["locked"]) {
                     let v = raw[&key].clone();
-                    players[i]["agent"] = v.0.clone().map(Value::String).unwrap_or(Value::Null);
-                    players[i]["locked"] = json!(v.1);
+                    players[i]["agent"] = v.0.clone();
+                    players[i]["locked"] = v.1.clone();
                     s.steady.insert(key.clone(), v.clone());
                     s.pending.insert(key, v);
                     room -= 1;
@@ -594,7 +591,7 @@ impl SelectTracker {
                 for &i in &picked {
                     players[i]["locked"] = json!(true);
                     let key = (side.clone(), players[i]["slot"].as_i64().unwrap_or(0));
-                    s.steady.insert(key, (players[i]["agent"].as_str().map(str::to_string), true));
+                    s.steady.insert(key, (players[i]["agent"].clone(), json!(true)));
                 }
             }
         }
@@ -618,6 +615,13 @@ enum Ult {
 }
 
 type BarKey = (Vec<u8>, &'static str, &'static str, Side, Vec<(Seat, String)>);
+
+/// What the fast loop (`_run_alive`) keeps between looks.
+#[derive(Default)]
+pub struct AliveLoop {
+    last: Option<Value>,
+    sent_at: f64,
+}
 
 /// What the full read keeps between frames (the Python object's `_score`,
 /// `_rounds`, ... attributes).
@@ -811,6 +815,13 @@ impl ScreenReader {
             self.stop_ev.set();
             *self.status.lock() = "off".into();
         }
+    }
+
+    /// Sets the enabled flag alone, no loops started (tests and the parity
+    /// harness, which drive [`ScreenReader::look_at`] and
+    /// [`ScreenReader::alive_look`] themselves).
+    pub fn mark_enabled(&self, on: bool) {
+        self.enabled.store(on, Ordering::SeqCst);
     }
 
     /// `stop()`: every loop stops.
@@ -1096,58 +1107,58 @@ impl ScreenReader {
     /// `_run_alive`: deaths and health, fast: only the top bar's health bars,
     /// about ten times a second.
     fn run_alive(&self) {
-        let mut last: Option<Value> = None;
-        let mut sent_at = 0.0;
+        let mut st = AliveLoop::default();
         while !self.stop_ev.is_set() {
             let t_look = Instant::now();
-            let res: anyhow::Result<()> = (|| {
-                let got = crate::times().time("alive.capture", || capture_valorant(Some(Self::ALIVE_TOP), None));
-                let frame = got.ok().map(Frame::from_captured);
-                let mut players: Vec<Value> = vec![];
-                if let Some(f) = &frame {
-                    for side in [Side::Left, Side::Right] {
-                        for slot in 1..=5 {
-                            let (alive, health) = health_bar(f, side, slot);
-                            players.push(json!({"team": side.as_str(), "slot": slot, "alive": alive, "health": health}));
-                        }
-                    }
-                }
-                let Some(frame) = frame else { return Ok(()) };
-                let bars: Vec<bool> = players.iter().map(|p| p["alive"].as_bool().unwrap_or(false)).collect();
-                if in_match(&frame, Some(&bars)) {
-                    let mut update = json!({"source": "screen", "players": []});
-                    if attacking_side(&frame).is_some() {
-                        let phase = self.banner.lock().seen(buy_phase(&frame));
-                        obj(&mut update).insert("match".into(), json!({"phase": phase}));
-                        self.count_deaths(&players, None);
-                    }
-                    self.add_kda(&mut players, &[]);
-                    let mut key: Vec<Value> = players
-                        .iter()
-                        .map(|p| json!([p["alive"], p["health"], p.get("kills"), p.get("deaths")]))
-                        .collect();
-                    key.push(update.get("match").cloned().unwrap_or(Value::Null));
-                    let key = Value::Array(key);
-                    obj(&mut update).insert("players".into(), Value::Array(players));
-                    // (the key order as Python's: source, players, match)
-                    if let Some(m) = obj(&mut update).shift_remove("match") {
-                        obj(&mut update).insert("match".into(), m);
-                    }
-                    if Some(&key) != last.as_ref() || now() - sent_at > 1.0 {
-                        (self.send)(update)?;
-                        last = Some(key);
-                        sent_at = now();
-                    }
-                    *self.fast_at.lock() = now();
-                }
-                Ok(())
-            })();
-            if let Err(e) = res {
+            let got = crate::times().time("alive.capture", || capture_valorant(Some(Self::ALIVE_TOP), None));
+            if let Err(e) = self.alive_look(&mut st, got) {
                 crate::log().log_once("alive-loop", format!("Health bar check failed: {e}"), "info", 60.0);
             }
             crate::times().add("alive_loop", t_look.elapsed().as_secs_f64() * 1000.0);
             self.stop_ev.wait(Self::ALIVE_EVERY);
         }
+    }
+
+    /// One look of the fast loop (the body of `_run_alive`'s loop) at a
+    /// capture of the window's top `ALIVE_TOP` rows.
+    pub fn alive_look(&self, st: &mut AliveLoop, got: Result<Captured, String>) -> anyhow::Result<()> {
+        let frame = got.ok().map(Frame::from_captured);
+        let mut players: Vec<Value> = vec![];
+        if let Some(f) = &frame {
+            for side in [Side::Left, Side::Right] {
+                for slot in 1..=5 {
+                    let (alive, health) = health_bar(f, side, slot);
+                    players.push(json!({"team": side.as_str(), "slot": slot, "alive": alive, "health": health}));
+                }
+            }
+        }
+        let Some(frame) = frame else { return Ok(()) };
+        let bars: Vec<bool> = players.iter().map(|p| p["alive"].as_bool().unwrap_or(false)).collect();
+        if in_match(&frame, Some(&bars)) {
+            let mut update = json!({"source": "screen", "players": []});
+            if attacking_side(&frame).is_some() {
+                let phase = self.banner.lock().seen(buy_phase(&frame));
+                obj(&mut update).insert("match".into(), json!({"phase": phase}));
+                self.count_deaths(&players, None);
+            }
+            self.add_kda(&mut players, &[]);
+            let mut key: Vec<Value> =
+                players.iter().map(|p| json!([p["alive"], p["health"], p.get("kills"), p.get("deaths")])).collect();
+            key.push(update.get("match").cloned().unwrap_or(Value::Null));
+            let key = Value::Array(key);
+            obj(&mut update).insert("players".into(), Value::Array(players));
+            // (the key order as Python's: source, players, match)
+            if let Some(m) = obj(&mut update).shift_remove("match") {
+                obj(&mut update).insert("match".into(), m);
+            }
+            if Some(&key) != st.last.as_ref() || now() - st.sent_at > 1.0 {
+                (self.send)(update)?;
+                st.last = Some(key);
+                st.sent_at = now();
+            }
+            *self.fast_at.lock() = now();
+        }
+        Ok(())
     }
 
     /// `_count_deaths(players, now)`: a health bar gone for two reads running
@@ -1657,7 +1668,7 @@ impl ScreenReader {
         while !self.stop_ev.is_set() {
             let t_look = Instant::now();
             let reason = match self.look() {
-                Ok(()) => None,
+                Ok(reason) => reason,
                 Err(e) => Some(format!("Screen read failed: {e}")),
             };
             crate::times().add("main_loop", t_look.elapsed().as_secs_f64() * 1000.0);
@@ -1673,15 +1684,17 @@ impl ScreenReader {
         }
     }
 
-    /// One look of the full read (the body of `_run`'s loop).
-    pub fn look(&self) -> anyhow::Result<()> {
+    /// One look of the full read (the body of `_run`'s loop): Ok(Some(why))
+    /// when nothing could be captured (the reader's status then).
+    pub fn look(&self) -> anyhow::Result<Option<String>> {
         let shot_at = now();
         let got = crate::times().time("capture", || capture_valorant(None, None));
         let (image, reason, captured) = match got {
             Ok(c) => (Some(c.image.clone()), None, Some(c)),
             Err(r) => (None, Some(r), None),
         };
-        self.look_at(image, reason, captured, shot_at)
+        self.look_at(image, reason.clone(), captured, shot_at)?;
+        Ok(reason)
     }
 
     /// The full read of a captured frame (or of a failed capture's reason).

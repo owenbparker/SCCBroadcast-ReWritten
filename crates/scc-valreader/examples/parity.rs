@@ -12,6 +12,9 @@ use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use parking_lot::Mutex;
+use scc_valreader::screenreader::{AliveLoop, ScreenReader, SendFn};
 
 fn key_of(img: &Image) -> String {
     let mut h = Sha1::new();
@@ -169,6 +172,68 @@ fn sequence(paths: &[String], ocr: &Table) -> Vec<Value> {
     out
 }
 
+/// What capture_valorant hands over for a window showing img (its top `top`
+/// rows in 1080p terms if given).
+fn captured(img: &Image, top: Option<f64>) -> reader::Captured {
+    let rows = scc_valreader::capture::rows_of(top, img.height as i64) as usize;
+    let image = if rows != img.height { img.crop(0, 0, img.width as i64, rows as i64) } else { img.clone() };
+    reader::Captured { image, origin: (0, 0), full_width: None, full_height: Some(img.height) }
+}
+
+/// A recording through the whole ScreenReader (see tools/parity_dump.py's reader_run).
+fn reader_run(paths: &[String], ocr: Arc<Table>) -> Vec<Value> {
+    let tmp = tempfile::tempdir().unwrap();
+    let sent: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let s2 = sent.clone();
+    let send: SendFn = Arc::new(move |u: Value| {
+        s2.lock().push(u);
+        Ok(Value::Null)
+    });
+    let t0 = 2_000_000.0;
+    scc_valreader::set_clock(Some(t0));
+    let sr = ScreenReader::with_ocr(send, tmp.path(), Some(ocr as Arc<dyn Ocr>));
+    let mut alive = AliveLoop::default();
+    let mut steps = vec![];
+    for (i, path) in paths.iter().enumerate() {
+        let img = open(path);
+        reader::reset_timeout_ocr();
+        sent.lock().clear();
+        let t = t0 + stamp(path).unwrap_or(i as f64 * 0.5);
+        scc_valreader::set_clock(Some(t));
+        if let Err(e) = sr.alive_look(&mut alive, Ok(captured(&img, Some(ScreenReader::ALIVE_TOP)))) {
+            println!("alive look failed: {e}");
+        }
+        let t = t + 0.05;
+        scc_valreader::set_clock(Some(t));
+        let status = match sr.look_at(Some(img.clone()), None, Some(captured(&img, None)), t) {
+            Ok(()) => "reading".to_string(),
+            Err(e) => format!("Screen read failed: {e}"),
+        };
+        *sr.status.lock() = status.clone();
+        let detail = sr.main.lock().detail.clone();
+        steps.push(json!({"sent": std::mem::take(&mut *sent.lock()), "status": status, "detail": detail}));
+    }
+    sr.mark_enabled(true);
+    let mut seats = vec![];
+    for side in [Side::Left, Side::Right] {
+        for slot in 1..=5 {
+            let seat = (side, slot);
+            let m = sr.main.lock();
+            seats.push(json!([
+                side.as_str(),
+                slot,
+                m.names.name(seat),
+                m.names.locked(seat),
+                sr.agents.lock().get(&seat),
+                sr.kda().values(seat).map(|(k, d, a)| json!([k, d, a]))
+            ]));
+        }
+    }
+    steps.push(json!({"info": sr.info(), "seats": seats}));
+    scc_valreader::set_clock(None);
+    steps
+}
+
 fn diff(path: &str, want: &Value, got: &Value, out: &mut Vec<String>) {
     if want == got {
         return;
@@ -212,7 +277,7 @@ fn main() {
             (k.clone(), words)
         })
         .collect();
-    let table = Table { answers, missing: AtomicUsize::new(0), dump_missing: std::env::var_os("PARITY_MISSING").map(Into::into) };
+    let table = Arc::new(Table { answers, missing: AtomicUsize::new(0), dump_missing: std::env::var_os("PARITY_MISSING").map(Into::into) });
     let (mut bad, mut n) = (0usize, 0usize);
     let limit: usize = std::env::var("PARITY_SHOW").ok().and_then(|s| s.parse().ok()).unwrap_or(8);
     let mut report = |what: &str, want: &Value, got: &Value| {
@@ -246,10 +311,10 @@ fn main() {
         for k in got.keys().filter(|k| !want.contains_key(*k)) {
             report(&format!("{path} {k}"), &json!("<missing>"), &got[k]);
         }
-        let frame = Frame::new(img);
         reader::reset_timeout_ocr();
         let t = std::time::Instant::now();
-        let _ = reader::read_frame(&frame, Some(&table), &Agents::new(), None);
+        let frame = Frame::new(img);
+        let _ = reader::read_frame(&frame, Some(&*table), &Agents::new(), None);
         times.push(t.elapsed().as_secs_f64() * 1000.0);
     }
     for s in dump["sequences"].as_array().unwrap() {
@@ -257,6 +322,14 @@ fn main() {
         let got = sequence(&paths, &table);
         for (i, (w, g)) in s["steps"].as_array().unwrap().iter().zip(&got).enumerate() {
             report(&format!("{} step {i} ({})", s["name"].as_str().unwrap(), paths[i]), w, g);
+        }
+    }
+    for s in dump.get("reader_runs").and_then(Value::as_array).into_iter().flatten() {
+        let paths: Vec<String> = s["paths"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_string()).collect();
+        let got = reader_run(&paths, table.clone());
+        for (i, (w, g)) in s["steps"].as_array().unwrap().iter().zip(&got).enumerate() {
+            let at = paths.get(i).map(String::as_str).unwrap_or("end");
+            report(&format!("{} reader step {i} ({at})", s["name"].as_str().unwrap()), w, g);
         }
     }
     let mut py: Vec<f64> =

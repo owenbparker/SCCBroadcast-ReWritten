@@ -22,6 +22,7 @@ import inspect
 import json
 import os
 import sys
+import threading
 import time
 
 REPO = "/home/user/sccbroadcastengine"
@@ -258,6 +259,132 @@ def sequence(paths, ocr):
     return out
 
 
+class LockStep:
+    """A reader loop's stop event that runs the loop in lock step with the
+    harness: each wait() (the end of one look) hands back to the harness and
+    waits for its next look() call. The loop's own locals (what it last
+    sent, when) carry over between looks, as live."""
+
+    def __init__(self, target):
+        self.stopping = False
+        self.go, self.done = threading.Semaphore(0), threading.Semaphore(0)
+        self.error = None
+        self.thread = threading.Thread(target=self._main, args=(target,), daemon=True)
+        self.started = False
+
+    def _main(self, target):
+        self.go.acquire()
+        try:
+            target()
+        except BaseException as e:   # noqa: BLE001
+            self.error = e
+        self.done.release()
+
+    def look(self):
+        if not self.started:
+            self.started = True
+            self.thread.start()
+        self.go.release()
+        self.done.acquire()
+        if self.error:
+            raise self.error
+
+    def finish(self):
+        self.stopping = True
+        if self.started:
+            self.go.release()
+            self.thread.join(5)
+
+    def is_set(self):
+        return self.stopping
+
+    def wait(self, _secs=None):
+        self.done.release()
+        self.go.acquire()
+        return self.stopping
+
+    def set(self):
+        self.stopping = True
+
+    def clear(self):
+        pass
+
+
+class ByThread:
+    """ScreenReader._stop shared by its two loops: each thread's own LockStep."""
+
+    def __init__(self, *steps):
+        self.steps = steps
+
+    def _mine(self):
+        return next(s for s in self.steps if s.thread is threading.current_thread())
+
+    def is_set(self):
+        return self._mine().is_set()
+
+    def wait(self, secs=None):
+        return self._mine().wait(secs)
+
+    def set(self):
+        for s in self.steps:
+            s.set()
+
+    def clear(self):
+        pass
+
+
+def captured(img, top=None):
+    """What capture_valorant hands over for a window showing img (its top
+    `top` rows in 1080p terms if given): the image with info["full_height"]."""
+    rows = img.height if top is None else min(img.height, max(1, round(top * img.height / reader.REF_H)))
+    out = img.crop((0, 0, img.width, rows)) if rows != img.height else img.copy()
+    out.info["full_height"] = img.height
+    return out
+
+
+def reader_run(paths, ocr, data_dir):
+    """A recording through the whole ScreenReader, as live: for each frame
+    one look of the fast loop (_run_alive, the top rows) then one of the full
+    read (_run): every update it sends, and its status after each look."""
+    import valhud.config
+    valhud.config.DATA_DIR = data_dir
+    sent = []
+
+    def send(update):
+        sent.append(json.loads(json.dumps(jsonable(update))))
+        return None
+
+    t0 = CLOCK[0] = 2_000_000.0
+    sr = reader.ScreenReader(send)
+    sr.ocr, sr.available = ocr, True
+    steps = []
+    real_capture = reader.capture_valorant
+    alive, main = LockStep(sr._run_alive), LockStep(sr._run)
+    sr._stop = ByThread(alive, main)
+    try:
+        for i, path in enumerate(paths):
+            t = stamp(path)
+            img = Image.open(path).convert("RGB")
+            reader.capture_valorant = lambda top=None, region=None: (captured(img, top), None)
+            reset()
+            del sent[:]
+            CLOCK[0] = t0 + (t if t is not None else i * 0.5)
+            alive.look()
+            CLOCK[0] += 0.05
+            main.look()
+            steps.append({"sent": list(sent), "status": sr.status, "detail": getattr(sr, "detail", "")})
+        sr.enabled = True
+        seats = [(side, slot) for side in ("left", "right") for slot in range(1, 6)]
+        steps.append({"info": jsonable(sr.info()),
+                      "seats": [[s[0], s[1], sr.names.name(s), sr.names.locked(s), sr.agents.get(s),
+                                 jsonable(sr.kda.values(s))] for s in seats]})
+    finally:
+        alive.finish()
+        main.finish()
+        reader.capture_valorant = real_capture
+    return steps
+
+
 def readable(path):
     try:
         Image.open(path).convert("RGB")
@@ -271,7 +398,7 @@ def main(argv):
     dest, sources = argv[0], argv[1:]
     table = {}
     ocr = StubOcr(table)
-    frames, seqs = [], []
+    frames, seqs, runs = [], [], []
     for src in sources:
         if os.path.isdir(src):
             fr = os.path.join(src, "frames")
@@ -279,6 +406,9 @@ def main(argv):
             paths = [p for p in paths if p.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) and readable(p)]
             if os.path.isdir(fr):
                 seqs.append({"name": src, "paths": paths, "steps": sequence(paths, ocr)})
+                import tempfile
+                with tempfile.TemporaryDirectory() as tmp:
+                    runs.append({"name": src, "paths": paths, "steps": reader_run(paths, ocr, tmp)})
         else:
             paths = [src]
         for p in paths:
@@ -294,10 +424,10 @@ def main(argv):
         reader.read_frame(img, replay, {}, None)
         took.append((time.perf_counter() - t) * 1000)
     with open(dest, "w", encoding="utf-8") as f:
-        json.dump({"frames": frames, "sequences": seqs, "ocr": table,
+        json.dump({"frames": frames, "sequences": seqs, "reader_runs": runs, "ocr": table,
                    "timing_ms": {"read_frame": took}}, f)
     took.sort()
-    print(f"{len(frames)} frames, {len(seqs)} sequences, {len(table)} OCR pictures; "
+    print(f"{len(frames)} frames, {len(seqs)} sequences, {len(runs)} reader runs, {len(table)} OCR pictures; "
           f"read_frame median {took[len(took) // 2]:.1f} ms" if took else "no frames")
 
 
