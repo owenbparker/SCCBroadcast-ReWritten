@@ -11,9 +11,43 @@ rust-version.workspace = true
 name = "SCCBroadcastEngine"
 path = "src/main.rs"
 
+[lib]
+name = "sccbe"
+path = "src/lib.rs"
+
 [dependencies]
 scc-core = { workspace = true }
+scc-shared = { path = "../scc-shared" }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
+parking_lot = "0.12"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+regex = "1"
+rand = "0.9"
+ureq = { version = "3", default-features = false, features = ["json", "rustls"] }
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+gethostname = "1"
+unicode-normalization = "0.1"
 # (each part crate is added here and in src/registry.rs)
 scc-eafchud = { path = "../scc-eafchud" }
+
+[target.'cfg(windows)'.dependencies]
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Registry",
+] }
+
+[dev-dependencies]
+tempfile = "3"
