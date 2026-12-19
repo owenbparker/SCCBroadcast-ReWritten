@@ -207,7 +207,11 @@ impl Part {
 
     /// The command line that runs just this part.
     pub fn command(&self) -> (PathBuf, Vec<String>) {
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("SCCBroadcastEngine"));
+        // (SCCBE_EXE: the tests' own build of the app, not the test program)
+        let exe = std::env::var_os("SCCBE_EXE")
+            .map(PathBuf::from)
+            .or_else(|| std::env::current_exe().ok())
+            .unwrap_or_else(|| PathBuf::from("SCCBroadcastEngine"));
         (exe, vec!["--part".into(), self.key.into()])
     }
 

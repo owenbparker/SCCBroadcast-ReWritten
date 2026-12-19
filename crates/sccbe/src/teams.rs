@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn csv_both_ways() {
-        let text = "Name,Short name,Logo,Colour,Game,Player 1,Player 1 headshot\n\"A, b\",AB,x.png,112233,valorant,P \"\"Q\"\",library/teams/p.png\n";
+        let text = "Name,Short name,Logo,Colour,Game,Player 1,Player 1 headshot\n\"A, b\",AB,x.png,112233,valorant,\"P \"\"Q\"\"\",library/teams/p.png\n";
         let t = parse(text);
         assert_eq!(t.len(), 1);
         assert_eq!(t[0]["name"], "A, b");
