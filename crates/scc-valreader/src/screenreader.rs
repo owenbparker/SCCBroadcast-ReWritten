@@ -834,6 +834,11 @@ impl ScreenReader {
         self.kda.lock().clone()
     }
 
+    /// When the last full read was (`read_at`), 0 before the first.
+    pub fn read_at(&self) -> f64 {
+        *self.read_at.lock()
+    }
+
     pub fn enabled(&self) -> bool {
         self.enabled.load(Ordering::SeqCst)
     }
