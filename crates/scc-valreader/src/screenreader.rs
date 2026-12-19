@@ -690,6 +690,13 @@ pub struct MainState {
     pub health: ReadingHealth,
 }
 
+impl MainState {
+    /// This frame's readings the rules held back so far: (kind, what).
+    pub fn held_now(&self) -> &[(String, String)] {
+        &self.held_now
+    }
+}
+
 /// `ScreenReader`: reads the game in the background and hands each update to `send`.
 pub struct ScreenReader {
     send: SendFn,
