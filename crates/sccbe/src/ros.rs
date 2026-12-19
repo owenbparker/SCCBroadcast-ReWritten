@@ -1134,4 +1134,21 @@ mod tests {
         assert!(read_doc(&json!({"format": "scc-ros", "version": 99, "templates": [t]})).is_err());
         assert_eq!(read_doc(&t).unwrap().len(), 1);
     }
+
+    #[test]
+    fn back_to_nothing_on_air_forgets_only_the_last_segment() {
+        // (Python's segs[index:] with index -1: the last segment only)
+        let d = tempfile::tempdir().unwrap();
+        let r = RunOfShow::open(d.path().join("r.json"));
+        let t = r.save_template(&starter_template("val", 1));
+        r.apply(&json!({"team1": "A"}), &t["id"], &Value::Null);
+        r.go(0, None, Some(100.0)).unwrap();
+        r.go(1, None, Some(200.0)).unwrap();
+        let show = r.go(-1, None, Some(300.0)).unwrap();
+        let ids: Vec<String> = show["segments"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()).collect();
+        assert_eq!(show["current"], -1);
+        assert_eq!(show["times"][&ids[0]], json!({"start": 100.0, "end": 200.0}));
+        assert_eq!(show["times"][&ids[1]], json!({"start": 200.0, "end": 300.0}));
+        assert!(show["times"].get(ids.last().unwrap()).is_none() || ids.len() == 2);
+    }
 }
