@@ -1,0 +1,298 @@
+{
+ "part": "shell",
+ "why_ignored": "as shell-basics; updated: when the engine saved a workspace/tournament; ids made at random (run of show segments) and clock times; app version",
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{py_app}/SCCBroadcastEngine.py",
+   "--part",
+   "engine"
+  ],
+  "port": 18792,
+  "files": {
+   "gfxengine/settings.json": {
+    "http_port": 18792,
+    "allow_network": false,
+    "require_key": false
+   }
+  }
+ },
+ "ignore": [
+  "app.app_dir",
+  "app.data_dir",
+  "update",
+  "imported.when",
+  "browser.code",
+  "updated",
+  "*.updated",
+  "show.segments.*.id",
+  "show.built",
+  "show.times",
+  "show.timeline.*.start",
+  "show.timeline.*.end",
+  "app.version",
+  "variables.app_version",
+  "variables.ros_left",
+  "variables.ros_elapsed",
+  "variables.ros_next_at",
+  "variables.clock",
+  "variables.timer",
+  "variables.time",
+  "engine.variables"
+ ],
+ "files": {
+  "shell/settings.json": {
+   "setup_done": true,
+   "role": "custom",
+   "parts": {
+    "engine": false
+   },
+   "control_pc": "http://127.0.0.1:18792"
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/workspaces"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/tournaments"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/workspace-export?id=scc-broadcast",
+   "compare": "status",
+   "compare_headers": [
+    "Content-Type",
+    "Content-Disposition"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/workspace-export?id=nope"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/workspace-export",
+   "compare": "status",
+   "compare_headers": [
+    "Content-Type",
+    "Content-Disposition"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/workspace-import",
+   "body": "not a workspace file",
+   "headers": {
+    "X-Filename": "x.sccws"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/workspace-import"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/workspace",
+   "body": {
+    "id": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/workspace",
+   "body": {
+    "id": "scc-broadcast"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/workspace",
+   "body": {
+    "delete": "scc-broadcast"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/workspace",
+   "body": {
+    "restore": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/tournament",
+   "body": {
+    "id": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/tournament",
+   "body": {
+    "new": "Spring Cup"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/tournament",
+   "body": {
+    "new": "Copy Cup",
+    "copy": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/tournament",
+   "body": {
+    "id": "nace-varsity"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/tournaments"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/cue",
+   "body": {
+    "name": "  caster LOWER third "
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/cue",
+   "body": {
+    "name": "No such graphic"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/cue",
+   "body": {}
+  },
+  {
+   "sleep": 2.2
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/apply",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/apply",
+   "body": {
+    "match": {
+     "team1": "A",
+     "team2": "B",
+     "game": "VALORANT"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/next",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/next",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros/pcs",
+   "compare": "status"
+  },
+  {
+   "method": "GET",
+   "path": "/api/companion"
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "engine",
+    "action": "preview",
+    "id": "Caster lower third",
+    "mode": "on"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "engine",
+    "action": "bogus"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.cue"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/workspaces",
+   "headers": {
+    "X-SCCBE-Remote": "http://192.168.2.40:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/cue",
+   "body": {
+    "name": "Schedule"
+   },
+   "headers": {
+    "X-SCCBE-Remote": "http://192.168.2.40:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings",
+   "body": {
+    "control_pc": ""
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine/workspaces"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/cue",
+   "body": {
+    "name": "Schedule"
+   }
+  },
+  {
+   "sleep": 0.3
+  },
+  {
+   "method": "GET",
+   "path": "/api/companion"
+  }
+ ],
+ "files_after": [
+  "shell/settings.json"
+ ]
+}

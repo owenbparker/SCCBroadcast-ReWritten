@@ -40,6 +40,15 @@ is "part": "shell": both apps run with `--no-window --port <port>` (the
 scenario's "port", default 18770), it's ready once /api/state answers, and
 it's stopped with Ctrl+C (SIGINT) as a person would.
 
+A scenario that needs another program (e.g. a GFX Engine for the shell's
+/api/engine/... and Companion routes) names it in "helper": started fresh,
+with its own data folder, before each app's run and stopped after it, so
+both apps see it in the same state:
+
+    "helper": {"cmd": ["{python}", "{py_app}/SCCBroadcastEngine.py", "--part", "engine"],
+               "port": 18792,                      # ready once it answers here
+               "files": {"gfxengine/settings.json": {"http_port": 18792, "allow_network": false}}}
+
 A library a part serves (not a part of its own) is tested the same way with
 "python_cmd" / "rust_cmd": the two commands to run instead of `--part`
 (e.g. difftest/builder-hudedit.json: hudbuilder.hudedit behind a tiny server).
@@ -196,7 +205,38 @@ def request(port, step, host):
         return -1, "", repr(e).encode(), {}
 
 
-def run_app(name, cmd, cwd, scenario, keep, env_extra=None):
+def start_helper(helper, fill, cwd):
+    """The scenario's other program (fresh data folder): (Running, its folder)."""
+    data = tempfile.mkdtemp(prefix="difftest-helper-")
+    write_files(data, helper.get("files"))
+    h = Running(fill(helper["cmd"]), data, cwd)
+    deadline = time.monotonic() + helper.get("start_timeout", 60)
+    while time.monotonic() < deadline and h.proc.poll() is None:
+        try:
+            with socket.create_connection(("127.0.0.1", helper["port"]), timeout=1):
+                break
+        except OSError:
+            time.sleep(0.2)
+    else:
+        h.stop()
+        raise RuntimeError("the helper didn't start:\n" + open(os.path.join(data, "_process.log")).read()[-3000:])
+    time.sleep(helper.get("settle", 0.5))
+    return h, data
+
+
+def run_app(name, cmd, cwd, scenario, keep, env_extra=None, fill=None):
+    helper = None
+    if scenario.get("helper"):
+        helper = start_helper(scenario["helper"], fill, cwd)
+    try:
+        return _run_app(name, cmd, cwd, scenario, keep, env_extra)
+    finally:
+        if helper:
+            helper[0].stop()
+            shutil.rmtree(helper[1], ignore_errors=True)
+
+
+def _run_app(name, cmd, cwd, scenario, keep, env_extra=None):
     data = tempfile.mkdtemp(prefix=f"difftest-{name}-")
     write_files(data, scenario.get("files"))
     shell_port = scenario.get("port", SHELL_PORT) if scenario["part"] == "shell" else None
@@ -342,8 +382,8 @@ def main():
         if sc.get("rust_cmd"):
             rs_cmd = fill(sc["rust_cmd"])
         try:
-            py, py_files = run_app("python", py_cmd, a.py_app, sc, a.keep)
-            rs, rs_files = run_app("rust", rs_cmd, HERE, sc, a.keep, {"SCCBE_RESOURCES": a.py_app})
+            py, py_files = run_app("python", py_cmd, a.py_app, sc, a.keep, fill=fill)
+            rs, rs_files = run_app("rust", rs_cmd, HERE, sc, a.keep, {"SCCBE_RESOURCES": a.py_app}, fill=fill)
         except RuntimeError as e:
             print(f"  ERROR {e}")
             failed += 1
