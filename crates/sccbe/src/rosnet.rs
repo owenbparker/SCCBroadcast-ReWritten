@@ -20,6 +20,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub const NET_PORT: u16 = 8771;
+static PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(NET_PORT);
+
+/// The port other PCs are reached on ([`NET_PORT`]; tests change it).
+pub fn net_port() -> u16 {
+    PORT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Tests: another port in place of [`NET_PORT`] (the Python tests set `rosnet.NET_PORT`).
+pub fn set_net_port(p: u16) {
+    PORT.store(p, std::sync::atomic::Ordering::Relaxed);
+}
 pub const APP: &str = "scc-broadcast-engine";
 pub const MAX_BODY: usize = 4 * 1024 * 1024;
 
@@ -49,7 +60,7 @@ pub fn address(text: &str) -> Result<String, String> {
         return Err(format!("That doesn't look like an address: {}", text));
     }
     let host = if host.contains(':') { format!("[{}]", host) } else { host };
-    Ok(format!("http://{}:{}", host, NET_PORT))
+    Ok(format!("http://{}:{}", host, net_port()))
 }
 
 fn host_of(base: &str) -> String {
@@ -107,14 +118,14 @@ pub fn find(hints: &[String], scan: bool) -> Vec<Value> {
             }
         }
     }
-    let up: Vec<String> = pool_map(&hosts, 128, |h| crate::net::reachable(h, NET_PORT, 0.4))
+    let up: Vec<String> = pool_map(&hosts, 128, |h| crate::net::reachable(h, net_port(), 0.4))
         .into_iter()
         .zip(hosts.iter())
         .filter(|(ok, _)| *ok)
         .map(|(_, h)| h.clone())
         .collect();
     let mut found: Vec<Value> = pool_map(&up, 128, |host| {
-        let h = hello(&format!("http://{}:{}", host, NET_PORT), 1.5).ok()?;
+        let h = hello(&format!("http://{}:{}", host, net_port()), 1.5).ok()?;
         let name: String = h.get("name").filter(|v| pyjson::truthy(v)).map(pyjson::py_str).unwrap_or_else(|| host.clone()).chars().take(60).collect();
         Some(json!({"name": name, "address": host,
                     "version": h.get("version").filter(|v| pyjson::truthy(v)).map(pyjson::py_str).unwrap_or_default(),
