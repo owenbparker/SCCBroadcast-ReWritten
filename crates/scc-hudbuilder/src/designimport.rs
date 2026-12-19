@@ -447,7 +447,7 @@ fn import_psd(store: &Store, hud_id: &str, name: &str, blob: &[u8]) -> Result<Va
     let mut layers: Vec<Value> = vec![];
     let mut used: HashSet<String> = HashSet::new();
     let mut skipped = 0;
-    let mut save_png = |w: usize, h: usize, spp: usize, px: &[u8], base: &str, used: &mut HashSet<String>| -> Result<String> {
+    let save_png = |w: usize, h: usize, spp: usize, px: &[u8], base: &str, used: &mut HashSet<String>| -> Result<String> {
         let fname = scc_gfximport::common::unique_file(base, used, None);
         let png = scc_gfximport::png_out::encode(w, h, spp, px)?;
         store.add_asset(hud_id, &format!("{}.png", fname), &png, &sub)

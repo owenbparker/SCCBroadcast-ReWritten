@@ -454,7 +454,7 @@ impl<'a> Import<'a> {
             "FIT" => {
                 let sc = (ow as f64 / img.w as f64).min(oh as f64 / img.h as f64);
                 let fit = img.resize(rnd(img.w as f64 * sc), rnd(img.h as f64 * sc), None)?;
-                canvas.paste(&fit, ((ow as i64 - fit.w as i64).div_euclid(2)), ((oh as i64 - fit.h as i64).div_euclid(2)));
+                canvas.paste(&fit, (ow as i64 - fit.w as i64).div_euclid(2), (oh as i64 - fit.h as i64).div_euclid(2));
             }
             "TILE" => {
                 let sc = (if f(paint, "scale", 0.0) != 0.0 { f(paint, "scale", 1.0) } else { 1.0 }) * k;

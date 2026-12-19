@@ -118,6 +118,9 @@ pub struct HudBuilderApp {
     pub data_rev: Arc<AtomicU64>,
     pub engine: Arc<dyn Feed>,
     local: Option<Arc<LocalFeed>>,
+    /// The engine address the feed reads (`lambda: config.get().get("engine_url", "")`),
+    /// kept beside the config (set_engine is the only place it changes).
+    engine_url: Arc<Mutex<String>>,
 }
 
 fn err_resp(e: Error) -> Resp {
@@ -145,20 +148,18 @@ impl HudBuilderApp {
                 store.changed();
             }
         };
+        let engine_url = Arc::new(Mutex::new(config.with(|c| match c.get("engine_url") {
+            Some(v) if truthy(v) => pyjson::py_str(v),
+            _ => String::new(),
+        })));
         let (engine, local): (Arc<dyn Feed>, Option<Arc<LocalFeed>>) = match &embed {
             Some(e) => {
                 let lf = LocalFeed::new(e.clone(), on_change);
                 (lf.clone(), Some(lf))
             }
             None => {
-                let path = config.path.clone();
-                let cfg_url = Arc::new(Mutex::new(String::new()));
-                let _ = path;
-                let c2 = cfg_url.clone();
-                let feed = EngineFeed::new(move || c2.lock().clone(), on_change);
-                *cfg_url.lock() = config.with(|c| c.get("engine_url").and_then(Value::as_str).unwrap_or("").to_string());
-                ENGINE_URL.with_store(cfg_url);
-                (feed, None)
+                let url = engine_url.clone();
+                (EngineFeed::new(move || url.lock().clone(), on_change), None)
             }
         };
         let updater = Updater::new(data_dir.clone(), Some(log()));
@@ -173,6 +174,7 @@ impl HudBuilderApp {
             data_rev,
             engine,
             local,
+            engine_url,
         })
     }
 
@@ -187,13 +189,6 @@ impl HudBuilderApp {
         self.config.get()
     }
 
-    fn engine_url(&self) -> String {
-        self.config.with(|c| match c.get("engine_url") {
-            Some(v) if truthy(v) => pyjson::py_str(v),
-            _ => String::new(),
-        })
-    }
-
     /// `set_engine(url)`.
     pub fn set_engine(&self, url: &Value) -> store::Result<()> {
         let url = store::strip(&store::py_str_or_empty(url)).to_string();
@@ -201,7 +196,7 @@ impl HudBuilderApp {
             enginefeed::normalise(&url).map_err(Error::Value)?;
         }
         self.config.update(&json!({"engine_url": url}))?;
-        ENGINE_URL.set(&url);
+        *self.engine_url.lock() = url.clone();
         self.engine.reconnect();
         log().info(format!("Game data from the GFX Engine at {}", enginefeed::normalise(&url).unwrap_or_default()));
         Ok(())
@@ -557,7 +552,7 @@ impl HudBuilderApp {
                         return Err(e);
                     }
                 };
-                return Ok(Resp::json(&self.with_state(json!({"hud": hud, "notes": out["notes"], "fonts_missing": out["fonts_missing"]}))).map_order());
+                return Ok(Resp::json(&self.with_state(json!({"hud": hud, "notes": out["notes"], "fonts_missing": out["fonts_missing"]}))));
             }
             let hud = pack::import(&self.store, blob)?;
             log().info(format!("Imported {}", hud["name"].as_str().unwrap_or("")));
@@ -640,31 +635,7 @@ impl HudBuilderApp {
     }
 }
 
-trait MapOrder {
-    fn map_order(self) -> Self;
-}
 
-impl MapOrder for Resp {
-    fn map_order(self) -> Self {
-        self
-    }
-}
-
-/// The engine address the feed reads (`lambda: config.get().get("engine_url", "")`).
-struct EngineUrl(Mutex<Option<Arc<Mutex<String>>>>);
-
-impl EngineUrl {
-    fn with_store(&self, s: Arc<Mutex<String>>) {
-        *self.0.lock() = Some(s);
-    }
-    fn set(&self, url: &str) {
-        if let Some(s) = self.0.lock().as_ref() {
-            *s.lock() = url.to_string();
-        }
-    }
-}
-
-static ENGINE_URL: EngineUrl = EngineUrl(Mutex::new(None));
 
 /// `start(app)`: the web server (an error when the port is taken), the game
 /// data feed.
@@ -713,9 +684,4 @@ impl scc_core::part::PartApp for Part {
     fn stop(&self) {
         self.app.stop();
     }
-}
-
-#[allow(dead_code)]
-fn unused(_: &HudBuilderApp) -> String {
-    String::new()
 }
