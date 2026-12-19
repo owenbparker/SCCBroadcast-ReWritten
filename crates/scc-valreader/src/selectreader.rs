@@ -15,7 +15,6 @@ use crate::ocr::Ocr;
 use crate::pil::{Filter, Image, Mode};
 use crate::reader::{fit, ink, label, line, number, player_name, Frame};
 use parking_lot::Mutex;
-use scc_vision::Prepared;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -157,10 +156,18 @@ impl Layout {
     }
 }
 
-/// Every agent's bust as drawn on a side, at 1/k scale.
+/// Every agent's bust as drawn on a side, at 1/k scale (`_bank`'s tuple):
+/// each agent's mask (A x n, per pixel: the Python's W is it repeated for
+/// the three channels), masked RGB (A x 3n), and per agent the values
+/// compared (`n`, 3 a pixel), their sum and their spread (`sr`, `vr`).
+/// float32, as the Python's arrays.
 pub struct Bank {
     pub names: Vec<String>,
-    pub templates: Prepared,
+    pub mask: Vec<f32>,
+    pub refs: Vec<f32>,
+    pub n: Vec<f32>,
+    pub sr: Vec<f32>,
+    pub vr: Vec<f32>,
     pub h: usize,
     pub w: usize,
 }
@@ -183,7 +190,8 @@ pub fn bank(side: &str, k: usize) -> Arc<Bank> {
         .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect())
         .unwrap_or_default();
     files.sort();
-    let (mut names, mut rgb, mut mask) = (vec![], vec![], vec![]);
+    let (mut names, mut refs, mut mask) = (vec![], vec![], vec![]);
+    let (mut ns, mut srs, mut vrs) = (vec![], vec![], vec![]);
     for name in files {
         if !name.ends_with(".png") {
             continue;
@@ -203,38 +211,122 @@ pub fn bank(side: &str, k: usize) -> Arc<Bank> {
         if k != 1 {
             img = img.resize(size, size, Filter::Bilinear);
         }
+        let (mut n, mut sr, mut rr) = (0.0f64, 0.0f64, 0.0f64);
         for y in top..bottom {
             for x in 0..size {
                 let p = img.px(x, y);
-                rgb.extend([p[0] as f64, p[1] as f64, p[2] as f64]);
-                mask.push(if p[3] > 230 { 1.0 } else { 0.0 });
+                let m = if p[3] > 230 { 1.0f32 } else { 0.0 };
+                mask.push(m);
+                for &c in &p[..3] {
+                    let v = c as f32 * m;
+                    refs.push(v);
+                    sr += v as f64;
+                    rr += (v as f64) * (v as f64);
+                }
+                n += 3.0 * m as f64;
             }
         }
+        ns.push(n as f32);
+        srs.push(sr as f32);
+        vrs.push((rr - sr * sr / n) as f32);
         names.push(name[..name.len() - 4].to_string());
     }
     let (h, w) = (bottom - top, size);
-    let templates = scc_vision::templates(&rgb, &mask, names.len(), h * w).expect("bust bank");
-    let b = Arc::new(Bank { names, templates, h, w });
+    let b = Arc::new(Bank { names, mask, refs, n: ns, sr: srs, vr: vrs, h, w });
     banks().lock().insert(key, b.clone());
     b
 }
 
+/// c (m x o) = a (m x k) . b^T (b: o x k), all row-major, float32.
+fn sgemm_nt(a: &[f32], b: &[f32], c: &mut [f32], m: usize, k: usize, o: usize) {
+    assert!(a.len() >= m * k && b.len() >= o * k && c.len() >= m * o);
+    if m == 0 || o == 0 || k == 0 {
+        c[..m * o].fill(0.0);
+        return;
+    }
+    // SAFETY: the asserts above: the slices hold m*k, o*k and m*o values,
+    // and the strides stay inside them.
+    unsafe {
+        matrixmultiply::sgemm(m, k, o, 1.0, a.as_ptr(), k as isize, 1, b.as_ptr(), 1, k as isize, 0.0, c.as_mut_ptr(), o as isize, 1);
+    }
+}
+
+#[derive(Default)]
+struct WindowBufs {
+    flat: Vec<f32>,
+    sum: Vec<f32>,
+    sq: Vec<f32>,
+}
+
+thread_local! {
+    // (reused: a few megabytes a search, not allocated and faulted in each time)
+    static BUFS: std::cell::RefCell<WindowBufs> = std::cell::RefCell::new(WindowBufs::default());
+}
+
 /// Every h x w window of a region scored against every agent:
-/// (scores (A x N) row-major, N, windows a row). (`_scores(bank, _windows(region, h, w))`.)
+/// (scores (A x N) row-major, N, windows a row): `_scores(bank,
+/// _windows(region, h, w))`, the same float32 arithmetic (the masked sums
+/// of each window's values and squares, per pixel, then the three matrix
+/// products).
 fn scores(bank: &Bank, region: &Image) -> (Vec<f64>, usize, usize) {
     let (rh, rw) = (region.height, region.width);
-    let ny = rh + 1 - bank.h.min(rh + 1);
-    let nx = rw + 1 - bank.w.min(rw + 1);
-    let mut origins = Vec::with_capacity(ny * nx);
-    for y in 0..ny {
-        for x in 0..nx {
-            origins.push((y as i64, x as i64));
-        }
+    let (h, w) = (bank.h, bank.w);
+    let ny = rh + 1 - h.min(rh + 1);
+    let nx = rw + 1 - w.min(rw + 1);
+    let o = ny * nx;
+    let a = bank.names.len();
+    if o == 0 || a == 0 {
+        return (vec![], o, nx);
     }
     let px = region.rgb_pixels();
-    let win = scc_vision::windows_from_image(&px[..], rh, rw, 3, &origins, bank.h, bank.w).expect("windows");
-    let (s, _) = scc_vision::ncc_many(&bank.templates.as_bank(), &win.as_windows()).expect("ncc");
-    (s, origins.len(), nx)
+    let n = h * w;
+    // The region once as per-pixel channel sums and sums of squares.
+    let mut psum = vec![0f32; rh * rw];
+    let mut psq = vec![0f32; rh * rw];
+    for (i, p) in px.chunks_exact(3).enumerate() {
+        let (r, g, b) = (p[0] as f32, p[1] as f32, p[2] as f32);
+        psum[i] = r + g + b;
+        psq[i] = r * r + g * g + b * b;
+    }
+    let mut sc = vec![0f32; a * o];
+    let mut q = vec![0f32; a * o];
+    let mut rc = vec![0f32; a * o];
+    BUFS.with(|bufs| {
+        let mut bufs = bufs.borrow_mut();
+        let WindowBufs { flat, sum, sq } = &mut *bufs;
+        flat.resize(o * 3 * n, 0.0);
+        sum.resize(o * n, 0.0);
+        sq.resize(o * n, 0.0);
+        for y in 0..ny {
+            for x in 0..nx {
+                let wi = y * nx + x;
+                for yy in 0..h {
+                    let src = (y + yy) * rw + x;
+                    let dst = wi * n + yy * w;
+                    for (d, s) in flat[3 * dst..3 * (dst + w)].iter_mut().zip(&px[3 * src..3 * (src + w)]) {
+                        *d = *s as f32;
+                    }
+                    sum[dst..dst + w].copy_from_slice(&psum[src..src + w]);
+                    sq[dst..dst + w].copy_from_slice(&psq[src..src + w]);
+                }
+            }
+        }
+        sgemm_nt(&bank.mask, &sum[..o * n], &mut sc, a, n, o);
+        sgemm_nt(&bank.mask, &sq[..o * n], &mut q, a, n, o);
+        sgemm_nt(&bank.refs, &flat[..o * 3 * n], &mut rc, a, 3 * n, o);
+    });
+    let mut out = vec![0f64; a * o];
+    for i in 0..a {
+        let (nn, sr, vr) = (bank.n[i], bank.sr[i], bank.vr[i]);
+        for j in 0..o {
+            let k = i * o + j;
+            let vc = q[k] - sc[k] * sc[k] / nn;
+            let cov = rc[k] - sc[k] * sr / nn;
+            let d = (vc.max(1e-6) * vr).sqrt();
+            out[k] = (cov / d) as f64;
+        }
+    }
+    (out, o, nx)
 }
 
 /// `_best(scores)`: (best score, agent index, window index, runner-up score).

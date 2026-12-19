@@ -17,6 +17,7 @@ serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 parking_lot = "0.12"
 regex = "1"
 anyhow = "1"
+matrixmultiply = { version = "0.3", default-features = false, features = ["std", "avx512"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 unicode-normalization = "0.1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

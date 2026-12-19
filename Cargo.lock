@@ -1589,6 +1589,7 @@ dependencies = [
  "anyhow",
  "chrono",
  "image",
+ "matrixmultiply",
  "parking_lot",
  "regex",
  "scc-capture",
