@@ -552,6 +552,35 @@ pub fn read_timer(frame: &Frame, ocr: &dyn Ocr) -> anyhow::Result<Option<i64>> {
     Ok(value.filter(|v| (0..=120).contains(v)))
 }
 
+/// Stand-ins for [`locked_count`] and [`read_name`] inside [`read`], on
+/// this thread (the Python tests mock-patch those functions; these do the
+/// same for the ported tests). None: the real one.
+#[derive(Default)]
+pub struct TestHooks {
+    pub locked_count: Option<Box<dyn Fn(&Frame) -> Map<String, Value>>>,
+    pub read_name: Option<Box<dyn Fn(&str, i64) -> String>>,
+}
+
+thread_local! {
+    static HOOKS: std::cell::RefCell<TestHooks> = std::cell::RefCell::new(TestHooks::default());
+}
+
+/// Sets this thread's [`TestHooks`] (`TestHooks::default()` to clear them).
+pub fn set_test_hooks(hooks: TestHooks) {
+    HOOKS.with(|h| *h.borrow_mut() = hooks);
+}
+
+fn hooked_locked_count(frame: &Frame) -> Map<String, Value> {
+    HOOKS.with(|h| h.borrow().locked_count.as_ref().map(|f| f(frame))).unwrap_or_else(|| locked_count(frame))
+}
+
+fn hooked_read_name(frame: &Frame, side: &str, row: i64, ocr: &dyn Ocr, layout: &Layout) -> anyhow::Result<String> {
+    match HOOKS.with(|h| h.borrow().read_name.as_ref().map(|f| f(side, row))) {
+        Some(text) => Ok(text),
+        None => read_name(frame, side, row, ocr, layout),
+    }
+}
+
 /// `read_name(frame, side, row, ocr, layout)`.
 pub fn read_name(frame: &Frame, side: &str, row: i64, ocr: &dyn Ocr, layout: &Layout) -> anyhow::Result<String> {
     let (x0, x1) = name_x(side);
@@ -650,7 +679,7 @@ pub fn read(frame: &Frame, ocr: Option<&dyn Ocr>, names: &mut Names, layout: Opt
     }
     let unread = cards.iter().filter(|(k, a)| a.is_empty() && has_portrait(frame, &k.0, k.1, layout)).count();
     reading.insert("unread".into(), json!(unread));
-    reading.insert("locked_count".into(), Value::Object(locked_count(frame)));
+    reading.insert("locked_count".into(), Value::Object(hooked_locked_count(frame)));
     let mut players = vec![];
     for side in SIDES {
         for row in 0..5 {
@@ -665,7 +694,7 @@ pub fn read(frame: &Frame, ocr: Option<&dyn Ocr>, names: &mut Names, layout: Opt
                     && now() - names.checked.get(&key).copied().unwrap_or(0.0) >= RECHECK
                 {
                     names.checked.insert(key.clone(), now());
-                    if let Ok(text) = read_name(frame, side, row, ocr, layout) {
+                    if let Ok(text) = hooked_read_name(frame, side, row, ocr, layout) {
                         let sure = if known.is_empty() { None } else { snap_name(&text, known).or_else(|| snap_name(&have, known)) };
                         let longer = names.longer.entry(key.clone()).or_default();
                         if let Some(sure) = sure {
@@ -685,7 +714,7 @@ pub fn read(frame: &Frame, ocr: Option<&dyn Ocr>, names: &mut Names, layout: Opt
                     }
                 }
                 if names.name.get(&key).map(|n| n.is_empty()).unwrap_or(true) {
-                    if let Ok(text) = read_name(frame, side, row, ocr, layout) {
+                    if let Ok(text) = hooked_read_name(frame, side, row, ocr, layout) {
                         let tries = names.tries.entry(key.clone()).or_default();
                         if !text.is_empty() {
                             tries.push(text.clone());
