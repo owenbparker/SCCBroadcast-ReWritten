@@ -9,6 +9,7 @@ rust-version.workspace = true
 
 [dependencies]
 scc-core = { path = "../scc-core" }
+scc-gfximport = { path = "../scc-gfximport" }
 scc-shared = { path = "../scc-shared" }
 scc-matchstats = { path = "../scc-matchstats" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }

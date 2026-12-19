@@ -75,7 +75,7 @@ pub fn set(i: Arc<dyn Importers>) {
 }
 
 pub fn get() -> Arc<dyn Importers> {
-    CURRENT.read().clone().unwrap_or_else(|| Arc::new(NotYet))
+    CURRENT.read().clone().unwrap_or_else(|| Arc::new(Real))
 }
 
 /// `psdimport.guess_kind(layers)`.
@@ -117,4 +117,32 @@ pub fn media_comp(name: &str, kind: &str, rel: &str, w: f64, h: f64, looped: boo
     comp["kind"] = json!(if !looped && k == "board" { "overlay" } else { k });
     crate::log().info(format!("Made the graphic {} from {}", name, rel));
     comp
+}
+
+
+/// The real importers (crate scc-gfximport): what `get()` gives unless a
+/// test `set` another.
+pub struct Real;
+
+struct Ws<'a>(&'a dyn AssetFolder);
+
+impl scc_gfximport::project::Workspace for Ws<'_> {
+    fn unique_asset(&self, name: &str, sub: &str) -> (String, PathBuf) {
+        self.0.unique_asset(name, sub)
+    }
+}
+
+impl Importers for Real {
+    fn import_file(&self, path: &Path, assets: &dyn AssetFolder, name: &str) -> R<Imported> {
+        let m = scc_gfximport::docimport::import_file(path, &Ws(assets), name).map_err(|e| match e {
+            scc_gfximport::ImportError::Value(s) | scc_gfximport::ImportError::Other(s) => val(s),
+        })?;
+        Ok(Imported { comps: m.comps().into_iter().cloned().collect(), fonts: m.fonts().to_vec(), notes: m.notes().to_vec() })
+    }
+    fn is_gt(&self, path: &Path) -> bool {
+        scc_gfximport::gtimport::is_gt(path)
+    }
+    fn media_comp(&self, name: &str, kind: &str, rel: &str, w: f64, h: f64, looped: bool) -> Value {
+        scc_gfximport::docimport::media_comp(name, kind, rel, w, h, looped)
+    }
 }
