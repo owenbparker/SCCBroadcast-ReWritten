@@ -1,0 +1,34 @@
+[package]
+name = "scc-gfxengine"
+description = "The GFX Engine: the workspaces, the graphics on air (Preview/Program), the data sources, Global, teams, tournaments, the game HUDs' data, and the control panel / outputs web server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+scc-matchstats = { path = "../scc-matchstats" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+anyhow = "1"
+rand = "0.9"
+sha1 = "0.10"
+hex = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+ureq = { version = "3", default-features = false, features = ["json"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+calamine = { version = "0.32", default-features = false }
+roxmltree = "0.20"
+unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v4"] }
+tempfile = "3"
+gethostname = "1"
+socket2 = "0.6"
+
+[dev-dependencies]
