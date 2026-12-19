@@ -30,6 +30,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 gethostname = "1"
 unicode-normalization = "0.1"
+ctrlc = "3.4"
 # (each part crate is added here and in src/registry.rs)
 scc-eafchud = { path = "../scc-eafchud" }
 scc-gfxengine = { path = "../scc-gfxengine" }

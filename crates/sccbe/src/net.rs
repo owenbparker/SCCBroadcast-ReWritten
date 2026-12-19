@@ -223,3 +223,8 @@ pub fn reachable(host: &str, port: u16, timeout: f64) -> bool {
     }
     false
 }
+
+/// GET url, the whole body (this PC / the LAN).
+pub fn get_bytes(url: &str, timeout: f64) -> Result<Vec<u8>, Error> {
+    open(direct(), "GET", url, Send::None, &[], timeout)?.bytes(256 << 20)
+}
