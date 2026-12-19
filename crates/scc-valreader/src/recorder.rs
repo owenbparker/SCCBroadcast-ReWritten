@@ -148,10 +148,10 @@ impl MatchRecorder {
     pub fn event(&self, kind: &str, data: &Value) {
         let mut s = self.state.lock();
         let started = s.started;
-        let Some(f) = s.events.as_mut() else { return };
         if s.current.is_none() {
             return;
         }
+        let Some(f) = s.events.as_mut() else { return };
         let t = crate::np::round_nd(scc_core::util::now() - started, 3);
         let line = scc_core::pyjson::dumps(&json!({"t": t, "kind": kind, "data": data}));
         if let Err(e) = f.write_all(format!("{line}\n").as_bytes()).and_then(|_| f.flush()) {
