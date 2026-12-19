@@ -829,7 +829,7 @@ impl HudApp {
     /// `sync_all()`: every client (this PC, the GFX PC and its observers) to 0:00.
     pub fn sync_all(&self) -> Result<Value, String> {
         if self.role().as_deref() == Some("observer") {
-            let base = self.gfx_base_or_err()?;
+            let base = self.gfx_base_or_err().map_err(|e| format!("Couldn't reach the GFX PC: {}", e))?;
             let reply = net::post_json(&format!("{}/api/sync", base), &json!({"time": 0, "scope": "all"}), 3.0)
                 .map_err(|e| format!("Couldn't reach the GFX PC: {}", e.reason()))?;
             self.match_sync.set_status("Sent to the GFX PC: all clients to 0:00");
@@ -845,7 +845,7 @@ impl HudApp {
             return Err("This is for the Observer Client".into());
         }
         let mine = self.match_sync.mine_plus(0.5)?;
-        let base = self.gfx_base_or_err()?;
+        let base = self.gfx_base_or_err().map_err(|e| format!("Couldn't reach the GFX PC: {}", e))?;
         let reply = net::post_json(&format!("{}/api/sync", base), &json!({"time": fnum(mine), "scope": "gfx"}), 3.0)
             .map_err(|e| format!("Couldn't reach the GFX PC: {}", e.reason()))?;
         if !truthy(get(&reply, "ok")) {

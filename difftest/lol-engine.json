@@ -1,0 +1,150 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id",
+    "LOGO LEFT",
+    "LOGO RIGHT",
+    "engine_id"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{py_app}/SCCBroadcastEngine.py",
+      "--part",
+      "engine"
+    ],
+    "port": 18796,
+    "files": {
+      "gfxengine/settings.json": {
+        "http_port": 18796,
+        "allow_network": false,
+        "require_key": false
+      }
+    }
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:1/liveclientdata/allgamedata",
+      "left": {
+        "name": "Saints",
+        "tricode": "SCS"
+      }
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/use-global",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "body": {
+        "url": "http://127.0.0.1:1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "ignore": [
+        "engine_id",
+        "*.engine_id",
+        "name",
+        "*.name"
+      ],
+      "body": {
+        "url": "http://127.0.0.1:18796"
+      }
+    },
+    {
+      "sleep": 2.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine",
+      "ignore": [
+        "engine_id",
+        "*.engine_id",
+        "name",
+        "last_sent",
+        "*.last_sent"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/use-global",
+      "ignore": [
+        "engine_id",
+        "*.engine_id"
+      ],
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "config.gfx_engine"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/swap",
+      "ignore": [
+        "config.gfx_engine"
+      ],
+      "body": {}
+    },
+    {
+      "sleep": 1.0
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/disconnect",
+      "ignore": [
+        "engine_id",
+        "*.engine_id",
+        "name"
+      ],
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/nope",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine",
+      "ignore": [
+        "engine_id"
+      ]
+    }
+  ],
+  "files_after": [
+    "lolhud/config.json"
+  ]
+}

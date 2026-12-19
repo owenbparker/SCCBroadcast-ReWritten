@@ -1,0 +1,129 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f2"
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/sync",
+      "ignore": [
+        "now"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/sync",
+      "body": {
+        "time": 120,
+        "scope": "gfx"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/sync",
+      "ignore": [
+        "now",
+        "command.issued"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/sync",
+      "body": {
+        "time": "x"
+      }
+    },
+    {
+      "sleep": 1.3
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/match/sync-all",
+      "body": {}
+    },
+    {
+      "sleep": 1.3
+    },
+    {
+      "method": "POST",
+      "path": "/api/match/sync-gfx",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "observer"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/match/sync-gfx",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/match/sync-all",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "gfx"
+      }
+    },
+    {
+      "sleep": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sync",
+      "ignore": [
+        "now",
+        "command.issued"
+      ]
+    }
+  ]
+}

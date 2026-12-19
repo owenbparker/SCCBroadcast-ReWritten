@@ -737,6 +737,9 @@ pub fn import_upload(dirs: &Dirs, name: Option<&str>, filename: &str, data: &[u8
     if !(low.ends_with(".psd") || low.ends_with(".psb")) {
         return Err(ImportErr::Value("Choose a Photoshop file (.psd)".into()));
     }
+    if let Some(e) = header_error(data) {
+        return Err(ImportErr::Value(e));
+    }
     let tmp = tempdir().map_err(|e| ImportErr::Other(e.to_string()))?;
     let base = filename.rsplit(['/', '\\']).next().unwrap_or(filename);
     let path = tmp.join(base);
@@ -753,6 +756,30 @@ pub fn import_upload(dirs: &Dirs, name: Option<&str>, filename: &str, data: &[u8
     })();
     let _ = std::fs::remove_dir_all(&tmp);
     r
+}
+
+/// What psd_tools' `FileHeader.read` says of a file that isn't a PSD (its
+/// ValueErrors, in its order: the colour mode's converter, then the
+/// validators); None when the header is fine.
+pub fn header_error(data: &[u8]) -> Option<String> {
+    if data.len() < 26 {
+        return Some(format!("unpack requires a buffer of 26 bytes"));
+    }
+    let u16_at = |i: usize| u16::from_be_bytes([data[i], data[i + 1]]) as u32;
+    let u32_at = |i: usize| u32::from_be_bytes([data[i], data[i + 1], data[i + 2], data[i + 3]]);
+    let mode = u16_at(24);
+    if ![0, 1, 2, 3, 4, 7, 8, 9].contains(&mode) {
+        return Some(format!("{} is not a valid ColorMode", mode));
+    }
+    if &data[..4] != b"8BPS" {
+        return Some("This is not a PSD or PSB file".into());
+    }
+    let version = u16_at(4);
+    if version != 1 && version != 2 {
+        return Some(format!("'version' must be in (1, 2) (got {})", version));
+    }
+    let _ = u32_at;
+    None
 }
 
 fn tempdir() -> std::io::Result<PathBuf> {
