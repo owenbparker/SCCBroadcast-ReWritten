@@ -32,6 +32,8 @@ gethostname = "1"
 unicode-normalization = "0.1"
 # (each part crate is added here and in src/registry.rs)
 scc-eafchud = { path = "../scc-eafchud" }
+scc-gfxengine = { path = "../scc-gfxengine" }
+scc-hudbuilder = { path = "../scc-hudbuilder" }
 
 [target.'cfg(windows)'.dependencies]
 tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
@@ -51,5 +53,3 @@ windows = { version = "0.62", features = [
 
 [dev-dependencies]
 tempfile = "3"
-scc-gfxengine = { path = "../scc-gfxengine" }
-scc-hudbuilder = { path = "../scc-hudbuilder" }
