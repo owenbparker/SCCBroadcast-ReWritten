@@ -24,6 +24,7 @@ pub mod pil;
 pub mod reader;
 pub mod recorder;
 pub mod refs;
+pub mod screenreader;
 pub mod selectreader;
 pub mod steady;
 pub mod timeouts;

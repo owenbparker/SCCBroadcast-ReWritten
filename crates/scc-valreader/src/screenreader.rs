@@ -1412,7 +1412,7 @@ impl ScreenReader {
         if m.summary_sent.as_ref() != Some(&rows) {
             m.summary_sent = Some(rows.clone());
             drop(m);
-            let n = |v: &Value| scc_core::pyjson::py_repr_like(v);
+            let n = |v: &Value| scc_core::pyjson::py_str(v);
             crate::log().info(format!(
                 "End-of-match summary read: {}",
                 rows.iter()
