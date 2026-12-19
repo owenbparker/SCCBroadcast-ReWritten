@@ -67,8 +67,18 @@ fn registry_files() -> Vec<PathBuf> {
                 let mut name_len = name.len() as u32;
                 let mut data = [0u8; 2048];
                 let mut data_len = data.len() as u32;
-                let mut kind = REG_VALUE_TYPE::default();
-                let r = RegEnumValueW(key, i, Some(windows::core::PWSTR(name.as_mut_ptr())), &mut name_len, None, Some(&mut kind), Some(data.as_mut_ptr()), Some(&mut data_len));
+                let mut kind = 0u32;
+                let r = RegEnumValueW(
+                    key,
+                    i,
+                    Some(windows::core::PWSTR(name.as_mut_ptr())),
+                    &mut name_len,
+                    None,
+                    Some(&mut kind as *mut u32),
+                    Some(data.as_mut_ptr()),
+                    Some(&mut data_len as *mut u32),
+                );
+                let kind = REG_VALUE_TYPE(kind);
                 if r.is_err() {
                     break;
                 }

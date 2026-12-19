@@ -9,7 +9,7 @@ use scc_hudbuilder::store::{tables, Error, Store};
 use scc_hudbuilder::{config, designimport, enginefeed, fontnames, gamedata, pack, templates, HudBuilderApp};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::{BufRead, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -498,4 +498,43 @@ fn embedded_custom_design() {
     assert!(again.is_none());
     assert_eq!(embed::url(None), "");
     assert!(embed::open_window(None, "Custom design").is_err());
+}
+
+// --- the HUD page's live stream (/api/huds/<id>/stream) ----------------------------------------------
+
+/// The next `data:` event (keep-alives skipped).
+fn next_event(r: &mut impl std::io::BufRead) -> Value {
+    loop {
+        let mut line = String::new();
+        assert!(r.read_line(&mut line).unwrap() > 0, "stream ended");
+        if let Some(d) = line.strip_prefix("data: ") {
+            return serde_json::from_str(d.trim_end()).unwrap();
+        }
+    }
+}
+
+#[test]
+fn stream_follows_the_hud() {
+    let srv = server();
+    let hud = post(&srv, "/api/huds", json!({"name": "Live", "template": "scorebug"}))["hud"].clone();
+    let hid = id(&hud);
+    let resp = agent().get(&format!("{}/api/huds/{hid}/stream", srv.base)).call().unwrap();
+    assert_eq!(resp.headers().get("content-type").unwrap(), "text/event-stream");
+    let mut r = std::io::BufReader::new(resp.into_body().into_reader());
+    let mut first = String::new();
+    r.read_line(&mut first).unwrap();
+    assert_eq!(first, "retry: 1000\n");
+    // The whole HUD first (as GET /api/huds/<id> has it)...
+    let ev = next_event(&mut r);
+    let got = ok(&srv, &format!("/api/huds/{hid}"), None).json();
+    assert_eq!(ev, got);
+    // ...again when it changes (values: a new rev)...
+    post(&srv, &format!("/api/huds/{hid}/values"), json!({"values": {"Left score": "2"}}));
+    let ev = next_event(&mut r);
+    assert_eq!(rows(&ev["tables"]["HUD"])["Left score"], "2");
+    assert!(ev.get("layers").is_some());
+    // ...and {"gone": true} when it's deleted.
+    post(&srv, &format!("/api/huds/{hid}/delete"), json!({"confirm": "live"}));
+    assert_eq!(next_event(&mut r), json!({"gone": true}));
+    assert_eq!(call(&srv, "/api/huds/hnothere1/stream", None).0, 404);
 }
