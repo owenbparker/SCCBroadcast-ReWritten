@@ -1,0 +1,33 @@
+[package]
+name = "scc-valhud"
+description = "The VALORANT HUD: the match read off the screen and from the Riot Client, the overlay, scoreboard, agent select and map bans pages, the control panel, player cams"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+scc-hudbuilder = { path = "../scc-hudbuilder" }
+scc-valreader = { path = "../scc-valreader" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+anyhow = "1"
+rand = "0.9"
+base64 = "0.22"
+sha1 = "0.10"
+ureq = { version = "3", default-features = false, features = ["json", "rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+ttf-parser = "0.25"
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"] }
+time = "0.3"
+unicode-normalization = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+tempfile = "3"
