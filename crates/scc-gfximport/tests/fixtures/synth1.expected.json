@@ -1,0 +1,1014 @@
+{
+ "result": [
+  [
+   {
+    "id": "c70784811",
+    "name": "Board",
+    "layer": 0,
+    "layers": [
+     {
+      "id": "lb0cd68bf",
+      "name": "Board background",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": false,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "fade",
+        "dur": 450,
+        "delay": 12
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1920.0,
+      "h": 1080.0,
+      "rotation": 0,
+      "fill": "#333333",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0
+     },
+     {
+      "id": "l38e0a4f5",
+      "name": "Pic fill",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Pic fill",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 104
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 10.0,
+      "y": 10.0,
+      "w": 120.0,
+      "h": 80.0,
+      "rotation": 0,
+      "src": "assets/Board/Pic fill.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "l8f3d478f",
+      "name": "Pic fit",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Pic fit",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 128
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 150.0,
+      "y": 10.0,
+      "w": 120.0,
+      "h": 80.0,
+      "rotation": 0,
+      "src": "assets/Board/Pic fit.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "lcfad61b4",
+      "name": "Pic tile",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Pic tile",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 140
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 300.0,
+      "y": 10.0,
+      "w": 200.0,
+      "h": 90.0,
+      "rotation": 0,
+      "src": "assets/Board/Pic tile.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "la87b2a29",
+      "name": "Pic stretch",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Pic stretch",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 188
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 520.0,
+      "y": 10.0,
+      "w": 140.0,
+      "h": 100.0,
+      "rotation": 0,
+      "src": "assets/Board/Pic stretch.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "le6aae3b5",
+      "name": "Pic crop",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Pic crop",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 200
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 700.0,
+      "y": 10.0,
+      "w": 140.0,
+      "h": 100.0,
+      "rotation": 0,
+      "src": "assets/Board/Pic crop.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "lfb3b4675",
+      "name": "Avatar",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Avatar",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 260
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 860.0,
+      "y": 10.0,
+      "w": 90.0,
+      "h": 70.0,
+      "rotation": 0,
+      "src": "assets/Board/Avatar.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "la725b73e",
+      "name": "Flipped pic",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Flipped pic",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 308
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 1000.0,
+      "y": 10.0,
+      "w": 100.0,
+      "h": 60.0,
+      "rotation": 0,
+      "src": "assets/Board/Flipped pic.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "ldfdec7ad",
+      "name": "Shadowed pic",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Shadowed pic",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 320
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 1129.0,
+      "y": -11.0,
+      "w": 142.0,
+      "h": 102.0,
+      "rotation": 0,
+      "src": "assets/Board/Shadowed pic.svg",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "lf37f419c",
+      "name": "Shadowed pic",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Shadowed pic 2",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 332
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 1150.0,
+      "y": 10.0,
+      "w": 100.0,
+      "h": 60.0,
+      "rotation": 0,
+      "src": "assets/Board/Shadowed pic-2.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "lba1d882e",
+      "name": "Gradient box",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Gradient box",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 80
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": -11.0,
+      "y": 179.0,
+      "w": 242.0,
+      "h": 92.0,
+      "rotation": 0,
+      "src": "assets/Board/Gradient box.svg",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "ld67acfa5",
+      "name": "Radial",
+      "type": "image",
+      "opacity": 0.5,
+      "visible": true,
+      "blend": "multiply",
+      "field": "Radial",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 152
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 250.0,
+      "y": 200.0,
+      "w": 80.0,
+      "h": 80.0,
+      "rotation": 0,
+      "src": "assets/Board/Radial.svg",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "le5c735bf",
+      "name": "Rotated",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 164
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 381.96,
+      "y": 227.32,
+      "w": 120.0,
+      "h": 40.0,
+      "rotation": 30.0,
+      "fill": "#0080ff",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0
+     },
+     {
+      "id": "l4c1d0807",
+      "name": "Outlined",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 212
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 600.0,
+      "y": 200.0,
+      "w": 120.0,
+      "h": 40.0,
+      "rotation": 0,
+      "fill": "#ffff0080",
+      "radius": 0.0,
+      "stroke": "#000000",
+      "strokeWidth": 2.0
+     },
+     {
+      "id": "l8595b262",
+      "name": "Vector 1",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 248
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 794.0,
+      "y": 194.0,
+      "w": 72.0,
+      "h": 72.0,
+      "rotation": 0,
+      "src": "assets/Board/Vector 1.svg",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "l395d12b4",
+      "name": "Logo",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Logo",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 272
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 900.0,
+      "y": 200.0,
+      "w": 70.0,
+      "h": 70.0,
+      "rotation": 0,
+      "src": "assets/Board/Logo.svg",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "l8c985dea",
+      "name": "Clipper",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Clipper",
+      "anim": {
+       "in": {
+        "type": "wipe-right",
+        "dur": 450,
+        "delay": 264
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 1110.0,
+      "y": 210.0,
+      "w": 340.0,
+      "h": 100.0,
+      "rotation": 0,
+      "src": "assets/Board/Clipper.svg",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "l20ed75db",
+      "name": "Under mask",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 356
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 1400.0,
+      "y": 200.0,
+      "w": 200.0,
+      "h": 100.0,
+      "rotation": 0,
+      "fill": "#ff0000",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0,
+      "mask": "assets/Board/Under mask mask.svg"
+     },
+     {
+      "id": "l0b2fae71",
+      "name": "HEADLINE",
+      "type": "text",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "HEADLINE",
+      "anim": {
+       "in": {
+        "type": "slide-up",
+        "dur": 450,
+        "delay": 186
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 1.0,
+      "y": 400.0,
+      "w": 318.0,
+      "h": 86.0,
+      "rotation": 0,
+      "text": "THE QUICK BROWN\nfox jumps over",
+      "font": "Barlow-SemiBoldItalic",
+      "size": 36.0,
+      "color": "#0000ff66",
+      "align": "center",
+      "valign": "top",
+      "tracking": 50.0,
+      "caps": true,
+      "smallCaps": false,
+      "lineHeight": 1.194,
+      "fit": "shrink",
+      "weight": 600,
+      "italic": true,
+      "scroll": 0,
+      "baseline": 30.0,
+      "shadow": true
+     },
+     {
+      "id": "l32a03acb",
+      "name": "Score",
+      "type": "text",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Score",
+      "anim": {
+       "in": {
+        "type": "slide-up",
+        "dur": 450,
+        "delay": 246
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 406.4,
+      "y": 388.63,
+      "w": 80.0,
+      "h": 60.0,
+      "rotation": -15.0,
+      "text": "12",
+      "font": "Inter-Black",
+      "size": 24.0,
+      "color": "#ffffff",
+      "align": "right",
+      "valign": "top",
+      "tracking": 62.5,
+      "caps": false,
+      "smallCaps": false,
+      "lineHeight": 1.25,
+      "fit": "shrink",
+      "weight": 900,
+      "italic": false,
+      "scroll": 0
+     },
+     {
+      "id": "l0182d940",
+      "name": "Hidden",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": false,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 224
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 600.0,
+      "y": 400.0,
+      "w": 50.0,
+      "h": 50.0,
+      "rotation": 0,
+      "fill": "#ff0000",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0
+     },
+     {
+      "id": "le26882fa",
+      "name": "123",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 236
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 700.0,
+      "y": 400.0,
+      "w": 50.0,
+      "h": 50.0,
+      "rotation": 0,
+      "src": "assets/Board/123.png",
+      "fit": "fill",
+      "loop": true
+     },
+     {
+      "id": "lf6f6cd41",
+      "name": "g1",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 284
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 900.0,
+      "y": 400.0,
+      "w": 20.0,
+      "h": 20.0,
+      "rotation": 0,
+      "fill": "#ffffff",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0,
+      "group": "g60fdf887",
+      "groupName": "Shadow group"
+     },
+     {
+      "id": "l2b925767",
+      "name": "g2",
+      "type": "text",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "g2",
+      "anim": {
+       "in": {
+        "type": "slide-up",
+        "dur": 450,
+        "delay": 366
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 925.0,
+      "y": 400.0,
+      "w": 20.0,
+      "h": 20.0,
+      "rotation": 0,
+      "text": "x",
+      "font": "Inter",
+      "size": 12.0,
+      "color": "#ffffff",
+      "align": "left",
+      "valign": "top",
+      "tracking": 0.0,
+      "caps": false,
+      "smallCaps": false,
+      "lineHeight": 1.2,
+      "fit": "shrink",
+      "weight": 400,
+      "italic": false,
+      "scroll": 0,
+      "group": "g60fdf887",
+      "groupName": "Shadow group"
+     }
+    ],
+    "kind": "overlay"
+   },
+   {
+    "id": "ca707ab7a",
+    "name": "Small one",
+    "layer": 0,
+    "layers": [
+     {
+      "id": "l31200b18",
+      "name": "Small one background",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": false,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "fade",
+        "dur": 450,
+        "delay": 0
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1920.0,
+      "h": 1080.0,
+      "rotation": 0,
+      "fill": "#ffffff80",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0
+     },
+     {
+      "id": "la9ccddab",
+      "name": "Image 5",
+      "type": "image",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 92
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 30.0,
+      "y": 30.0,
+      "w": 192.0,
+      "h": 192.0,
+      "rotation": 0,
+      "src": "assets/Small one/Image 5.png",
+      "fit": "fill",
+      "loop": true
+     }
+    ],
+    "kind": "overlay"
+   },
+   {
+    "id": "c2037c771",
+    "name": "synth1 (outside frames)",
+    "layer": 0,
+    "layers": [
+     {
+      "id": "le073ee99",
+      "name": "Loose",
+      "type": "rect",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "",
+      "anim": {
+       "in": {
+        "type": "scale",
+        "dur": 450,
+        "delay": 80
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 850.0,
+      "y": 475.0,
+      "w": 50.0,
+      "h": 30.0,
+      "rotation": 0,
+      "fill": "#000000",
+      "radius": 0.0,
+      "stroke": "#ffffff",
+      "strokeWidth": 0
+     },
+     {
+      "id": "l9c65587d",
+      "name": "Loose text",
+      "type": "text",
+      "opacity": 1.0,
+      "visible": true,
+      "blend": "normal",
+      "field": "Loose text",
+      "anim": {
+       "in": {
+        "type": "slide-up",
+        "dur": 450,
+        "delay": 162
+       },
+       "out": {
+        "type": "fade",
+        "dur": 250,
+        "delay": 0
+       }
+      },
+      "x": 950.0,
+      "y": 575.0,
+      "w": 120.0,
+      "h": 30.0,
+      "rotation": 0,
+      "text": "hello",
+      "font": "Inter",
+      "size": 18.0,
+      "color": "#000000",
+      "align": "left",
+      "valign": "top",
+      "tracking": 0.0,
+      "caps": false,
+      "smallCaps": false,
+      "lineHeight": 1.2,
+      "fit": "shrink",
+      "weight": 400,
+      "italic": false,
+      "scroll": 0
+     }
+    ],
+    "kind": "overlay"
+   }
+  ],
+  [
+   "Barlow-SemiBoldItalic",
+   "Inter",
+   "Inter-Black"
+  ],
+  [
+   "the frame's background is a hidden layer (turn it on if you want it)",
+   "1 picture weren't in the file",
+   "left out: background blur (1), gradient on text (its first colour used) (1), inner shadow (1), outline on text (1), shadow on a group (1)"
+  ]
+ ],
+ "files": {
+  "assets/Board/Pic tile.png": {
+   "size": [
+    200,
+    90
+   ],
+   "mode": "RGBA",
+   "rgba": "decd2f9ab3fb2a9c726f6f5cc7cdd63a9645312c9334f45ab385fed12efba21e"
+  },
+  "assets/Board/Shadowed pic.svg": {
+   "sha256": "b8c50bd943974a0a88097536db99e352aa922acbc4efc629c98264187d758bd3"
+  },
+  "assets/Board/Under mask mask.svg": {
+   "sha256": "de2bb67aad45c20592491a2c8b5e215bda5d9511da2d04c772b081d2f6c26cf8"
+  },
+  "assets/Board/Radial.svg": {
+   "sha256": "d61aea26b94337a90e7f896e3d27ba73aaf041466163f6961f334d717d97d82b"
+  },
+  "assets/Board/Avatar.png": {
+   "size": [
+    90,
+    70
+   ],
+   "mode": "RGBA",
+   "rgba": "022f02de530fa7d69c3d5612f65c58c4d466205201c9a28e2e3b1e79978c4c43"
+  },
+  "assets/Board/Shadowed pic-2.png": {
+   "size": [
+    200,
+    120
+   ],
+   "mode": "RGBA",
+   "rgba": "d00d9747348ae21c11c2a7a3fe288f51c56a273163f65e82e8b193ac6e241a3d"
+  },
+  "assets/Board/Logo.svg": {
+   "sha256": "d4a65bf4f9955b44b3b4142861d0ad5d3597e6c04febf2f66c92191b8dc5568a"
+  },
+  "assets/Board/Flipped pic.png": {
+   "size": [
+    100,
+    60
+   ],
+   "mode": "RGBA",
+   "rgba": "4fbeb6a977863738395b74ff3ea3198f4cb7e328177ba3053d80f01779c4bc42"
+  },
+  "assets/Board/Pic fit.png": {
+   "size": [
+    120,
+    80
+   ],
+   "mode": "RGBA",
+   "rgba": "fd5be567e1d9d196babc82939ef84eb7388f457e886c0ce0678888697abbc692"
+  },
+  "assets/Board/Pic fill.png": {
+   "size": [
+    120,
+    80
+   ],
+   "mode": "RGBA",
+   "rgba": "6d1d77b82b889f2bc8aac8de2abe5055bd79555d1fe4ba6dda34ee3d816e0d26"
+  },
+  "assets/Board/Vector 1.svg": {
+   "sha256": "fc66b0f32895d9353a1391f78e18625f7c484eef5d332dfadfac9f58babf0c8d"
+  },
+  "assets/Board/123.png": {
+   "size": [
+    97,
+    97
+   ],
+   "mode": "RGBA",
+   "rgba": "65fff8ddf22131cfb3d7a94f1917fe74b55fffb723e99de23fc7b5e606fc7aa7"
+  },
+  "assets/Board/Pic crop.png": {
+   "size": [
+    280,
+    200
+   ],
+   "mode": "RGBA",
+   "rgba": "7144cebd4f787e7e653045cc66d9125d23e7b1d52bcdedfbc1a375defac072e6"
+  },
+  "assets/Board/Clipper.svg": {
+   "sha256": "b3052f5f0289f3c337fc48142f953f2d333edd5b5fdc4f666e3c8fdfca3ebfbf"
+  },
+  "assets/Board/Pic stretch.png": {
+   "size": [
+    280,
+    200
+   ],
+   "mode": "RGBA",
+   "rgba": "b246461c9a5c35d471b6eb2429b58e32bfe747cd44c46fd8de84a992721ccef9"
+  },
+  "assets/Board/Gradient box.svg": {
+   "sha256": "81c77bb976a953e8a6c6ac97a699eaea30b06eca9a49f1153df61753bf4f7a7d"
+  },
+  "assets/Small one/Image 5.png": {
+   "size": [
+    300,
+    300
+   ],
+   "mode": "RGBA",
+   "rgba": "afe572d1dabec612bb26e13f7ce8794187358ffb713935ebaa62a05c1d9c8ba8"
+  }
+ }
+}
