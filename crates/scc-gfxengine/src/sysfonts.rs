@@ -69,7 +69,7 @@ fn registry_files() -> Vec<PathBuf> {
                     Some(windows::core::PWSTR(name.as_mut_ptr())),
                     &mut name_len,
                     None,
-                    Some(&mut kind),
+                    Some(&mut kind.0 as *mut u32),
                     Some(data.as_mut_ptr()),
                     Some(&mut data_len),
                 );

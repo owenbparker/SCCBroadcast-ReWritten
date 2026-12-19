@@ -8,12 +8,21 @@ use std::time::Duration;
 
 /// The agent for the internet (the system's proxy from the environment,
 /// like urllib), statuses as replies.
+#[allow(deprecated)] // ring has no post-quantum key exchange; fine here
 pub fn agent() -> &'static ureq::Agent {
     static A: OnceLock<ureq::Agent> = OnceLock::new();
     A.get_or_init(|| {
         ureq::Agent::config_builder()
             .http_status_as_error(false)
             .user_agent("Python-urllib/3.13")
+            // ring, like the rest of the workspace (aws-lc needs a C
+            // toolchain with windows.h to build for Windows).
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .provider(ureq::tls::TlsProvider::Rustls)
+                    .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls::crypto::ring::default_provider()))
+                    .build(),
+            )
             .build()
             .new_agent()
     })
