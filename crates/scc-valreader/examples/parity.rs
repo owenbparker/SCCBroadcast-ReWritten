@@ -14,7 +14,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use parking_lot::Mutex;
-use scc_valreader::screenreader::{AliveLoop, ScreenReader, SendFn};
+use scc_valreader::capture;
+use scc_valreader::screenreader::{AliveLoop, ScreenReader, SendFn, SpectateLoop};
 
 fn key_of(img: &Image) -> String {
     let mut h = Sha1::new();
@@ -172,16 +173,8 @@ fn sequence(paths: &[String], ocr: &Table) -> Vec<Value> {
     out
 }
 
-/// What capture_valorant hands over for a window showing img (its top `top`
-/// rows in 1080p terms if given).
-fn captured(img: &Image, top: Option<f64>) -> reader::Captured {
-    let rows = scc_valreader::capture::rows_of(top, img.height as i64) as usize;
-    let image = if rows != img.height { img.crop(0, 0, img.width as i64, rows as i64) } else { img.clone() };
-    reader::Captured { image, origin: (0, 0), full_width: None, full_height: Some(img.height) }
-}
-
 /// A recording through the whole ScreenReader (see tools/parity_dump.py's reader_run).
-fn reader_run(paths: &[String], ocr: Arc<Table>) -> Vec<Value> {
+fn reader_run(paths: &[String], ocr: Arc<Table>, spectate: bool) -> Vec<Value> {
     let tmp = tempfile::tempdir().unwrap();
     let sent: Arc<Mutex<Vec<Value>>> = Arc::default();
     let s2 = sent.clone();
@@ -193,25 +186,36 @@ fn reader_run(paths: &[String], ocr: Arc<Table>) -> Vec<Value> {
     scc_valreader::set_clock(Some(t0));
     let sr = ScreenReader::with_ocr(send, tmp.path(), Some(ocr as Arc<dyn Ocr>));
     let mut alive = AliveLoop::default();
+    let mut spect = SpectateLoop::new();
+    sr.mark_spectate(spectate);
     let mut steps = vec![];
     for (i, path) in paths.iter().enumerate() {
-        let img = open(path);
+        let img = Arc::new(open(path));
+        let shown = img.clone();
+        capture::set_source(Some(Arc::new(move |top, region| Ok(capture::window_capture(&shown, top, region)))));
         reader::reset_timeout_ocr();
         sent.lock().clear();
-        let t = t0 + stamp(path).unwrap_or(i as f64 * 0.5);
+        let mut t = t0 + stamp(path).unwrap_or(i as f64 * 0.5);
         scc_valreader::set_clock(Some(t));
-        if let Err(e) = sr.alive_look(&mut alive, Ok(captured(&img, Some(ScreenReader::ALIVE_TOP)))) {
+        let got = capture::capture_valorant(Some(ScreenReader::ALIVE_TOP), None);
+        if let Err(e) = sr.alive_look(&mut alive, got) {
             println!("alive look failed: {e}");
         }
-        let t = t + 0.05;
-        scc_valreader::set_clock(Some(t));
-        let status = match sr.look_at(Some(img.clone()), None, Some(captured(&img, None)), t) {
-            Ok(()) => "reading".to_string(),
+        if spectate {
+            t += 0.02;
+            scc_valreader::set_clock(Some(t));
+            while sr.spectate_look(&mut spect).is_none() {}
+        }
+        scc_valreader::set_clock(Some(t + 0.05));
+        let status = match sr.look() {
+            Ok(None) => "reading".to_string(),
+            Ok(Some(r)) => r,
             Err(e) => format!("Screen read failed: {e}"),
         };
         *sr.status.lock() = status.clone();
         let detail = sr.main.lock().detail.clone();
-        steps.push(json!({"sent": std::mem::take(&mut *sent.lock()), "status": status, "detail": detail}));
+        let spectate_status = sr.spectate_status.lock().clone();
+        steps.push(json!({"sent": std::mem::take(&mut *sent.lock()), "status": status, "detail": detail, "spectate_status": spectate_status}));
     }
     sr.mark_enabled(true);
     let mut seats = vec![];
@@ -230,6 +234,7 @@ fn reader_run(paths: &[String], ocr: Arc<Table>) -> Vec<Value> {
         }
     }
     steps.push(json!({"info": sr.info(), "seats": seats}));
+    capture::set_source(None);
     scc_valreader::set_clock(None);
     steps
 }
@@ -326,10 +331,11 @@ fn main() {
     }
     for s in dump.get("reader_runs").and_then(Value::as_array).into_iter().flatten() {
         let paths: Vec<String> = s["paths"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_string()).collect();
-        let got = reader_run(&paths, table.clone());
+        let spectate = s.get("spectate").and_then(Value::as_bool).unwrap_or(false);
+        let got = reader_run(&paths, table.clone(), spectate);
         for (i, (w, g)) in s["steps"].as_array().unwrap().iter().zip(&got).enumerate() {
             let at = paths.get(i).map(String::as_str).unwrap_or("end");
-            report(&format!("{} reader step {i} ({at})", s["name"].as_str().unwrap()), w, g);
+            report(&format!("{} reader{} step {i} ({at})", s["name"].as_str().unwrap(), if spectate { "+spectate" } else { "" }), w, g);
         }
     }
     let mut py: Vec<f64> =

@@ -442,13 +442,14 @@ impl SelectTracker {
     }
 
     /// `check(image, ocr)`: is agent select on screen? (If so, it's read and sent.)
-    pub fn check(&self, image: &Image, ocr: Option<&dyn Ocr>) -> anyhow::Result<bool> {
+    /// `frame` is the captured frame (as Python's image, which carries the
+    /// capture's info: a window capture isn't letterbox-checked).
+    pub fn check(&self, frame: &Frame, ocr: Option<&dyn Ocr>) -> anyhow::Result<bool> {
         let mut s = self.state.lock();
         *self.checked_at.lock() = now();
         let mut layout = s.layout.take().unwrap_or_default();
         let known = s.known.clone();
-        let frame = Frame::new(image.clone());
-        let reading = selectreader::read(&frame, ocr, &mut s.names, Some(&mut layout), &known);
+        let reading = selectreader::read(frame, ocr, &mut s.names, Some(&mut layout), &known);
         s.layout = Some(layout);
         let reading = reading?;
         let Some(mut reading) = reading else {
@@ -457,7 +458,7 @@ impl SelectTracker {
             }
             // Agent select stays up through the loading screen, until the
             // match's top bar shows (or it's been too long).
-            let in_game = in_match(&frame, None);
+            let in_game = in_match(frame, None);
             if in_game || now() - s.seen_at > Self::HOLD {
                 s.active = false;
                 self.active.store(false, Ordering::SeqCst);
@@ -615,6 +616,43 @@ enum Ult {
 }
 
 type BarKey = (Vec<u8>, &'static str, &'static str, Side, Vec<(Seat, String)>);
+
+/// What the observer PC's loop (`_run_spectate`) keeps between looks.
+pub struct SpectateLoop {
+    last: Option<Value>,
+    sent_at: f64,
+    last_reason: Option<String>,
+    text: String,
+    text_at: f64,
+    wait: f64,
+    card: Steady<(String, String)>,
+    kept_text: String,
+    kept_at: f64,
+    geom: Option<Geom>,
+}
+
+impl Default for SpectateLoop {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SpectateLoop {
+    pub fn new() -> SpectateLoop {
+        SpectateLoop {
+            last: None,
+            sent_at: 0.0,
+            last_reason: None,
+            text: String::new(),
+            text_at: 0.0,
+            wait: ScreenReader::SPECTATE_EVERY,
+            card: Steady::new(2, 0.8),
+            kept_text: String::new(),
+            kept_at: 0.0,
+            geom: None,
+        }
+    }
+}
 
 /// What the fast loop (`_run_alive`) keeps between looks.
 #[derive(Default)]
@@ -824,6 +862,13 @@ impl ScreenReader {
         self.enabled.store(on, Ordering::SeqCst);
     }
 
+    /// Sets the spectate flag alone, no loop started (see
+    /// [`ScreenReader::mark_enabled`]; the harness drives
+    /// [`ScreenReader::spectate_look`]).
+    pub fn mark_spectate(&self, on: bool) {
+        self.spectate.store(on, Ordering::SeqCst);
+    }
+
     /// `stop()`: every loop stops.
     pub fn stop(&self) {
         self.stop_ev.set();
@@ -859,14 +904,20 @@ impl ScreenReader {
 
     /// `_run_spectate`: the observer PC's look at who's spectated, 4-10 times a second.
     fn run_spectate(&self) {
-        let mut last: Option<Value> = None;
-        let mut sent_at = 0.0;
-        let mut last_reason: Option<String> = None;
-        let (mut text, mut text_at, mut wait) = (String::new(), 0.0, Self::SPECTATE_EVERY);
-        let mut card: Steady<(String, String)> = Steady::new(2, 0.8);
-        let (mut kept_text, mut kept_at) = (String::new(), 0.0);
-        let mut geom: Option<Geom> = None;
+        let mut st = SpectateLoop::new();
         while !self.spectate_stop.is_set() {
+            if let Some(wait) = self.spectate_look(&mut st) {
+                self.spectate_stop.wait(wait);
+            }
+        }
+    }
+
+    /// One look of the observer PC's loop (the body of `_run_spectate`'s
+    /// loop): Some(seconds to wait before the next), or None for straight
+    /// away (the window changed size: a whole frame next).
+    pub fn spectate_look(&self, st: &mut SpectateLoop) -> Option<f64> {
+        let SpectateLoop { last, sent_at, last_reason, text, text_at, wait, card, kept_text, kept_at, geom } = st;
+        {
             let mut reason: Option<String> = None;
             let t_look = Instant::now();
             let res: anyhow::Result<bool> = (|| {
@@ -877,17 +928,18 @@ impl ScreenReader {
                     let got = crate::times().time("spectate.capture_whole", || capture_valorant(None, None));
                     match got {
                         Ok(c) => {
-                            let image = c.image.clone();
                             let f = Frame::from_captured(c);
-                            geom = Some(f.geom);
-                            frame = Some(f);
+                            *geom = Some(f.geom);
                             if due {
-                                let sel = crate::times().time("select.check", || self.select.check(&image, self.ocr()))?;
+                                let sel = crate::times().time("select.check", || self.select.check(&f, self.ocr()))?;
+                                frame = Some(f);
                                 if sel {
                                     frame = None;
                                 }
                             } else if self.select.active() {
                                 frame = None;
+                            } else {
+                                frame = Some(f);
                             }
                         }
                         Err(r) => reason = Some(r),
@@ -907,35 +959,35 @@ impl ScreenReader {
                     None => (None, None),
                 };
                 if agent.is_some() {
-                    wait = Self::SPECTATE_FAST;
+                    *wait = Self::SPECTATE_FAST;
                     let last_pair = last.as_ref().map(|l| (l["agent"].as_str().map(str::to_string), l["side"].as_str().map(str::to_string)));
                     if last_pair.is_some() && last_pair != Some((agent.clone(), side.clone())) {
-                        text = String::new();
-                        text_at = 0.0;
-                    } else if now() - text_at > 2.0 {
-                        text = match self.ocr() {
+                        *text = String::new();
+                        *text_at = 0.0;
+                    } else if now() - *text_at > 2.0 {
+                        *text = match self.ocr() {
                             Some(o) => spectated_text(&frame, o)?,
                             None => String::new(),
                         };
-                        text_at = now();
+                        *text_at = now();
                     }
                 } else {
-                    wait = Self::SPECTATE_EVERY;
-                    text = match self.ocr() {
+                    *wait = Self::SPECTATE_EVERY;
+                    *text = match self.ocr() {
                         Some(o) => spectated_text(&frame, o)?,
                         None => String::new(),
                     };
                     if !text.is_empty() {
-                        kept_text = text.clone();
-                        kept_at = now();
-                    } else if !kept_text.is_empty() && now() - kept_at < Self::TEXT_GONE {
-                        text = kept_text.clone();
+                        *kept_text = text.clone();
+                        *kept_at = now();
+                    } else if !kept_text.is_empty() && now() - *kept_at < Self::TEXT_GONE {
+                        *text = kept_text.clone();
                     }
                 }
                 if changed(&frame) {
                     return Ok(false);
                 }
-                let mut reading = json!({"text": text, "agent": agent, "side": side});
+                let mut reading = json!({"text": *text, "agent": agent, "side": side});
                 if let Some(attackers) = attacking_side(&frame) {
                     let to = read_timeout(&frame, self.ocr());
                     let buy = buy_phase(&frame);
@@ -960,7 +1012,7 @@ impl ScreenReader {
                 if changed(&frame) {
                     return Ok(false);
                 }
-                if Some(&reading) != last.as_ref() || now() - sent_at > Self::SPECTATE_RESEND {
+                if Some(&reading) != last.as_ref() || now() - *sent_at > Self::SPECTATE_RESEND {
                     let mut spect = Map::new();
                     for (k, v) in reading.as_object().unwrap() {
                         if k != "timeout" && k != "tech_pause" {
@@ -974,8 +1026,8 @@ impl ScreenReader {
                         }
                     }
                     let reply = (self.send)(update)?;
-                    last = Some(reading.clone());
-                    sent_at = now();
+                    *last = Some(reading.clone());
+                    *sent_at = now();
                     let who = reply.get("observed").filter(|v| crate::truthy(v)).map(scc_core::pyjson::py_str);
                     *self.spectate_status.lock() = match who {
                         Some(w) => format!("Spectating {w}"),
@@ -990,8 +1042,8 @@ impl ScreenReader {
             })();
             match res {
                 Ok(false) => {
-                    geom = None; // (the window changed size, or went: a whole frame next, straight away)
-                    continue;
+                    *geom = None; // (the window changed size, or went: a whole frame next, straight away)
+                    return None;
                 }
                 Ok(true) => {}
                 Err(e) => {
@@ -1006,13 +1058,13 @@ impl ScreenReader {
             if let Some(r) = &reason {
                 *self.spectate_status.lock() = r.clone();
             }
-            if reason != last_reason {
+            if reason != *last_reason {
                 if let Some(r) = &reason {
                     crate::log().warn(r.clone());
                 }
-                last_reason = reason;
+                *last_reason = reason;
             }
-            self.spectate_stop.wait(wait);
+            Some(*wait)
         }
     }
 
@@ -1699,12 +1751,18 @@ impl ScreenReader {
 
     /// The full read of a captured frame (or of a failed capture's reason).
     pub fn look_at(&self, image: Option<Image>, reason: Option<String>, captured: Option<Captured>, shot_at: f64) -> anyhow::Result<()> {
+        // (one Frame of the capture for every look at it this time: its
+        // layout's found once)
+        let whole: Option<Frame> = image.as_ref().map(|img| match &captured {
+            Some(c) => Frame::from_captured(c.clone()),
+            None => Frame::new(img.clone()),
+        });
         let selecting = if image.is_some() && self.spectating() && now() - self.select.checked_at() < 0.4 {
             // (the spectate loop read agent select off a frame just now)
             self.select.active()
         } else {
-            match &image {
-                Some(img) => crate::times().time("select.check", || self.select.check(img, self.ocr()))?,
+            match &whole {
+                Some(f) => crate::times().time("select.check", || self.select.check(f, self.ocr()))?,
                 None => false,
             }
         };
@@ -1718,10 +1776,6 @@ impl ScreenReader {
                 m.health.frame("select", None);
             }
         }
-        let frame_of = || match &captured {
-            Some(c) => Frame::from_captured(c.clone()),
-            None => Frame::new(image.clone().unwrap()),
-        };
         if selecting {
             self.new_select();
             let img = image.as_ref().unwrap();
@@ -1731,7 +1785,7 @@ impl ScreenReader {
                 self.keep_frame(img, "agent-select-cards-unread");
             }
         } else if let Some(img) = &image {
-            if attacking_side(&frame_of()).is_none() {
+            if attacking_side(whole.as_ref().unwrap()).is_none() {
                 // Neither agent select nor the match's top bar.
                 self.keep_frame(img, "unknown");
             }
@@ -1744,7 +1798,7 @@ impl ScreenReader {
             self.main.lock().detail = "Agent select on screen.".into();
             return Ok(());
         }
-        let frame = frame_of();
+        let frame = whole.unwrap();
         if !in_match(&frame, None) {
             {
                 let mut m = self.main.lock();

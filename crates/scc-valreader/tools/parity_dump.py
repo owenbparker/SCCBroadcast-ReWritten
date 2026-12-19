@@ -333,16 +333,23 @@ class ByThread:
         pass
 
 
-def captured(img, top=None):
-    """What capture_valorant hands over for a window showing img (its top
-    `top` rows in 1080p terms if given): the image with info["full_height"]."""
+def captured(img, top=None, region=None):
+    """What capture_valorant(top, region) hands over for a window showing img
+    (as reader._capture does it, no black check): the top rows with
+    info["full_height"], or the region (clipped) with info origin,
+    full_width, full_height."""
+    if region is not None:
+        _, (x0, y0, x1, y1) = reader._region_box(0, 0, img.width, img.height, region)
+        out = img.crop((x0, y0, x1, y1))
+        out.info.update(origin=(x0, y0), full_width=img.width, full_height=img.height)
+        return out
     rows = img.height if top is None else min(img.height, max(1, round(top * img.height / reader.REF_H)))
     out = img.crop((0, 0, img.width, rows)) if rows != img.height else img.copy()
     out.info["full_height"] = img.height
     return out
 
 
-def reader_run(paths, ocr, data_dir):
+def reader_run(paths, ocr, data_dir, spectate=False):
     """A recording through the whole ScreenReader, as live: for each frame
     one look of the fast loop (_run_alive, the top rows) then one of the full
     read (_run): every update it sends, and its status after each look."""
@@ -361,18 +368,25 @@ def reader_run(paths, ocr, data_dir):
     real_capture = reader.capture_valorant
     alive, main = LockStep(sr._run_alive), LockStep(sr._run)
     sr._stop = ByThread(alive, main)
+    spect = LockStep(sr._run_spectate)
+    sr._spectate_stop = spect
+    sr.spectate = spectate
     try:
         for i, path in enumerate(paths):
             t = stamp(path)
             img = Image.open(path).convert("RGB")
-            reader.capture_valorant = lambda top=None, region=None: (captured(img, top), None)
+            reader.capture_valorant = lambda top=None, region=None, img=img: (captured(img, top, region), None)
             reset()
             del sent[:]
             CLOCK[0] = t0 + (t if t is not None else i * 0.5)
             alive.look()
+            if spectate:
+                CLOCK[0] += 0.02
+                spect.look()
             CLOCK[0] += 0.05
             main.look()
-            steps.append({"sent": list(sent), "status": sr.status, "detail": getattr(sr, "detail", "")})
+            steps.append({"sent": list(sent), "status": sr.status, "detail": getattr(sr, "detail", ""),
+                          "spectate_status": sr.spectate_status})
         sr.enabled = True
         seats = [(side, slot) for side in ("left", "right") for slot in range(1, 6)]
         steps.append({"info": jsonable(sr.info()),
@@ -381,6 +395,7 @@ def reader_run(paths, ocr, data_dir):
     finally:
         alive.finish()
         main.finish()
+        spect.finish()
         reader.capture_valorant = real_capture
     return steps
 
@@ -408,7 +423,10 @@ def main(argv):
                 seqs.append({"name": src, "paths": paths, "steps": sequence(paths, ocr)})
                 import tempfile
                 with tempfile.TemporaryDirectory() as tmp:
-                    runs.append({"name": src, "paths": paths, "steps": reader_run(paths, ocr, tmp)})
+                    runs.append({"name": src, "paths": paths, "spectate": False, "steps": reader_run(paths, ocr, tmp)})
+                with tempfile.TemporaryDirectory() as tmp:
+                    runs.append({"name": src, "paths": paths, "spectate": True,
+                                 "steps": reader_run(paths, ocr, tmp, spectate=True)})
         else:
             paths = [src]
         for p in paths:

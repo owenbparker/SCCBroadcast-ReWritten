@@ -281,8 +281,46 @@ fn from_rgb(img: scc_capture::RgbImage) -> Image {
 /// covers VALORANT it's the whole window. A whole capture says
 /// `full_height` too.
 pub fn capture_valorant(top: Option<f64>, region: Option<(i64, i64, i64, i64)>) -> Result<Captured, String> {
+    if let Some(source) = source_cell().lock().clone() {
+        return source(top, region);
+    }
     let _real = scc_shared::dpi::RealPixels::new();
     capture(top, region)
+}
+
+/// A stand-in for the game window: `capture_valorant(top, region)` asks it
+/// instead of the screen (tests, replays and the parity harness, which feed
+/// recorded frames to the reader's own loops).
+pub type Source = std::sync::Arc<dyn Fn(Option<f64>, Option<(i64, i64, i64, i64)>) -> Result<Captured, String> + Send + Sync>;
+
+fn source_cell() -> &'static Mutex<Option<Source>> {
+    static S: OnceLock<Mutex<Option<Source>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(None))
+}
+
+/// Sets (Some) or clears (None) the stand-in for the game window, for the
+/// whole process.
+pub fn set_source(source: Option<Source>) {
+    *source_cell().lock() = source;
+}
+
+/// What `capture_valorant(top, region)` hands over for a window showing
+/// `image` (no black check, as for a region): the top rows, or the region
+/// (clipped to the window) with where it is and the window's size.
+pub fn window_capture(image: &Image, top: Option<f64>, region: Option<(i64, i64, i64, i64)>) -> Captured {
+    let (w, h) = (image.width as i64, image.height as i64);
+    if let Some(region) = region {
+        let (_, (x0, y0, x1, y1)) = region_box(0, 0, w, h, region);
+        return Captured {
+            image: image.crop(x0, y0, x1, y1),
+            origin: (x0, y0),
+            full_width: Some(image.width),
+            full_height: Some(image.height),
+        };
+    }
+    let rows = rows_of(top, h);
+    let img = if rows != h { image.crop(0, 0, w, rows) } else { image.clone() };
+    Captured { image: img, origin: (0, 0), full_width: None, full_height: Some(image.height) }
 }
 
 fn capture(top: Option<f64>, region: Option<(i64, i64, i64, i64)>) -> Result<Captured, String> {
