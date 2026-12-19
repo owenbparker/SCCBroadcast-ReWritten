@@ -1596,6 +1596,7 @@ dependencies = [
  "anyhow",
  "scc-core",
  "scc-eafchud",
+ "scc-gfxengine",
  "serde_json",
 ]
 
