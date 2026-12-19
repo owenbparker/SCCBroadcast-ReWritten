@@ -624,7 +624,7 @@ pub fn rows_clean(gc: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<St
         r("Event", py_str(&gc["event"])),
         r("Stage", py_str(&gc["stage"])),
         r("Best of", py_str(&gc["best_of"])),
-        r("Game", game_number(&gc)),
+        r("Game", game_number(gc)),
     ];
     for side in ["left", "right"] {
         let t = &gc[side];
@@ -657,7 +657,7 @@ pub fn rows_clean(gc: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<St
     }
     let lp = &gc["bgloop"];
     let sp = py::list(&gc["sponsors"]);
-    let (square, wide) = tournament_logos(&gc);
+    let (square, wide) = tournament_logos(gc);
     let ticker: Vec<String> = py::list(&gc["ticker"]).iter().map(py_str).collect();
     let mode = py_str(&gc["clock"]["mode"]);
     let tm = &gc["timer"];
@@ -665,7 +665,7 @@ pub fn rows_clean(gc: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<St
     out.extend([
         r("Tournament logo", square),
         r("Tournament logo wide", wide),
-        r("Game logo", game_logo(&gc, live_game)),
+        r("Game logo", game_logo(gc, live_game)),
         r("Sponsor logo", sp.first().map(|s| py_str(&s["logo"])).unwrap_or_default()),
         r("Sponsors", sp.len().to_string()),
         r(
