@@ -26,7 +26,9 @@
 //! From an SCC Broadcast Engine folder (the Python app's), every part's data
 //! folder comes in the same way, the ones the Python app added since too
 //! (R6 HUD, EA FC HUD, HUD Builder, the shell's own run of show and browser
-//! control).
+//! control); the shell's own settings only on the very first start, when
+//! this app has none yet (the Python app on this same PC: it isn't set up
+//! again).
 //!
 //! It runs when the app starts (before any part does), once for each old
 //! folder (data/shell/imported.json says which), and again from Settings >
@@ -609,6 +611,15 @@ fn import_part(part: &str, src: &Path, dest: &Path, report: &mut Report) -> std:
     if part == "shell" {
         // (this PC's own: its settings, logs, what it imported)
         skip.extend(SHELL_SKIP);
+        // The first start beside the Python app on this PC: its settings (what
+        // this PC does, which parts run, the Control PC, its name) come too, so
+        // it isn't set up again. Once this app has its own, they're never touched.
+        let own = dest.join("settings.json");
+        let old = read_json(&src.join("settings.json"));
+        if !own.exists() && !old.is_empty() {
+            write_json(&own, &Value::Object(old))?;
+            report.settings += 1;
+        }
         copy_missing(src, dest, report, false, &skip)?;
         return Ok(());
     }
@@ -902,6 +913,14 @@ mod tests {
         assert!(data.join("r6hud/logos/a.png").is_file());
         assert!(r["backup"].is_string());
         assert_eq!(snapshot(&py), before); // never written into
+
+        // The very first start (this app has no settings yet): the Python app's come too.
+        let fresh = d.path().join("fresh").join("data");
+        std::fs::create_dir_all(&fresh).unwrap();
+        let r = run(&fresh, &[py.to_string_lossy().into_owned()], false);
+        assert_eq!(r["errors"], json!([]));
+        assert_eq!(rj(&fresh.join("shell/settings.json"))["setup_done"], true);
+        assert_eq!(snapshot(&py), before);
     }
 
     #[test]
