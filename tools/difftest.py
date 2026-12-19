@@ -28,6 +28,8 @@ fresh data folder made from the scenario's "files", one app after the other
         {"method": "GET", "path": "/control", "compare": "status"},   # only the status (+ type)
         {"method": "GET", "path": "/", "redirect": false, "compare_headers": ["Location"]},
                                             # a redirect itself (not followed), and headers compared
+        {"method": "POST", "path": "/api/upload", "body_file": "difftest/fixtures/x.png"},
+                                            # raw bytes from a file (relative to this repo)
         {"sleep": 0.5}
       ],                                    # ("{lan}" in a header value: this PC's LAN address)
       "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
@@ -134,7 +136,10 @@ def request(port, step, host):
     data = None
     # ("{lan}" in a header: this PC's LAN address, e.g. an Origin from this same PC)
     headers = {k: str(v).replace("{lan}", lan_ip()) for k, v in (step.get("headers") or {}).items()}
-    if body is not None:
+    if step.get("body_file"):     # (raw bytes from a file: pictures, .psd, .fig, .scchud)
+        with open(os.path.join(HERE, step["body_file"]), "rb") as f:
+            data = f.read()
+    elif body is not None:
         if isinstance(body, (dict, list)):
             data = json.dumps(body).encode()
             headers.setdefault("Content-Type", "application/json")

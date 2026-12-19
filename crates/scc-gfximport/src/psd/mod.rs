@@ -185,12 +185,19 @@ impl Psd {
         };
         let (records, image_data) = {
             let mut c = Cur::new(&data);
-            if c.take(4).map_err(|_| bad("Invalid signature"))? != b"8BPS" {
-                return Err(bad("Invalid signature"));
+            // (psd-tools' FileHeader: read_fmt("4sH6xHIIHH"), then its validators, in order)
+            if data.len() < 26 {
+                return Err(bad(format!(
+                    "Failed to read data section: read={}, expected=26. Likely the file is corrupted.",
+                    data.len()
+                )));
+            }
+            if c.take(4)? != b"8BPS" {
+                return Err(bad("This is not a PSD or PSB file"));
             }
             psd.version = c.u16()?;
             if psd.version != 1 && psd.version != 2 {
-                return Err(bad(format!("Invalid version {}", psd.version)));
+                return Err(bad(format!("'version' must be in (1, 2) (got {})", psd.version)));
             }
             c.skip(6)?;
             psd.channels = c.u16()?;
@@ -198,6 +205,14 @@ impl Psd {
             psd.width = c.u32()?;
             psd.depth = c.u16()?;
             psd.color_mode = c.u16()?;
+            for (name, v, max) in [("channels", psd.channels as u32, 56), ("height", psd.height, 300000), ("width", psd.width, 300000)] {
+                if !(1..=max).contains(&v) {
+                    return Err(bad(format!("'{name}' must be in range []")));
+                }
+            }
+            if ![1, 8, 16, 32].contains(&psd.depth) {
+                return Err(bad(format!("'depth' must be in (1, 8, 16, 32) (got {})", psd.depth)));
+            }
             // color mode data
             let n = c.u32()? as usize;
             c.skip(n)?;
