@@ -1,0 +1,206 @@
+{
+ "part": "shell",
+ "why_ignored": "as shell-basics; the EA FC HUD's random hud_id; part versions (each app's own); a part's error text when its port is taken names the program; (a list as the part's key isn't here: the Python handler dies on it, TypeError, with no reply; Rust says No part called [\"x\"])",
+ "ignore": [
+  "app.app_dir",
+  "app.data_dir",
+  "update",
+  "engine.error",
+  "imported.when",
+  "browser.code",
+  "gfx_engine.hud_id",
+  "parts.*.version"
+ ],
+ "files": {
+  "shell/settings.json": {
+   "setup_done": true,
+   "role": "hud",
+   "parts": {
+    "engine": false,
+    "builder": false
+   },
+   "name": "Desk"
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/setup",
+   "body": {
+    "role": "stream",
+    "parts": {
+     "stream": false,
+     "engine": false
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/setup",
+   "body": {
+    "role": "hud"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/setup",
+   "body": {},
+   "ignore": [
+    "parts.0.status",
+    "parts.9.status"
+   ]
+  },
+  {
+   "sleep": 3
+  },
+  {
+   "method": "POST",
+   "path": "/api/setup",
+   "body": {
+    "role": "custom",
+    "parts": {
+     "engine": false,
+     "builder": false
+    }
+   },
+   "ignore": [
+    "parts.0.status",
+    "parts.9.status"
+   ]
+  },
+  {
+   "sleep": 12
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings",
+   "body": {
+    "own_program": {
+     "eafc": true
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/part",
+   "body": {
+    "key": "eafc",
+    "on": 1
+   }
+  },
+  {
+   "sleep": 8
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/part",
+   "body": {
+    "key": "eafc",
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/part/restart",
+   "body": {
+    "key": "eafc"
+   },
+   "ignore": [
+    "parts.8.status"
+   ]
+  },
+  {
+   "sleep": 10
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings",
+   "body": {
+    "own_program": {
+     "eafc": false
+    }
+   },
+   "ignore": [
+    "parts.8.status",
+    "parts.8.separate"
+   ]
+  },
+  {
+   "sleep": 10
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings",
+   "body": {
+    "separate_huds": true
+   },
+   "ignore": [
+    "parts.8.status",
+    "parts.8.separate"
+   ]
+  },
+  {
+   "sleep": 10
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/part",
+   "body": {
+    "key": "eafc",
+    "on": false
+   },
+   "ignore": [
+    "parts.8.status",
+    "parts.8.separate"
+   ]
+  },
+  {
+   "sleep": 6
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/part/restart",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/part",
+   "body": {
+    "key": 5,
+    "on": true
+   }
+  }
+ ],
+ "files_after": [
+  "shell/settings.json",
+  "eafchud/config.json"
+ ]
+}

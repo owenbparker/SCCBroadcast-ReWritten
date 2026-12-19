@@ -1,0 +1,192 @@
+# Builds SCC Broadcast Engine RS (the Rust app, SCCBroadcastEngine.exe) on
+# Windows and publishes it as a GitHub release v3.0.N (see "Pick the
+# version") with:
+#   SCCBroadcastEngine-windows.zip      what the app's updater downloads
+#                                       (crates/sccbe/src/updater.rs ASSET_NAME)
+#   SCC-Broadcast-Engine-RS-Setup.exe   the installer (installer/SCC-Broadcast-Engine-RS.iss,
+#                                       C:\SCC Broadcast Engine RS by default)
+#
+# Channels, as the Python app's (owenbparker/SCCBroadcastEngine,
+# .github/workflows/build-windows.yml): a push to this repository's default
+# branch publishes a normal release (Stable: what installed apps update to);
+# any other branch publishes a pre-release (Nightly: only apps set to Nightly,
+# Settings > Updates, update to it). A commit with [no release] in its message
+# builds and tests without publishing. Every run leaves the app folder on the
+# run's summary page (Actions tab).
+#
+# The web pages, pictures and the rest of the runtime resources come from the
+# Python app's repository at the commit in SCCBE_REF (never changed by this
+# workflow: only checked out and read), copied in by tools/collect_resources.py.
+name: Release Windows app
+
+on:
+  push:
+    branches: [main, master, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Stable releases one at a time (each publishes "the latest release");
+# Nightly builds of different runs don't wait for each other.
+concurrency:
+  group: ${{ github.ref_name == github.event.repository.default_branch && 'release-stable' || format('run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      CHANNEL: ${{ github.ref_name == github.event.repository.default_branch && 'stable' || 'nightly' }}
+      PUBLISH: ${{ !contains(github.event.head_commit.message, '[no release]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the version (v3.0.N)
+        # N is one more than the newest v3.0.* release (Stable or Nightly: they
+        # count up together, so the updater's "newer" works across channels);
+        # the first is v3.0.0. (v2.x are the Python app's, in its own repository.)
+        shell: pwsh
+        run: |
+          $minor = "v3.0"
+          $rels = gh release list -R "${{ github.repository }}" --limit 500 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit 1 }
+          $n = 0
+          foreach ($r in $rels) {
+            if ($r.tagName -match "^$([regex]::Escape($minor))\.(\d+)$") { $p = [int]$Matches[1]; if ($p -ge $n) { $n = $p + 1 } }
+          }
+          $version = "$minor.$n"
+          "SCCBE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Output "Version $version ($env:CHANNEL)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Read the Python app's commit (the resources)
+        shell: pwsh
+        run: |
+          $ref = (Get-Content SCCBE_REF -Raw).Trim()
+          "SCCBE_REF=$ref" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - uses: actions/checkout@v4
+        with:
+          repository: owenbparker/SCCBroadcastEngine
+          ref: ${{ env.SCCBE_REF }}
+          path: sccbe-src
+          token: ${{ secrets.SCCBE_TOKEN || github.token }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rust toolchain
+        run: rustup show
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: release-windows-${{ hashFiles('Cargo.lock') }}
+          restore-keys: release-windows-
+
+      - name: Test the app (cargo test, the app and its parts)
+        shell: pwsh
+        run: |
+          $env:SCCBE_RESOURCES = "$env:GITHUB_WORKSPACE\sccbe-src"
+          cargo test --release -p sccbe -p scc-core -p scc-shared -p scc-gfxengine -p scc-eafchud -p scc-hudbuilder
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Fetch MediaMTX and FFmpeg (Multistream; FFmpeg also for the GFX Engine's loop bakes)
+        # (into the CI's checkout of the Python app, where collect_resources.py takes them from)
+        run: python sccbe-src/apps/multistream/tools/fetch_binaries.py
+
+      - name: Build SCCBroadcastEngine.exe
+        shell: pwsh
+        run: |
+          # (SCCBE_VERSION, set above, is the version the app shows and updates from; SCCBE_ICON: the exe's icon, build.rs)
+          $env:SCCBE_ICON = "$env:GITHUB_WORKSPACE\packaging\icon.ico"
+          cargo build --release -p sccbe --bin SCCBroadcastEngine
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Put the app folder together
+        shell: pwsh
+        run: |
+          $app = "dist\SCCBroadcastEngine"
+          New-Item -ItemType Directory -Force $app | Out-Null
+          Copy-Item target\release\SCCBroadcastEngine.exe $app\
+          python tools/collect_resources.py --sccbe sccbe-src --out $app --check
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item README.md $app\
+          Set-Content $app\version.txt $env:SCCBE_VERSION -NoNewline
+
+      - name: Smoke test the built app (every ported part starts and serves its pages)
+        shell: pwsh
+        run: |
+          $app = "dist\SCCBroadcastEngine"
+          $p = Start-Process "$app\SCCBroadcastEngine.exe" -ArgumentList '--smoke-test', '--port', '8769' -PassThru -Wait
+          Get-Content "$app\smoke-test.txt"
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed (exit code $($p.ExitCode))" }
+          Remove-Item "$app\smoke-test.txt" -ErrorAction SilentlyContinue
+          # (a data folder in the download would replace everyone's settings and graphics on every update)
+          foreach ($d in "data", "_update", "_previous") { if (Test-Path "$app\$d") { throw "$d left in the download" } }
+          foreach ($f in @("ffmpeg.exe", "_internal\apps\multistream\bin\ffmpeg.exe", "_internal\apps\multistream\bin\mediamtx.exe",
+                           "_internal\apps\gfxengine\starter", "_internal\web\index.html", "_internal\resources.json")) {
+            if (-not (Test-Path "$app\$f")) { throw "$f missing from the build" }
+          }
+          & "$app\SCCBroadcastEngine.exe" --part nope; if ($LASTEXITCODE -eq 0) { throw "--part with an unknown part should fail" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCCBroadcastEngine-RS-windows
+          path: dist/SCCBroadcastEngine
+
+      - name: Build the zip and the installer
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist\SCCBroadcastEngine\* -DestinationPath SCCBroadcastEngine-windows.zip
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Null }
+          & $iscc "/DAppVersion=$($env:SCCBE_VERSION.TrimStart('v'))" "/DSourceDir=$env:GITHUB_WORKSPACE\dist\SCCBroadcastEngine" installer\SCC-Broadcast-Engine-RS.iss
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Test the installer (silent, a folder of our choosing; then again over it, as an update)
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\My SCC Broadcast Engine RS"
+          $installArgs = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$dir`"", '/MERGETASKS="!desktopicon"', '/LOG=install.log'
+          $p = Start-Process dist\SCC-Broadcast-Engine-RS-Setup.exe -ArgumentList $installArgs -PassThru -Wait
+          Get-Content install.log -Tail 25
+          if ($p.ExitCode -ne 0) { throw "Installer failed (exit code $($p.ExitCode))" }
+          foreach ($f in "SCCBroadcastEngine.exe", "ffmpeg.exe", "_internal\web\index.html") {
+            if (-not (Test-Path "$dir\$f")) { throw "$f wasn't installed" }
+          }
+          # An update keeps the data folder (settings, graphics, HUDs).
+          New-Item -ItemType Directory -Force "$dir\data\shell" | Out-Null
+          Set-Content "$dir\data\shell\settings.json" '{"setup_done": true, "name": "kept"}'
+          New-Item -ItemType Directory -Force "$dir\_internal\old-leftover" | Out-Null
+          $p = Start-Process dist\SCC-Broadcast-Engine-RS-Setup.exe -ArgumentList $installArgs -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installing over it failed (exit code $($p.ExitCode))" }
+          if ((Get-Content "$dir\data\shell\settings.json" -Raw) -notmatch '"kept"') { throw "The update didn't keep the data folder" }
+          if (Test-Path "$dir\_internal\old-leftover") { throw "The old version's files weren't replaced" }
+          Write-Host "Installed and updated OK in $dir"
+
+      - name: Publish the release
+        if: env.PUBLISH == 'true'
+        shell: pwsh
+        run: |
+          $notes = git log -1 --format=%B | Where-Object { $_ -notmatch '^(Co-Authored-By|Claude-Session):' }
+          $notes = ($notes -join "`n").Trim()
+          $pre = @()
+          if ($env:CHANNEL -eq 'nightly') {
+            $pre = @('--prerelease')
+            $notes = "Nightly build from ${{ github.ref_name }}: only apps set to Nightly (Settings > Updates) update to it.`n`n" + $notes
+          }
+          $notes += "`n`nResources from owenbparker/SCCBroadcastEngine@$env:SCCBE_REF."
+          gh release create "$env:SCCBE_VERSION" SCCBroadcastEngine-windows.zip dist\SCC-Broadcast-Engine-RS-Setup.exe --target "${{ github.sha }}" --title "SCC Broadcast Engine RS $env:SCCBE_VERSION" --notes "$notes" @pre
+          if ($LASTEXITCODE) { exit 1 }
+        env:
+          GH_TOKEN: ${{ github.token }}

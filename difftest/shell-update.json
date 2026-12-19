@@ -1,0 +1,15 @@
+{
+  "part": "shell",
+  "why_ignored": "as shell-basics. Only the refusals here: picking Nightly writes test-channel.txt next to the app (the Python app's folder is its checkout, never written to) and a check asks each app's own GitHub repository; both are in crates/sccbe/tests",
+  "ignore": ["app.app_dir", "app.data_dir", "update", "engine.error", "imported.when", "browser.code"],
+  "steps": [
+    {"method": "POST", "path": "/api/update/channel", "body": {"channel": "bogus"}},
+    {"method": "POST", "path": "/api/update/channel", "body": {}},
+    {"method": "POST", "path": "/api/update/channel", "body": {"channel": "Nightly"}},
+    {"method": "POST", "path": "/api/update/install", "body": {}},
+    {"method": "POST", "path": "/api/update/rollback", "body": {}},
+    {"method": "POST", "path": "/api/update/install", "body": {}, "headers": {"X-SCCBE-Remote": "http://pc:8782"}},
+    {"method": "GET", "path": "/api/log", "compare": "status"},
+    {"method": "GET", "path": "/api/companion", "headers": {"X-SCCBE-Remote": "http://pc:8782"}, "compare": "status"}
+  ]
+}
