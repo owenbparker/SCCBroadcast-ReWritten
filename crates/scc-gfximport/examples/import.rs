@@ -13,9 +13,8 @@ fn main() {
     let res: Result<serde_json::Value> = match kind.as_str() {
         "psd" => psdimport::import_psd(path, &ws, &title).map(|(c, f)| serde_json::json!([c, f])),
         "gt" => gtimport::import_gtzip(path, &ws, &title).map(|(c, f)| serde_json::json!([c, f])),
-        
-        
-        
+        "fig" => figimport::import_fig(path, &ws, &title).map(|(c, f, n)| serde_json::json!([c, f, n])),
+        "file" => docimport::import_file(path, &ws, project::basename(&a[2])).map(|r| r.to_json()),
         _ => panic!("kind"),
     };
     eprintln!("took {:.2}", t.elapsed().as_secs_f64());

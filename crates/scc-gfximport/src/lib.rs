@@ -5,7 +5,11 @@
 //! Placeholder: module docs are completed below.
 
 pub mod common;
+pub mod docimport;
+pub mod figimport;
+pub mod figkiwi;
 pub mod gtimport;
+pub mod pil;
 pub mod pic;
 pub mod png_out;
 pub mod project;

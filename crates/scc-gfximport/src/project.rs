@@ -62,8 +62,8 @@ pub fn tidy_groups(layers: &mut Vec<Value>, keep_order: bool) {
             let c = count[&g];
             if c < 2 || c == n || (keep_order && last[&g] - first[&g] + 1 != c) {
                 if let Some(o) = l.as_object_mut() {
-                    o.remove("group");
-                    o.remove("groupName");
+                    o.shift_remove("group");
+                    o.shift_remove("groupName");
                 }
             }
         }
