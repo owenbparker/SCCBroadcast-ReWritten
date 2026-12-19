@@ -1,0 +1,82 @@
+{
+ "part": "shell",
+ "why_ignored": "as shell-basics; the measurements themselves (CPU, memory, each program's threads, stalls and timers: a Rust program's threads are not a Python one's), the time and the folders; the shape and the programs listed are compared; a process's name (python / SCCBroadcastEngine)",
+ "ignore": [
+  "app.app_dir",
+  "app.data_dir",
+  "update",
+  "engine.error",
+  "imported.when",
+  "browser.code",
+  "time",
+  "version",
+  "ram",
+  "cpu_total_pct",
+  "threads",
+  "stalls",
+  "timers",
+  "native",
+  "pages",
+  "programs.*.cpu",
+  "programs.*.ram_mb",
+  "programs.*.pid",
+  "programs.*.threads",
+  "programs.*.handles",
+  "programs.*.gpu",
+  "programs.*.started",
+  "folder",
+  "recording.folder",
+  "left",
+  "recording.left",
+  "gpu",
+  "programs.*.processes.*.name"
+ ],
+ "files": {
+  "shell/settings.json": {
+   "setup_done": true,
+   "role": "custom",
+   "parts": {
+    "engine": false,
+    "builder": false
+   }
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/perf"
+  },
+  {
+   "sleep": 0.6
+  },
+  {
+   "method": "GET",
+   "path": "/api/perf"
+  },
+  {
+   "method": "POST",
+   "path": "/api/perf/record",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/perf/record",
+   "body": {}
+  },
+  {
+   "sleep": 1.2
+  },
+  {
+   "method": "GET",
+   "path": "/api/perf"
+  },
+  {
+   "method": "POST",
+   "path": "/api/perf/record",
+   "headers": {
+    "X-SCCBE-Remote": "http://pc:8782"
+   },
+   "body": {}
+  }
+ ]
+}

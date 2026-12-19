@@ -137,6 +137,10 @@ impl Monitor {
         let me = std::process::id();
         let mut kids: HashMap<u32, Vec<u32>> = HashMap::new();
         for (pid, p) in i.sys.processes() {
+            // (on Linux sysinfo lists every thread as a process under its program: not a child)
+            if p.thread_kind().is_some() {
+                continue;
+            }
             if let Some(pp) = p.parent() {
                 kids.entry(pp.as_u32()).or_default().push(pid.as_u32());
             }
@@ -227,6 +231,9 @@ impl Monitor {
         if now - i.found.0 > FIND_EVERY {
             let mut found = vec![];
             for (pid, p) in i.sys.processes() {
+                if p.thread_kind().is_some() {
+                    continue;
+                }
                 let name = p.name().to_string_lossy().to_lowercase();
                 if OBS.contains(&name.as_str()) {
                     found.push(("obs", "OBS (with its browser sources)", pid.as_u32()));
