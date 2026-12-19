@@ -1,0 +1,431 @@
+{
+  "part": "engine",
+  "port": 8782,
+  "start_timeout": 60,
+  "settle": 1.5,
+  "ignore": [
+    "now",
+    "app.version",
+    "version",
+    "jobs",
+    "update",
+    "fonts",
+    "adobe_fonts",
+    "rev",
+    "id",
+    "updated",
+    "*.at",
+    "at"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/cue",
+      "body": {
+        "id": "c2412b52d"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cue",
+      "body": {
+        "id": "c586fbc50",
+        "on": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cue",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cue",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/values",
+      "body": {
+        "id": "c586fbc50",
+        "values": {
+          "name1": "Owen",
+          "title1": "Caster"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/values",
+      "body": {
+        "id": "c586fbc50",
+        "values": {
+          "x": 1
+        },
+        "bus": "program"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/values",
+      "body": {
+        "id": "nope",
+        "values": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/take",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/take",
+      "body": {
+        "transition": "fade"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/take",
+      "body": {
+        "transition": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/send",
+      "body": {
+        "id": "c586fbc50"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/program",
+      "body": {
+        "id": "cbdbdc133",
+        "on": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/program",
+      "body": {
+        "id": "cbdbdc133",
+        "on": false,
+        "transition": "cut"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/program",
+      "body": {
+        "id": "nope",
+        "on": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/clear",
+      "body": {
+        "bus": "preview"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/clear",
+      "body": {
+        "bus": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/stinger-played",
+      "body": {
+        "name": "SCC stinger",
+        "total": 60,
+        "dropped": 9
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/stinger-played",
+      "body": {
+        "total": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/transitions",
+      "body": {
+        "transitions": [
+          {
+            "id": "fade",
+            "name": "Fade",
+            "type": "fade",
+            "duration": 300
+          },
+          {
+            "id": "tnew1",
+            "name": "Mine",
+            "type": "wipe",
+            "duration": 500,
+            "extra": "kept"
+          }
+        ],
+        "default": "tnew1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/transitions",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/transitions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/companion"
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "preview",
+        "id": "c2412b52d"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "preview",
+        "id": "Footer",
+        "mode": "on"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "program",
+        "id": "Footer",
+        "mode": "on"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "take"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "send"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "clear",
+        "bus": "both"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "score_left_up"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "score_right_down"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "swap_sides"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "best_of_5"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "caster_2"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "bgloop"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "bug_loop"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "clock_live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "timer_start"
+      },
+      "ignore": [
+        "*timer*",
+        "*clock*"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "score",
+        "side": "left",
+        "value": 3
+      },
+      "ignore": [
+        "*timer*",
+        "*clock*"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "score",
+        "side": "middle"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "best_of",
+        "value": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "text",
+        "field": "event",
+        "value": "Finals"
+      },
+      "ignore": [
+        "*timer*",
+        "*clock*"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "text",
+        "field": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "team",
+        "side": "left",
+        "team": "Nobody"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "workspace",
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "tournament",
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "dance"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "*timer*",
+        "*clock*"
+      ]
+    }
+  ],
+  "files_after": [
+    "gfxengine/workspaces/scc-broadcast/live.json",
+    "gfxengine/workspaces/scc-broadcast/project.json"
+  ]
+}
