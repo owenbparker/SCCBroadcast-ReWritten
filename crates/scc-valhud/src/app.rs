@@ -2029,6 +2029,8 @@ impl HudApp {
         }
         let dir = self.dirs.logos();
         std::fs::create_dir_all(&dir).map_err(|e| enginelink::py_oserror(&e))?;
+        // (the file's made before the data's decoded, as the Python's open() then write())
+        std::fs::write(dir.join(&name), b"").map_err(|e| enginelink::py_oserror(&e))?;
         let data = crate::py::b64decode(data_b64)?;
         std::fs::write(dir.join(&name), data).map_err(|e| enginelink::py_oserror(&e))?;
         let side_k = match side {
@@ -2065,6 +2067,8 @@ impl HudApp {
             n += 1;
             name = format!("{}-{}{}", base, n, ext);
         }
+        // (the file's made before the data's decoded, as the Python's open() then write())
+        std::fs::write(dir.join(&name), b"").map_err(|e| enginelink::py_oserror(&e))?;
         let data = crate::py::b64decode(data_b64)?;
         std::fs::write(dir.join(&name), data).map_err(|e| enginelink::py_oserror(&e))?;
         Ok(format!("sponsors/{}", name))
@@ -2286,8 +2290,7 @@ impl HudApp {
             _ => return Err(match which { Value::String(t) => crate::py::repr_str(t), other => py_str(other) }),
         };
         std::fs::create_dir_all(&path).map_err(|e| enginelink::py_oserror(&e))?;
-        open_path(&path);
-        Ok(())
+        open_path(&path)
     }
 
     /// `config.update(change)`, a failure to save logged (the Python raised
@@ -2299,16 +2302,22 @@ impl HudApp {
     }
 }
 
-/// `os.startfile(path)` / xdg-open.
-pub fn open_path(path: &std::path::Path) {
-    if std::env::var_os("SCCBE_NO_OPEN").is_some() {
-        return;
-    }
+/// `os.startfile(path)` / `subprocess.Popen(["xdg-open", path])` (its
+/// error as Python's OSError says it).
+pub fn open_path(path: &std::path::Path) -> Result<(), String> {
     #[cfg(windows)]
-    let r = std::process::Command::new("explorer").arg(path).spawn();
+    let (prog, r) = ("explorer", std::process::Command::new("explorer").arg(path).spawn());
     #[cfg(target_os = "macos")]
-    let r = std::process::Command::new("open").arg(path).spawn();
+    let (prog, r) = ("open", std::process::Command::new("open").arg(path).spawn());
     #[cfg(all(unix, not(target_os = "macos")))]
-    let r = std::process::Command::new("xdg-open").arg(path).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
-    let _ = r;
+    let (prog, r) = (
+        "xdg-open",
+        std::process::Command::new("xdg-open").arg(path).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn(),
+    );
+    match r {
+        Ok(_) => Ok(()),
+        Err(e) if cfg!(not(windows)) && e.kind() == std::io::ErrorKind::NotFound => Err(format!("[Errno 2] No such file or directory: '{}'", prog)),
+        Err(e) if cfg!(not(windows)) => Err(enginelink::py_oserror(&e)),
+        Err(_) => Ok(()),
+    }
 }

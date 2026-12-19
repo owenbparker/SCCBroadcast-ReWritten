@@ -99,7 +99,7 @@ pub fn check_gfx(text: &str) -> Value {
     };
     // Straight to the GFX PC on the network, never through a web proxy.
     let got = crate::net::request(crate::net::direct(false), "GET", &format!("{}/api/state", base), &[], None, 3.0)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.reason())
         .and_then(|b| serde_json::from_slice::<Value>(&b).map_err(|e| e.to_string()));
     let ok = match got {
         Ok(v) => v.get("game").is_some(),
