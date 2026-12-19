@@ -124,7 +124,7 @@ fn lol(f: &Value) -> Map<String, Value> {
     teams
 }
 
-fn agent_icon(agent: &Value) -> String {
+pub fn agent_icon(agent: &Value) -> String {
     let a = py::or_str(agent).trim().to_string();
     if !a.is_empty() && crate::config::web_dir().join("agents").join(format!("{}.png", a)).is_file() {
         format!("agents/{}.png", a)
