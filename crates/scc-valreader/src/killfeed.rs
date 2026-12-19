@@ -315,7 +315,7 @@ impl LiveKda {
 
     /// The Tab scoreboard's K/D/A for a seat. Returns false if the rules turned it away.
     pub fn board(&self, seat: Seat, kills: i64, deaths: i64, assists: i64, at: Option<f64>, rounds: Option<i64>) -> bool {
-        let at = at.unwrap_or_else(scc_core::util::now);
+        let at = at.unwrap_or_else(crate::now);
         let reading = [kills, deaths, assists];
         let mut s = self.inner.lock();
         if let Some(why) = odd_board(&s, seat, reading, rounds) {
@@ -441,7 +441,7 @@ fn odd_board(s: &KdaInner, seat: Seat, reading: [i64; 3], rounds: Option<i64>) -
 
 fn add(s: &mut KdaInner, seat: Seat, i: usize, at: Option<f64>) {
     s.extra.entry(seat).or_insert([0; 3])[i] += 1;
-    s.events.entry(seat).or_default().push((at.unwrap_or_else(scc_core::util::now), i));
+    s.events.entry(seat).or_default().push((at.unwrap_or_else(crate::now), i));
 }
 
 fn death(s: &mut KdaInner, seat: Seat, at: Option<f64>) -> bool {

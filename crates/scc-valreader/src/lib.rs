@@ -44,3 +44,19 @@ pub fn times() -> Arc<scc_shared::perf::Timers> {
 pub fn truthy(v: &serde_json::Value) -> bool {
     scc_core::pyjson::truthy(v)
 }
+
+thread_local! {
+    static CLOCK: std::cell::Cell<Option<f64>> = const { std::cell::Cell::new(None) };
+}
+
+/// The readers' clock (`time.time()`): the wall clock, or the one a test or
+/// the parity harness set on this thread with [`set_clock`].
+pub fn now() -> f64 {
+    CLOCK.with(|c| c.get()).unwrap_or_else(scc_core::util::now)
+}
+
+/// Sets (Some) or clears (None) this thread's clock for [`now`] (tests,
+/// replays and the parity harness: the rate limits by time follow it).
+pub fn set_clock(t: Option<f64>) {
+    CLOCK.with(|c| c.set(t));
+}

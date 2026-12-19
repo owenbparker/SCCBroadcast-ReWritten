@@ -42,7 +42,7 @@ impl TimeoutWatch {
     /// One full read: reading is read_timeout's (None = no banner), attackers
     /// the attacking side. Returns ("start", team), ("end", team) or None.
     pub fn step(&mut self, reading: Option<&Value>, attackers: Option<&str>, now: Option<f64>) -> Option<(&'static str, String)> {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         let reading = reading.filter(|r| scc_core::pyjson::truthy(r));
         if reading.is_some() && self.spent {
             return None;
@@ -89,7 +89,7 @@ impl TimeoutWatch {
 
     /// The end of a running timeout by the clock: ("end", team) or None.
     pub fn check(&mut self, now: Option<f64>) -> Option<(&'static str, String)> {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         if !self.team.is_empty() && (now - self.seen_at > Self::END_AFTER || now - self.started_at > Self::MAX_LENGTH) {
             return Some(self.end());
         }

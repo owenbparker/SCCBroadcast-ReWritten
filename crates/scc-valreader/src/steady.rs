@@ -23,7 +23,7 @@ impl<T: Clone + PartialEq> Steady<T> {
     }
 
     pub fn see(&mut self, value: Option<T>, now: Option<f64>) -> Option<T> {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         let Some(value) = value else {
             self.pending = None;
             self.count = 0;
@@ -78,7 +78,7 @@ impl ObservedKeeper {
     /// who: (team, slot) the reading matched, or None. blank: the reading
     /// had nothing in it. at: when it came. Returns {"team", "slot"} or None.
     pub fn see(&mut self, who: Option<(String, i64)>, blank: bool, at: f64, now: Option<f64>, stale: f64) -> Option<Value> {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         if now - at >= stale {
             self.current = None;
         } else if let Some(w) = who {

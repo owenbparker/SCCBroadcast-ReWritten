@@ -711,7 +711,7 @@ pub fn read_timeout(frame: &Frame, ocr: Option<&dyn Ocr>) -> Option<Value> {
     let (colour, width) = timeout_bar(frame);
     if state.is_none() && colour.is_some() && width >= 20 {
         if let Some(ocr) = ocr {
-            let now = scc_core::util::now();
+            let now = crate::now();
             let mut at = timeout_ocr_at().lock();
             if now - *at > 2.0 {
                 *at = now;
@@ -815,7 +815,7 @@ impl ClockWatch {
     }
 
     pub fn see(&mut self, face: Option<ClockFace>, now: Option<f64>, timeout: bool, buy: bool) -> bool {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         self.not_buy = if buy { 0 } else { self.not_buy + 1 };
         if timeout || self.not_buy >= 2 {
             self.paused = false;

@@ -31,4 +31,5 @@ windows = { version = "0.62", features = [
 ] }
 
 [dev-dependencies]
+sha1 = "0.10"
 tempfile = "3"

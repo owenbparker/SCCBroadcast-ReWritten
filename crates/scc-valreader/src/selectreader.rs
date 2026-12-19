@@ -582,7 +582,7 @@ impl Names {
 }
 
 fn now() -> f64 {
-    scc_core::util::now()
+    crate::now()
 }
 
 /// `read(image, ocr, names, layout, known)`: the agent select reading for a

@@ -31,7 +31,7 @@ impl ScoreKeeper {
     }
 
     pub fn offer(&mut self, left: i64, right: i64, now: Option<f64>, history: Option<(i64, i64)>, eliminated: Option<Side>) -> Option<(i64, i64)> {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         let cand = (left, right);
         if self.score.is_some() && now - self.read_at > Self::GAP && !self.new_map {
             self.score = None;
@@ -172,7 +172,7 @@ impl Tracker {
     }
 
     pub fn observe(&mut self, update: &Value, now: Option<f64>) {
-        let now = now.unwrap_or_else(scc_core::util::now);
+        let now = now.unwrap_or_else(crate::now);
         let m = update.get("match").cloned().unwrap_or(json!({}));
         for s in update.get("seen_agents").and_then(Value::as_array).cloned().unwrap_or_default() {
             let (Some(side), Some(slot), Some(agent)) = (s.get(0).and_then(Value::as_str).and_then(Side::parse), s.get(1).and_then(Value::as_i64), s.get(2).and_then(Value::as_str)) else {
