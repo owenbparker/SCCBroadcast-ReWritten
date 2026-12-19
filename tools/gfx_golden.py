@@ -195,6 +195,47 @@ def populate(app):
     p("/api/ingest", {"source": "EA FC HUD", "game": "EA SPORTS FC", "hud_id": "h1", "run": "r1", "protocol": 1,
                       "fields": {"home_team": "Alpha", "away_team": "Bravo", "home_score": 2, "away_score": 1}})
     p("/api/matches/save", {})
+    # Brackets (double elimination, byes), groups, standings, the schedule.
+    p("/api/global", {"global": {
+        "tournament": {"top": {"size": 16, "format": "double", "short": True,
+                               "teams": ["Alpha", "", "Bravo", "Charlie", "Delta", "", "Echo", "Foxtrot",
+                                         "Golf", "", "Hotel", "India", "Juliet", "", "Kilo", "Lima"],
+                               "scores": {"R1 M2": ["2", "0"], "R1 M4": [2, 1], "L1 M1": ["1", "2"], "R2 M1": ["3", "3"]}},
+                       "group_count": 6,
+                       "groups": [{"name": "GROUP A", "teams": ["Alpha", "Bravo", "Charlie", "Delta"],
+                                   "scores": {"Opening 1": ["2", "1"], "Opening 2": ["0", "2"], "Winners": ["1", "2"]}},
+                                  {"name": "POOL B", "teams": ["Echo", "Foxtrot", "", "Hotel"], "scores": {}}]},
+        "standings": {"count": 16, "stat": "record", "stat2": "winpct", "subtitle": "STANDINGS",
+                      "teams": [{"name": "Alpha", "w": "6", "l": "1", "diff": "12"}, {"name": "Bravo", "w": 2, "l": "5"}]},
+        "schedule": {"count": 3, "matches": [
+            {"tournament": "Spring Finals", "game": "ROCKET LEAGUE", "type": "PLAYOFFS", "team1": "Alpha", "team2": "Bravo",
+             "date": "2026-03-11", "time": "19:30"},
+            {"tournament": "Spring Finals", "game": "VALORANT", "team1": "Charlie", "team2": "Delta", "date": "2026-03-12", "time": "09:05"},
+            {"tournament": "CRL"}]},
+        "h2h": {"mode": "recent", "count": 3, "left": "1", "right": "auto"},
+        "spotlight": "left 1", "roster": "left", "results_src": "recent"}})
+    # A VALORANT HUD with live stats and map bans, a CoD HUD's game flow: saved as match stats.
+    vf = {"SCORE LEFT": 13, "SCORE RIGHT": 7, "MAP": "Ascent"}
+    for side, names in (("LEFT", ["ann1", "bob"]), ("RIGHT", ["cy#1", "dee"])):
+        for n, nm in enumerate(names, 1):
+            vf.update({f"{side} P{n} NAME": nm, f"{side} P{n} AGENT": "Jett", f"{side} P{n} K": 10 * (3 - n),
+                       f"{side} P{n} D": 5, f"{side} P{n} A": 2, f"{side} P{n} ACS": 200 + n, f"{side} P{n} FK": n})
+    p("/api/ingest", {"source": "VALORANT HUD", "game": "valorant", "hud_id": "hv", "run": "rv", "protocol": 1, "fields": vf,
+                      "hud": {"port": 8778, "graphics": [{"id": "map-bans-bo3", "name": "Map bans Bo3", "path": "/map-bans?bo=3",
+                                                          "kind": "board", "backdrop": True}]},
+                      "map_bans": {"team_a": "left", "bo3": [
+                          {"action": "ban", "team": "left", "map": "Summit"}, {"action": "ban", "team": "right", "map": "Lotus"},
+                          {"action": "pick", "team": "left", "map": "Corrode", "side": "attack", "side_team": "right"},
+                          {"action": "decider", "team": None, "map": "Bind", "side": "attack", "side_team": "left"}]}})
+    p("/api/ingest", {"source": "Call of Duty HUD", "game": "cod", "hud_id": "hc", "run": "rc", "protocol": 1, "fields": {"x": 1},
+                      "gameflow": {"mode": "hardpoint", "map": "Reactor U92", "map_no": 1, "state": "final", "score": [153, 250],
+                                   "hills": 5, "marks": [[0, 0], [29, 8], [153, 250]], "labels": ["P1", "P2"],
+                                   "per_hill": [[40, 43], [27, 45], [49, 39], [31, 60], [6, 63]]}})
+    p("/api/matches/save", {})
+    gone = p("/api/matches/save", {})["saved"]["id"]
+    p("/api/matches/delete", {"id": gone})
+    p("/api/runofshow", {"rows": [["Now text", "Group stage"], ["Next map at", "19:45"], ["Empty", None]]})
+    p("/api/roster/link", {"side": "left", "player": 1, "ign": "bob", "game": "Rocket League", "fields": {}})
     p("/api/workspaces/create", {"name": "Second show", "template": "blank", "open": False})
     p("/api/workspaces/picture?id=second-show", PNG, {"X-Filename": "cover.png"})
     p("/api/workspaces/rename", {"id": "second-show", "name": "Second show renamed"})
@@ -226,9 +267,10 @@ def in_memory(path, v):
     """Leaves out what an engine keeps only while it runs (the HUDs' feeds, the last take)."""
     if path == "/api/state":
         v["live"].pop("take", None)
-        v["data"].pop("feeds", None)
+        feeds = v["data"].pop("feeds", None) or {}
         tables = v["data"]["tables"]
-        tables.pop("EA FC HUD", None)
+        for name in list(feeds) + ["EA FC HUD", "VALORANT HUD", "Call of Duty HUD", "VALORANT map bans", "Run of show", "HUDs"]:
+            tables.pop(name, None)
         for t in ("Global", "Desk"):
             tables[t] = [r for r in tables.get(t) or [] if r[0] != "Game logo"]
     if path in ("/api/workspaces", "/api/companion"):
