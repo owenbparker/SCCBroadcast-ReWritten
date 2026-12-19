@@ -691,6 +691,12 @@ pub struct MainState {
 }
 
 impl MainState {
+    /// The steady score (`_score`): set by tests the way the Python tests
+    /// set the attribute.
+    pub fn set_score(&mut self, score: Option<(i64, i64)>) {
+        self.score = score;
+    }
+
     /// This frame's readings the rules held back so far: (kind, what).
     pub fn held_now(&self) -> &[(String, String)] {
         &self.held_now

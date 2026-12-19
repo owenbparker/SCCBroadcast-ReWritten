@@ -1395,7 +1395,8 @@ pub const SUMMARY_ROW_H: i64 = 48;
 pub const SUMMARY_ROWS: i64 = 10;
 pub const SUMMARY_HEADER: (i64, i64, i64, i64) = (420, 298, 1730, 330);
 
-fn summary_col(name: &str) -> (i64, i64) {
+/// `SUMMARY_COLS[name]`: a column of the end-of-match summary (1080p x).
+pub fn summary_col(name: &str) -> (i64, i64) {
     match name {
         "name" => (476, 900),
         "kda" => (900, 1112),
