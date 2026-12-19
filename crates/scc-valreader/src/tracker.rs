@@ -208,7 +208,7 @@ impl Tracker {
             }
         }
         let s = m.get("score_shape").filter(|v| scc_core::pyjson::truthy(v)).or_else(|| m.get("score")).cloned();
-        if let Some(s) = s.filter(|v| scc_core::pyjson::truthy(v)) {
+        if let Some(s) = s.filter(scc_core::pyjson::truthy) {
             if let (Some(l), Some(r)) = (s.get("left").and_then(Value::as_i64), s.get("right").and_then(Value::as_i64)) {
                 let mut history = None;
                 if let Some(rounds) = m.get("rounds").and_then(Value::as_array).filter(|r| !r.is_empty()) {

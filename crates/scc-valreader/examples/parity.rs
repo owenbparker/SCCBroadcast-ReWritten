@@ -316,11 +316,17 @@ fn main() {
         for k in got.keys().filter(|k| !want.contains_key(*k)) {
             report(&format!("{path} {k}"), &json!("<missing>"), &got[k]);
         }
-        reader::reset_timeout_ocr();
-        let t = std::time::Instant::now();
-        let frame = Frame::new(img);
-        let _ = reader::read_frame(&frame, Some(&*table), &Agents::new(), None);
-        times.push(t.elapsed().as_secs_f64() * 1000.0);
+        // (the best of three, as the Python side; one thread, so the wall
+        // clock is the CPU time)
+        let mut best = f64::INFINITY;
+        for _ in 0..3 {
+            reader::reset_timeout_ocr();
+            let t = std::time::Instant::now();
+            let frame = Frame::new(img.clone());
+            let _ = reader::read_frame(&frame, Some(&*table), &Agents::new(), None);
+            best = best.min(t.elapsed().as_secs_f64() * 1000.0);
+        }
+        times.push(best);
     }
     for s in dump["sequences"].as_array().unwrap() {
         let paths: Vec<String> = s["paths"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_string()).collect();
@@ -349,7 +355,9 @@ fn main() {
         }
     };
     let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
-    let (pm, rm) = (mean(&py), mean(&times));
+    let mut pyc: Vec<f64> =
+        dump["timing_ms"]["read_frame_cpu"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+    let (pm, rm, pcm) = (mean(&py), mean(&times), mean(&pyc));
     println!(
         "{n} readings compared, {bad} differ; {} OCR pictures not in the table; {decode_bad} frames decoded differently",
         table.missing.load(Ordering::Relaxed)
@@ -360,6 +368,9 @@ fn main() {
         med(&mut times),
         times.len()
     );
+    if !pyc.is_empty() {
+        println!("read_frame CPU per frame: Python median {:.2} ms (mean {pcm:.2}), Rust as above (one thread)", med(&mut pyc));
+    }
     if bad > 0 || table.missing.load(Ordering::Relaxed) > 0 {
         std::process::exit(1);
     }

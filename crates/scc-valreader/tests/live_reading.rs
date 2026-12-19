@@ -1,6 +1,7 @@
 //! Ported from apps/valhud/tests/test_live_reading.py, test_reliability.py
 //! (all but the Riot client's tests: riotclient.py isn't this crate's),
 //! test_layout.py, test_glyphbank.py and test_matching.py.
+#![allow(clippy::type_complexity, clippy::needless_range_loop)]
 mod common;
 use common::*;
 use scc_valreader::glyphbank::{pieces, GlyphBank};

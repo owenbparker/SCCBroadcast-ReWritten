@@ -8,6 +8,7 @@
 //! implementation here, checked against the old one cell by cell above, and
 //! the parity harness checks every OCR picture read_frame makes against
 //! the Python's).
+#![allow(clippy::type_complexity, clippy::needless_range_loop)]
 mod common;
 use common::*;
 use parking_lot::Mutex;

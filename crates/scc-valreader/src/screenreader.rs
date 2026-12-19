@@ -239,7 +239,7 @@ impl NameKeeper {
                 continue;
             }
             let score = (*n >= 2, -(t.matches(' ').count() as i64), *n);
-            if best.as_ref().is_none_or(|b| score > b.1) {
+            if best.as_ref().map_or(true, |b| score > b.1) {
                 best = Some((t, score));
             }
         }
@@ -1445,7 +1445,7 @@ impl ScreenReader {
         let mut held = vec![];
         for p in update["players"].as_array_mut().unwrap() {
             let Some(seat) = seat_of(p) else { continue };
-            let text = obj(p).shift_remove("name").filter(|t| crate::truthy(t)).map(|t| scc_core::pyjson::py_str(&t));
+            let text = obj(p).shift_remove("name").filter(crate::truthy).map(|t| scc_core::pyjson::py_str(&t));
             let shown = match &text {
                 Some(t) => st.names.offer(seat, t),
                 None => st.names.name(seat),

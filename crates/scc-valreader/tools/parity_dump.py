@@ -432,18 +432,26 @@ def main(argv):
         for p in paths:
             img = Image.open(p).convert("RGB")
             frames.append({"path": p, "pixels": key_of(img), "out": one(img, ocr)})
-    # Timing: read_frame alone, answers replayed from the table.
+    # Timing: read_frame alone, answers replayed from the table: the best of
+    # three for each frame, wall clock and this process's CPU (numpy's
+    # BLAS may use other cores: set OPENBLAS_NUM_THREADS=1 to compare one).
     replay = StubOcr(table)
-    took = []
+    took, cpu = [], []
     for f in frames:
         img = Image.open(f["path"]).convert("RGB")
-        reset()
-        t = time.perf_counter()
-        reader.read_frame(img, replay, {}, None)
-        took.append((time.perf_counter() - t) * 1000)
+        best_w = best_c = None
+        for _ in range(3):
+            reset()
+            t, c = time.perf_counter(), time.process_time()
+            reader.read_frame(img, replay, {}, None)
+            w_, c_ = (time.perf_counter() - t) * 1000, (time.process_time() - c) * 1000
+            best_w = w_ if best_w is None else min(best_w, w_)
+            best_c = c_ if best_c is None else min(best_c, c_)
+        took.append(best_w)
+        cpu.append(best_c)
     with open(dest, "w", encoding="utf-8") as f:
         json.dump({"frames": frames, "sequences": seqs, "reader_runs": runs, "ocr": table,
-                   "timing_ms": {"read_frame": took}}, f)
+                   "timing_ms": {"read_frame": took, "read_frame_cpu": cpu}}, f)
     took.sort()
     print(f"{len(frames)} frames, {len(seqs)} sequences, {len(runs)} reader runs, {len(table)} OCR pictures; "
           f"read_frame median {took[len(took) // 2]:.1f} ms" if took else "no frames")

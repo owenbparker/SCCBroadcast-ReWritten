@@ -1765,7 +1765,7 @@ pub fn read_frame(frame: &Frame, ocr: Option<&dyn Ocr>, known_agents: &Agents, b
             let cell = frame.crop_box(score_box(s));
             if ocr.is_some() {
                 let read = m.get("score").and_then(|v| v.get(s.as_str())).and_then(Value::as_i64);
-                bank.offer("score", &s.as_str(), &cell, read, 170);
+                bank.offer("score", s.as_str(), &cell, read, 170);
             }
             shape.push(bank.read("score", &cell, 170));
         }
