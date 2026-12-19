@@ -106,7 +106,42 @@ impl Shell {
         });
         // No updating or going back while a part says a match is on.
         shell.updater.set_busy(Arc::new(|| Ok(busy())));
+        shell.share_ros_with_workspaces();
         shell
+    }
+
+    /// A workspace exported from the GFX Engine (Home > Export) takes this
+    /// PC's run of show templates along; importing one adds the templates
+    /// this PC hasn't got (one with a name that's here but different comes
+    /// in as "Name 2"; nothing here is replaced).
+    fn share_ros_with_workspaces(&self) {
+        use scc_gfxengine::wsshare;
+        let ros = self.ros.clone();
+        let export: wsshare::ExportFn = Arc::new(move || {
+            let st = ros.state(None);
+            let ts = st["templates"].as_array().cloned().unwrap_or_default();
+            Ok(if ts.is_empty() { Value::Null } else { crate::ros::export_doc(&ts, &crate::rosnet::pc_name()) })
+        });
+        let ros = self.ros.clone();
+        let bring: wsshare::ImportFn = Arc::new(move |data: &Value| {
+            let templates = crate::ros::read_doc(data)?;
+            // (the same template, maybe kept as "Name 2" by an earlier import: not again)
+            let strip = |t: &Value| {
+                let mut c = crate::ros::clean_template(t);
+                if let Some(o) = c.as_object_mut() {
+                    o.remove("id");
+                    o.remove("name");
+                }
+                c
+            };
+            let have: Vec<Value> = ros.state(None)["templates"].as_array().map(|a| a.iter().map(strip).collect()).unwrap_or_default();
+            let new: Vec<Value> = templates.into_iter().filter(|t| !have.contains(&strip(t))).collect();
+            if new.is_empty() {
+                return Ok(json!({"added": [], "replaced": []}));
+            }
+            ros.import_templates(&new, "keep", "")
+        });
+        wsshare::register_extra("run_of_show", export, bring);
     }
 
     /// Does this game HUD run as a program of its own (Settings)?
