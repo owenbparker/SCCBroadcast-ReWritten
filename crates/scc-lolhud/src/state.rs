@@ -588,7 +588,7 @@ fn add_obj_value(v: &Value) -> i64 {
 /// seen_objectives, screen_bars, cooldowns)`.
 pub fn build_state(raw: Option<&Value>, cfg: &Value, dirs: &Dirs, mut x: Extra) -> Value {
     let connected = raw.is_some();
-    let raw = raw.unwrap_or_else(empty);
+    let raw = raw.unwrap_or_else(|| empty());
     let players: Vec<Value> = raw.get("allPlayers").filter(|v| truthy(v)).and_then(Value::as_array).cloned().unwrap_or_default();
     let events: Vec<Value> =
         sub(raw, "events").get("Events").filter(|v| truthy(v)).and_then(Value::as_array).cloned().unwrap_or_default();
@@ -783,7 +783,7 @@ pub fn build_state(raw: Option<&Value>, cfg: &Value, dirs: &Dirs, mut x: Extra) 
         let share = if total != 0.0 { gold_raw[side] / total } else { 0.0 };
         for i in 0..5 {
             n += 1;
-            let p: &Value = tps.get(i).copied().unwrap_or_else(empty);
+            let p: &Value = tps.get(i).copied().unwrap_or_else(|| empty());
             let present = truthy(p);
             let s = sub(p, "scores");
             let name = match g(p, "riotIdGameName") {

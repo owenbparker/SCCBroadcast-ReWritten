@@ -187,7 +187,7 @@ impl CooldownTracker {
         };
         let base: Vec<f64> = base.iter().zip(slices).map(|(b, v)| b.max(*v)).collect();
         self.ready.insert(key, base.clone());
-        if down && base.iter().sum::<f64>() / base.len() as f64 < REF_DIM * rf.unwrap_or(0.0) {
+        if down && (base.iter().sum::<f64>() / base.len() as f64) < REF_DIM * rf.unwrap_or(0.0) {
             return self.track(who, slot, 1.0, at);
         }
         let dim: Vec<bool> = base.iter().zip(slices).map(|(b, v)| *b > 12.0 && *v < DIM * b).collect();
