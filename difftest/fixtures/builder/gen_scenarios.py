@@ -124,3 +124,38 @@ write("huds", WHY2, [
     G("/api/state", ignore=NEW),
 ], extra_files=TRASH, cfg={"allow_network": True},
    files_after=["hudbuilder/huds/hgone00001/hud.json", "hudbuilder/huds-deleted/hbroke0001-1797000000001/deleted.json"])
+
+write("settings", WHY + "; the update block's check/install state is the same stub in both", [
+    G("/api/state"),
+    P("/api/network", {"on": True}), {"sleep": 0.5},
+    G("/api/state", client="lan"),
+    P(H2 + "/values", {"values": {"Left score": "1"}}, client="lan"),
+    P("/api/network", {"on": True}, client="lan"),
+    P("/api/network", {"on": 0}), {"sleep": 0.5},
+    G("/api/state"),
+    P("/api/network", "not json"),
+    P("/api/engine", {"url": "http://[bad"}),
+    P("/api/engine", {"url": "localhost:9"}),
+    P("/api/engine", {"url": "  http://127.0.0.1:9/  "}),
+    P("/api/engine", {"url": "ftp://x"}),
+    P("/api/engine", {"url": "LOCALHOST:9/"}),
+    P("/api/update/check", {}),
+    P("/api/update/install", {}),
+    P("/api/update/rollback", {}),
+    P("/api/update/nothing", {}),
+    G("/api/log", ignore=["lines"]),
+    G("/api/log?after=999999"),
+], files_after=["hudbuilder/config.json"],
+   not_compared=("POST /api/engine {url: 5} and GET /api/log?after=abc: the Python request handler fails (no reply at all); "
+                 "the Rust answers 400 (engine, nothing saved) / the whole log"))
+
+steps = [G(f"/api/gamedata/{g}") for g in ["lol", "valorant", "cod", "rl", "smash", "overwatch", "r6", "other", "nope"]]
+steps += [G("/api/gamedata/"), G("/api/gamedata/a-b"),
+          G("/api/game-huds"), G("/api/game-huds?game=lol"), G("/api/game-huds?game=valorant"), G("/api/game-huds?game=nope"),
+          P("/api/game-huds/copies", {"part": "nope"}), P("/api/game-huds/copies", {}),
+          P("/api/game-huds/copies", {"part": "r6", "action": "make", "base": "r6-x"}),
+          P("/api/game-huds/copies", "not json"),
+          G(H2 + "/stream", max_bytes=13, compare="text", compare_headers=["Content-Type", "Cache-Control", "Access-Control-Allow-Origin"]),
+          G("/api/huds/hnothere1/stream"),
+          ]
+write("gamedata", WHY + "; the game HUDs aren't running (their copies are tested in the crate's hudedit tests)", steps)

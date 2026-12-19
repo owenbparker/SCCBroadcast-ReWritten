@@ -42,9 +42,20 @@ pub fn normalise(url: &str) -> Result<String, String> {
 fn split_url(url: &str) -> Result<(String, Option<String>, Option<u16>), String> {
     let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
     let netloc = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if netloc.contains('[') != netloc.contains(']') {
+        return Err("Invalid IPv6 URL".into());
+    }
     let hostport = netloc.rsplit_once('@').map(|(_, h)| h).unwrap_or(netloc);
     let (host, port) = if let Some(r) = hostport.strip_prefix('[') {
         let (h, after) = r.split_once(']').unwrap_or((r, ""));
+        // (_check_bracketed_host: an IPv6 address, or a "v1.x" IPvFuture)
+        if !h.starts_with('v') && h.split('%').next().unwrap_or("").parse::<std::net::Ipv6Addr>().is_err() {
+            return Err(if h.parse::<std::net::Ipv4Addr>().is_ok() {
+                "An IPv4 address cannot be in brackets".to_string()
+            } else {
+                format!("'{}' does not appear to be an IPv4 or IPv6 address", h)
+            });
+        }
         (h.to_string(), after.strip_prefix(':').map(str::to_string))
     } else {
         match hostport.rsplit_once(':') {

@@ -1,0 +1,590 @@
+{
+ "part": "builder",
+ "port": 8800,
+ "why_ignored": "data_dir: each app's own temp data folder; updated: save times; lines.*.time/id: log times and counts (the Python logs more lines at start); the update block's check/install state is the same stub in both",
+ "files": {
+  "hudbuilder/config.json": {
+   "http_port": 8800,
+   "engine_url": "http://127.0.0.1:9"
+  },
+  "hudbuilder/huds/hseed00001/hud.json": {
+   "id": "hseed00001",
+   "name": "Cup bug",
+   "game": "valorant",
+   "rev": 1,
+   "layers": [
+    {
+     "id": "lseed000",
+     "name": "Left bar",
+     "type": "rect",
+     "x": 440,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "{{HUD!Left colour}}",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "#0b0c10",
+     "gradAngle": 270,
+     "skew": 24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed001",
+     "name": "Right bar",
+     "type": "rect",
+     "x": 1060,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "{{HUD!Right colour}}",
+     "gradAngle": 270,
+     "skew": -24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed002",
+     "name": "Centre",
+     "type": "rect",
+     "x": 850,
+     "y": 24,
+     "w": 220,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "rect",
+     "group": "g2452d18444",
+     "glow": {
+      "color": "#000000",
+      "blur": 16,
+      "x": 0,
+      "y": 4
+     }
+    },
+    {
+     "id": "lseed003",
+     "name": "Left team",
+     "type": "text",
+     "x": 480,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "left",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed004",
+     "name": "Right team",
+     "type": "text",
+     "x": 1100,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "right",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed005",
+     "name": "Left score",
+     "type": "text",
+     "x": 850,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed006",
+     "name": "Right score",
+     "type": "text",
+     "x": 990,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed007",
+     "name": "Dash",
+     "type": "text",
+     "x": 930,
+     "y": 24,
+     "w": 60,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "-",
+     "font": "Bebas Neue",
+     "size": 40,
+     "color": "#8e8e93",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed008",
+     "name": "Round box",
+     "type": "rect",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#f5c518",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "skew": 12,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed009",
+     "name": "Round",
+     "type": "text",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Round label}}",
+     "font": "Inter",
+     "size": 18,
+     "color": "#111111",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 800,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    }
+   ],
+   "vars": [
+    {
+     "name": "Left team",
+     "kind": "text",
+     "value": "Team One",
+     "group": "Left"
+    },
+    {
+     "name": "Left colour",
+     "kind": "color",
+     "value": "#1f6feb",
+     "group": "Left"
+    },
+    {
+     "name": "Left score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Left"
+    },
+    {
+     "name": "Right team",
+     "kind": "text",
+     "value": "Team Two",
+     "group": "Right"
+    },
+    {
+     "name": "Right colour",
+     "kind": "color",
+     "value": "#e5352b",
+     "group": "Right"
+    },
+    {
+     "name": "Right score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Right"
+    },
+    {
+     "name": "Round label",
+     "kind": "text",
+     "value": "Round 1",
+     "group": "Match"
+    }
+   ],
+   "values": {},
+   "updated": 1797679842.6999102
+  },
+  "hudbuilder/huds/hseed00001/assets/logo.png": {
+   "$copy": "difftest/fixtures/builder/logo.png"
+  }
+ },
+ "ignore": [
+  "app.data_dir",
+  "data_dir",
+  "updated",
+  "*.updated",
+  "time",
+  "lines.*.time",
+  "lines.*.id"
+ ],
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "sleep": 0.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "client": "lan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/values",
+   "client": "lan",
+   "body": {
+    "values": {
+     "Left score": "1"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "client": "lan",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": 0
+   }
+  },
+  {
+   "sleep": 0.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": "not json"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine",
+   "body": {
+    "url": "http://[bad"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine",
+   "body": {
+    "url": "localhost:9"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine",
+   "body": {
+    "url": "  http://127.0.0.1:9/  "
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine",
+   "body": {
+    "url": "ftp://x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine",
+   "body": {
+    "url": "LOCALHOST:9/"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/check",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/install",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/rollback",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/nothing",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/log",
+   "ignore": [
+    "lines"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/log?after=999999"
+  }
+ ],
+ "files_after": [
+  "hudbuilder/config.json"
+ ],
+ "not_compared": "POST /api/engine {url: 5} and GET /api/log?after=abc: the Python request handler fails (no reply at all); the Rust answers 400 (engine, nothing saved) / the whole log"
+}

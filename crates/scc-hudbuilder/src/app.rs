@@ -191,6 +191,11 @@ impl HudBuilderApp {
 
     /// `set_engine(url)`.
     pub fn set_engine(&self, url: &Value) -> store::Result<()> {
+        if truthy(url) && !url.is_string() {
+            // (the Python's `(url or "").strip()` fails there: its request ends with no reply and nothing saved;
+            // here a 400 with the same exception text)
+            return Err(Error::Value(format!("'{}' object has no attribute 'strip'", store::py_type(url))));
+        }
         let url = store::strip(&store::py_str_or_empty(url)).to_string();
         if !url.is_empty() {
             enginefeed::normalise(&url).map_err(Error::Value)?;
