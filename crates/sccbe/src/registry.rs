@@ -29,7 +29,7 @@ macro_rules! part {
 
 pub static PARTS: &[PartDef] = &[
     part!("engine", "GFX Engine", "engine", "gfxengine", "/control#home", 8782, "gfx.png", false, None),
-    part!("lol", "League of Legends", "game", "lolhud", "/start", 8777, "lol.svg", true, None),
+    part!("lol", "League of Legends", "game", "lolhud", "/start", 8777, "lol.svg", true, Some(scc_lolhud::start)),
     part!("val", "VALORANT", "game", "valhud", "/start", 8778, "valorant.svg", true, None),
     part!("cod", "Call of Duty", "game", "codhud", "/start", 8780, "cod.png", true, None),
     part!("rl", "Rocket League", "game", "rlhud", "/start", 8781, "rocketleague.png", true, None),
