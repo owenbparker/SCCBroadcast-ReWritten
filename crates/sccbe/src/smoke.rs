@@ -40,7 +40,9 @@ fn wait_while(deadline: Duration, mut f: impl FnMut() -> bool) {
 pub fn tool(name: &str) -> Option<std::path::PathBuf> {
     let exe = if cfg!(windows) { format!("{}.exe", name) } else { name.to_string() };
     let app = crate::config::app_dir();
-    [app.join("tools").join(&exe), app.join(&exe), scc_core::paths::resource_root().join("tools").join(&exe)]
+    let res = scc_core::paths::resource_root();
+    // (the release: FFmpeg beside the exe, both in Multistream's bin/ as in the Python app)
+    [app.join("tools").join(&exe), app.join(&exe), res.join("tools").join(&exe), res.join("apps").join("multistream").join("bin").join(&exe)]
         .into_iter()
         .find(|p| p.is_file())
 }

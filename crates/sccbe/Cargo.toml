@@ -55,3 +55,7 @@ windows = { version = "0.62", features = [
 
 [dev-dependencies]
 tempfile = "3"
+
+[build-dependencies]
+# (the exe's icon, in the Windows release build only: see build.rs)
+winresource = { version = "0.1", default-features = false }

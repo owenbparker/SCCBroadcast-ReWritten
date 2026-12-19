@@ -132,8 +132,13 @@ mod imp {
     use tao::event::{Event, StartCause, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
     use tao::platform::run_return::EventLoopExtRunReturn;
-    use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
-    use tao::window::{Window, WindowBuilder, WindowId};
+    use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows};
+    use tao::window::{Icon, Window, WindowBuilder, WindowId};
+
+    /// The exe's own icon (resource 1, see build.rs): none in a build without it.
+    fn app_icon() -> Option<Icon> {
+        Icon::from_resource(1, None).ok()
+    }
     use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
 
     pub enum Ev {
@@ -365,6 +370,7 @@ mod imp {
             }
             let mut wb = WindowBuilder::new()
                 .with_title(&spec.title)
+                .with_window_icon(app_icon())
                 .with_decorations(!spec.overlay)
                 .with_resizable(spec.resizable && !spec.overlay)
                 .with_always_on_top(spec.on_top || spec.overlay)
@@ -516,6 +522,7 @@ mod imp {
         let (event_loop, mut lp) = new_loop(debug);
         let window = WindowBuilder::new()
             .with_title(title)
+            .with_window_icon(app_icon())
             .with_decorations(false)
             .with_inner_size(LogicalSize::new(1600, 940))
             .with_min_inner_size(LogicalSize::new(MIN_SIZE.0, MIN_SIZE.1))
