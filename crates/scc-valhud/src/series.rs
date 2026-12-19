@@ -519,8 +519,8 @@ impl Series {
         self.stats = Some(fields.clone());
         let name = s(get(&maps[iu], "name"));
         let tri = |side: &str| scc_core::pyjson::py_str(get(get(&cfg, side), "tricode"));
-        let lw = if winner == "left" { wins.to_string() } else { scc_core::pyjson::py_str(get(&cfg["left"], "wins").as_null_or(json!(0))) };
-        let rw = if winner == "right" { wins.to_string() } else { scc_core::pyjson::py_str(get(&cfg["right"], "wins").as_null_or(json!(0))) };
+        let lw = if winner == "left" { wins.to_string() } else { scc_core::pyjson::py_str(&cfg["left"].get("wins").cloned().unwrap_or(json!(0))) };
+        let rw = if winner == "right" { wins.to_string() } else { scc_core::pyjson::py_str(&cfg["right"].get("wins").cloned().unwrap_or(json!(0))) };
         self.log.info(format!(
             "Map {} ({}) won by {} {}-{}: series {} {}-{} {}",
             i + 1,
@@ -602,20 +602,6 @@ impl Series {
     }
     pub fn set_last_score(&mut self, s: Option<(i64, i64)>) {
         self.last_score = s;
-    }
-}
-
-trait NullOr {
-    fn as_null_or(&self, d: Value) -> Value;
-}
-impl NullOr for &Value {
-    /// `dict.get(k, d)`: the value when the key's there (even null), else d.
-    fn as_null_or(&self, d: Value) -> Value {
-        if self.is_null() {
-            d
-        } else {
-            (*self).clone()
-        }
     }
 }
 
