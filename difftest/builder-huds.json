@@ -1,0 +1,1498 @@
+{
+ "part": "builder",
+ "port": 8800,
+ "why_ignored": "data_dir: each app's own temp data folder; updated: save times; lines.*.time/id: log times and counts (the Python logs more lines at start); id/group/tid/src/assets/deleted in steps that make a HUD: new random ids (and folders named after them, deletion times)",
+ "files": {
+  "hudbuilder/config.json": {
+   "http_port": 8800,
+   "engine_url": "http://127.0.0.1:9",
+   "allow_network": true
+  },
+  "hudbuilder/huds/hseed00001/hud.json": {
+   "id": "hseed00001",
+   "name": "Cup bug",
+   "game": "valorant",
+   "rev": 1,
+   "layers": [
+    {
+     "id": "lseed000",
+     "name": "Left bar",
+     "type": "rect",
+     "x": 440,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "{{HUD!Left colour}}",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "#0b0c10",
+     "gradAngle": 270,
+     "skew": 24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed001",
+     "name": "Right bar",
+     "type": "rect",
+     "x": 1060,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "{{HUD!Right colour}}",
+     "gradAngle": 270,
+     "skew": -24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed002",
+     "name": "Centre",
+     "type": "rect",
+     "x": 850,
+     "y": 24,
+     "w": 220,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "rect",
+     "group": "g2452d18444",
+     "glow": {
+      "color": "#000000",
+      "blur": 16,
+      "x": 0,
+      "y": 4
+     }
+    },
+    {
+     "id": "lseed003",
+     "name": "Left team",
+     "type": "text",
+     "x": 480,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "left",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed004",
+     "name": "Right team",
+     "type": "text",
+     "x": 1100,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "right",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed005",
+     "name": "Left score",
+     "type": "text",
+     "x": 850,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed006",
+     "name": "Right score",
+     "type": "text",
+     "x": 990,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed007",
+     "name": "Dash",
+     "type": "text",
+     "x": 930,
+     "y": 24,
+     "w": 60,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "-",
+     "font": "Bebas Neue",
+     "size": 40,
+     "color": "#8e8e93",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed008",
+     "name": "Round box",
+     "type": "rect",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#f5c518",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "skew": 12,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed009",
+     "name": "Round",
+     "type": "text",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Round label}}",
+     "font": "Inter",
+     "size": 18,
+     "color": "#111111",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 800,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    }
+   ],
+   "vars": [
+    {
+     "name": "Left team",
+     "kind": "text",
+     "value": "Team One",
+     "group": "Left"
+    },
+    {
+     "name": "Left colour",
+     "kind": "color",
+     "value": "#1f6feb",
+     "group": "Left"
+    },
+    {
+     "name": "Left score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Left"
+    },
+    {
+     "name": "Right team",
+     "kind": "text",
+     "value": "Team Two",
+     "group": "Right"
+    },
+    {
+     "name": "Right colour",
+     "kind": "color",
+     "value": "#e5352b",
+     "group": "Right"
+    },
+    {
+     "name": "Right score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Right"
+    },
+    {
+     "name": "Round label",
+     "kind": "text",
+     "value": "Round 1",
+     "group": "Match"
+    }
+   ],
+   "values": {},
+   "updated": 1797679842.6999102
+  },
+  "hudbuilder/huds/hseed00001/assets/logo.png": {
+   "$copy": "difftest/fixtures/builder/logo.png"
+  },
+  "hudbuilder/huds-deleted/hgone00001-1797000000000/hud.json": {
+   "id": "hgone00001",
+   "name": "Old bug",
+   "game": "cod",
+   "rev": 1,
+   "layers": [
+    {
+     "id": "lseed000",
+     "name": "Left bar",
+     "type": "rect",
+     "x": 440,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "{{HUD!Left colour}}",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "#0b0c10",
+     "gradAngle": 270,
+     "skew": 24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed001",
+     "name": "Right bar",
+     "type": "rect",
+     "x": 1060,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "{{HUD!Right colour}}",
+     "gradAngle": 270,
+     "skew": -24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed002",
+     "name": "Centre",
+     "type": "rect",
+     "x": 850,
+     "y": 24,
+     "w": 220,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "rect",
+     "group": "g2452d18444",
+     "glow": {
+      "color": "#000000",
+      "blur": 16,
+      "x": 0,
+      "y": 4
+     }
+    },
+    {
+     "id": "lseed003",
+     "name": "Left team",
+     "type": "text",
+     "x": 480,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "left",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed004",
+     "name": "Right team",
+     "type": "text",
+     "x": 1100,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "right",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed005",
+     "name": "Left score",
+     "type": "text",
+     "x": 850,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed006",
+     "name": "Right score",
+     "type": "text",
+     "x": 990,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed007",
+     "name": "Dash",
+     "type": "text",
+     "x": 930,
+     "y": 24,
+     "w": 60,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "-",
+     "font": "Bebas Neue",
+     "size": 40,
+     "color": "#8e8e93",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed008",
+     "name": "Round box",
+     "type": "rect",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#f5c518",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "skew": 12,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed009",
+     "name": "Round",
+     "type": "text",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Round label}}",
+     "font": "Inter",
+     "size": 18,
+     "color": "#111111",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 800,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    }
+   ],
+   "vars": [
+    {
+     "name": "Left team",
+     "kind": "text",
+     "value": "Team One",
+     "group": "Left"
+    },
+    {
+     "name": "Left colour",
+     "kind": "color",
+     "value": "#1f6feb",
+     "group": "Left"
+    },
+    {
+     "name": "Left score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Left"
+    },
+    {
+     "name": "Right team",
+     "kind": "text",
+     "value": "Team Two",
+     "group": "Right"
+    },
+    {
+     "name": "Right colour",
+     "kind": "color",
+     "value": "#e5352b",
+     "group": "Right"
+    },
+    {
+     "name": "Right score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Right"
+    },
+    {
+     "name": "Round label",
+     "kind": "text",
+     "value": "Round 1",
+     "group": "Match"
+    }
+   ],
+   "values": {},
+   "updated": 1797679842.6999102
+  },
+  "hudbuilder/huds-deleted/hgone00001-1797000000000/deleted.json": {
+   "id": "hgone00001",
+   "name": "Old bug",
+   "game": "cod",
+   "deleted": 1797000000.5
+  },
+  "hudbuilder/huds-deleted/hbroke0001-1797000000001/deleted.json": "not json"
+ },
+ "ignore": [
+  "app.data_dir",
+  "data_dir",
+  "updated",
+  "*.updated",
+  "time",
+  "lines.*.time",
+  "lines.*.id"
+ ],
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hseed00001"
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hnothere1"
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/AB"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {
+    "name": "Live",
+    "template": "scorebug"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {
+    "name": "  Live  ",
+    "game": "lol",
+    "template": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {
+    "name": 12345,
+    "game": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "body": "not json"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/values",
+   "body": {
+    "values": {
+     "left score": "3",
+     "Round label": "Round 2",
+     "Left colour": "#ABCDEF"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/values",
+   "body": {
+    "values": {
+     "Nope": "1"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/values",
+   "body": {
+    "values": {
+     "Left score": "abc"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/values",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/values",
+   "body": {
+    "values": {}
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/shown",
+   "body": {
+    "shown": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/shown",
+   "body": {
+    "shown": "yes"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/shown",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/reset",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/values",
+   "client": "lan",
+   "body": {
+    "values": {
+     "Right score": 2
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds",
+   "client": "lan",
+   "body": {
+    "name": "From LAN"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/save",
+   "body": {
+    "name": "Renamed",
+    "game": "rl",
+    "layers": [
+     {
+      "id": "lnew1",
+      "type": "text",
+      "name": "T",
+      "text": "{{HUD!Right score}}"
+     }
+    ],
+    "vars": [
+     {
+      "name": "Right score",
+      "kind": "number",
+      "value": "0"
+     },
+     {
+      "name": "Extra",
+      "kind": "choice",
+      "value": "a",
+      "options": [
+       "a",
+       "b"
+      ]
+     }
+    ],
+    "extra_key": {
+     "kept": true
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/save",
+   "body": {
+    "vars": [
+     {
+      "name": "X"
+     },
+     {
+      "name": "x"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/save",
+   "body": {
+    "vars": [
+     {
+      "name": "",
+      "kind": "text"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/save",
+   "body": {
+    "vars": [
+     {
+      "name": "Y",
+      "kind": "weird"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/save",
+   "body": {
+    "layers": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/save",
+   "body": {
+    "layers": []
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hseed00001"
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hseed00001/export",
+   "compare": "status",
+   "compare_headers": [
+    "Content-Type",
+    "Content-Disposition"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hnothere1/export"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/asset?name=logo.png",
+   "body_file": "difftest/fixtures/builder/logo.png"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/asset?name=logo.png",
+   "body_file": "difftest/fixtures/builder/red.psd"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/asset",
+   "body_file": "difftest/fixtures/builder/logo.png"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/asset?name=evil.exe",
+   "body": "MZ"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/asset?name=../../x.png",
+   "body_file": "difftest/fixtures/builder/logo.png"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/asset?name=a.png",
+   "body_file": "difftest/fixtures/builder/logo.png"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design?name=bug.fig",
+   "body_file": "difftest/fixtures/builder/bug.fig",
+   "ignore": [
+    "id",
+    "group"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design?name=red.psd",
+   "body_file": "difftest/fixtures/builder/red.psd",
+   "ignore": [
+    "id",
+    "group"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design?name=bug.sccgfx",
+   "body_file": "difftest/fixtures/builder/bug.sccgfx",
+   "ignore": [
+    "id",
+    "group"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design?name=x.fig",
+   "body": "not a fig"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design?name=x.psd",
+   "body": "not a psd"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design?name=x.txt",
+   "body": "hello"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/import-design",
+   "body": "not a zip"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/import-design?name=bug.fig",
+   "body_file": "difftest/fixtures/builder/bug.fig",
+   "ignore": [
+    "id",
+    "group"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/import-design?name=red.psd",
+   "body_file": "difftest/fixtures/builder/red.psd"
+  },
+  {
+   "method": "POST",
+   "path": "/api/import?name=share.scchud",
+   "body_file": "difftest/fixtures/builder/share.scchud",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/import",
+   "body_file": "difftest/fixtures/builder/share.scchud",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/import?name=bug.fig",
+   "body_file": "difftest/fixtures/builder/bug.fig",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/import?name=red.psd",
+   "body_file": "difftest/fixtures/builder/red.psd",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/import?name=broken.fig",
+   "body": "nope"
+  },
+  {
+   "method": "POST",
+   "path": "/api/import",
+   "body": "not a zip"
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/duplicate",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {
+    "name": "Renamed copy"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/duplicate",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/duplicate",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/delete",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/delete",
+   "body": {
+    "confirm": "wrong"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hnothere1/delete",
+   "body": {
+    "confirm": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/hseed00001/delete",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {
+    "confirm": "  RENAMED "
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hseed00001"
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/undelete",
+   "ignore": [
+    "updated",
+    "*.id",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ],
+   "body": {
+    "tid": "hgone00001-1797000000000"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/undelete",
+   "body": {
+    "tid": "../../etc-1234567890"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/undelete",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/huds/undelete",
+   "body": {
+    "tid": "hbroke0001-1797000000001"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/hudsgone00001"
+  },
+  {
+   "method": "GET",
+   "path": "/api/huds/hgone00001"
+  },
+  {
+   "method": "POST",
+   "path": "/api/nothing",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/nothing",
+   "body": "not json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "id",
+    "group",
+    "tid",
+    "src",
+    "assets",
+    "deleted"
+   ]
+  }
+ ],
+ "files_after": [
+  "hudbuilder/huds/hgone00001/hud.json",
+  "hudbuilder/huds-deleted/hbroke0001-1797000000001/deleted.json"
+ ]
+}

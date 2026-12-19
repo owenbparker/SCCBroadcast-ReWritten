@@ -615,8 +615,11 @@ async fn handle(r: hyper::Request<Incoming>, h: Handler, client: String, port: u
 
 fn to_hyper(resp: Resp) -> hyper::Response<RespBody> {
     let mut b = hyper::Response::builder().status(resp.status);
+    // (a whole body's length is hyper's to say; a stream keeps the one given,
+    // so a big file goes out with its length, not chunked)
+    let streamed = matches!(resp.body, Body::Stream(_));
     for (k, v) in &resp.headers {
-        if k.eq_ignore_ascii_case("content-length") {
+        if k.eq_ignore_ascii_case("content-length") && !streamed {
             continue;
         }
         b = b.header(k.as_str(), v.as_str());

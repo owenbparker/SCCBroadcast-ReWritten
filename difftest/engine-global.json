@@ -1,0 +1,430 @@
+{
+  "part": "engine",
+  "port": 8782,
+  "start_timeout": 60,
+  "settle": 1.5,
+  "ignore": [
+    "now",
+    "app.version",
+    "version",
+    "jobs",
+    "update",
+    "fonts",
+    "adobe_fonts",
+    "rev",
+    "id",
+    "updated",
+    "*.at",
+    "at",
+    "started",
+    "*.started",
+    "sponsor_epoch",
+    "data.tables.Sponsors"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/global",
+      "body": {
+        "global": {
+          "event": "Spring Finals",
+          "stage": "Week 3",
+          "best_of": 5,
+          "left": {
+            "name": "Alpha",
+            "short": "ALP",
+            "score": 2,
+            "color": "#ff0000"
+          },
+          "right": {
+            "name": "Bravo",
+            "score": 1
+          },
+          "unknown_key": {
+            "a": 1
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/global",
+      "body": {
+        "global": {
+          "left": {
+            "players": [
+              {
+                "name": "Ann",
+                "ign": "ann1"
+              },
+              {
+                "name": "Bob"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/global",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/global",
+      "body": {
+        "global": {
+          "best_of": "x"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/global",
+      "body": {
+        "global": {
+          "sponsors": [
+            {
+              "name": "Acme",
+              "logo": "assets/acme.png"
+            },
+            {
+              "name": "Web",
+              "logo": "https://x.test/a.png",
+              "white": false
+            }
+          ],
+          "footer_white": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/global"
+    },
+    {
+      "method": "GET",
+      "path": "/api/global",
+      "headers": {
+        "Host": "example.test:9000"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/timer",
+      "body": {
+        "action": "set",
+        "secs": "5:30",
+        "down": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/timer",
+      "body": {
+        "action": "start"
+      },
+      "ignore": [
+        "global.timer"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/timer",
+      "body": {
+        "action": "stop"
+      },
+      "ignore": [
+        "global.timer"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/timer",
+      "body": {
+        "action": "reset"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/timer",
+      "body": {
+        "action": "set",
+        "secs": "abc"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/timer",
+      "body": {
+        "action": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/runofshow",
+      "body": {
+        "rows": [
+          [
+            "Next",
+            "Match 2"
+          ],
+          [
+            "Caster",
+            null
+          ],
+          [
+            "bad"
+          ],
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/runofshow",
+      "body": {
+        "rows": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams",
+      "body": {
+        "teams": [
+          {
+            "name": "Alpha",
+            "short": "ALP",
+            "game": "Rocket League",
+            "color": "#ff0000",
+            "players": [
+              {
+                "name": "Ann",
+                "ign": "ann1",
+                "role": "Captain"
+              },
+              {
+                "name": "Bob"
+              }
+            ],
+            "extra": 1
+          },
+          {
+            "name": "Bravo",
+            "short": "BRV"
+          },
+          {
+            "name": ""
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams",
+      "body": {
+        "teams": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/import",
+      "body": "name,short,game,color\nCharlie,CHA,Valorant,#00ff00\nDelta,DEL,,\n"
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/import",
+      "body": "garbage"
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "team",
+        "side": "right",
+        "team": "Charlie"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "team",
+        "side": "left",
+        "team": "Alpha|Rocket League"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/roster/links"
+    },
+    {
+      "method": "POST",
+      "path": "/api/roster/links",
+      "body": {
+        "game": "Rocket League",
+        "fields": {
+          "players": [
+            {
+              "name": "ann1"
+            },
+            {
+              "name": "zed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/roster/link",
+      "body": {
+        "side": "left",
+        "player": 1,
+        "ign": "bobby"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/roster/link",
+      "body": {
+        "side": "middle",
+        "player": 1,
+        "ign": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/roster/link",
+      "body": {
+        "side": "left",
+        "player": "x",
+        "ign": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/roster/link",
+      "body": {
+        "side": "left",
+        "player": 1,
+        "ign": "x",
+        "engine": "wrong"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/roster/links",
+      "body": {
+        "engine": "wrong"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/tournaments"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/new",
+      "body": {
+        "name": "Summer Cup"
+      },
+      "ignore": [
+        "*.id",
+        "active",
+        "*.created"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/new",
+      "body": {
+        "name": "Copy Cup",
+        "copy": true
+      },
+      "ignore": [
+        "*.id",
+        "active",
+        "*.created"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/new",
+      "body": {},
+      "ignore": [
+        "*.id",
+        "active",
+        "*.created"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/rename",
+      "body": {
+        "id": "nope",
+        "name": "X"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/open",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/delete",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/results/import?mode=add",
+      "headers": {
+        "X-Filename": "results.csv"
+      },
+      "body": "Date,Label,Team 1,Score 1,Score 2,Team 2\n2026-01-02,Week 1,Alpha,3,1,Bravo\n2026-01-09,Week 2,Charlie,0,2,Alpha\n",
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/results/import?mode=replace&name=r.csv",
+      "body": "Date,Label,Team 1,Score 1,Score 2,Team 2\n2026-01-02,Week 1,Alpha,3,1,Bravo\n",
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/results/import",
+      "headers": {
+        "X-Filename": "results.csv"
+      },
+      "body": "a,b\n1,2\n"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "*timer*",
+        "*.id",
+        "tournaments.active",
+        "*.created"
+      ]
+    }
+  ],
+  "files_after": [
+    "gfxengine/workspaces/scc-broadcast/project.json",
+    "gfxengine/library/teams.json"
+  ]
+}

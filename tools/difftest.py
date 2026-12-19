@@ -28,10 +28,16 @@ fresh data folder made from the scenario's "files", one app after the other
         {"method": "GET", "path": "/control", "compare": "status"},   # only the status (+ type)
         {"method": "GET", "path": "/", "redirect": false, "compare_headers": ["Location"]},
                                             # a redirect itself (not followed), and headers compared
+        {"method": "POST", "path": "/api/upload", "body_file": "difftest/fixtures/x.png"},
+                                            # raw bytes from a file (relative to this repo)
         {"sleep": 0.5}
       ],                                    # ("{lan}" in a header value: this PC's LAN address)
       "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
     }
+
+A library a part serves (not a part of its own) is tested the same way with
+"python_cmd" / "rust_cmd": the two commands to run instead of `--part`
+(e.g. difftest/builder-hudedit.json: hudbuilder.hudedit behind a tiny server).
 
 "compare" is "json" (default when the reply is JSON), "text", "bytes" or
 "status". Exit code 0 when everything matched.
@@ -134,7 +140,10 @@ def request(port, step, host):
     data = None
     # ("{lan}" in a header: this PC's LAN address, e.g. an Origin from this same PC)
     headers = {k: str(v).replace("{lan}", lan_ip()) for k, v in (step.get("headers") or {}).items()}
-    if body is not None:
+    if step.get("body_file"):     # (raw bytes from a file: pictures, .psd, .fig, .scchud)
+        with open(os.path.join(HERE, step["body_file"]), "rb") as f:
+            data = f.read()
+    elif body is not None:
         if isinstance(body, (dict, list)):
             data = json.dumps(body).encode()
             headers.setdefault("Content-Type", "application/json")
@@ -288,6 +297,13 @@ def main():
         print(f"== {path} ({sc['part']}, {len(sc['steps'])} steps)")
         py_cmd = [a.python, os.path.join(a.py_app, "SCCBroadcastEngine.py"), "--part", sc["part"]]
         rs_cmd = [a.rust_bin, "--part", sc["part"]]
+        # (a library a part serves, run on its own: "python_cmd"/"rust_cmd" replace the commands;
+        # {python}, {py_app}, {here} = the Python, the SCCBE checkout, this repo)
+        fill = lambda cmd: [c.format(python=a.python, py_app=a.py_app, here=HERE) for c in cmd]
+        if sc.get("python_cmd"):
+            py_cmd = fill(sc["python_cmd"])
+        if sc.get("rust_cmd"):
+            rs_cmd = fill(sc["rust_cmd"])
         try:
             py, py_files = run_app("python", py_cmd, a.py_app, sc, a.keep)
             rs, rs_files = run_app("rust", rs_cmd, HERE, sc, a.keep, {"SCCBE_RESOURCES": a.py_app})

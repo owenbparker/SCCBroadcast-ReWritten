@@ -1,0 +1,350 @@
+{
+ "result": [
+  {
+   "id": "c8bc34702",
+   "name": "test",
+   "layer": 0,
+   "layers": [
+    {
+     "id": "lc1ddfb37",
+     "name": "bg",
+     "type": "image",
+     "x": 0,
+     "y": 0,
+     "w": 1280,
+     "h": 720,
+     "opacity": 1.0,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "fade",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/bg.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "ld0aae043",
+     "name": "rgb16",
+     "type": "image",
+     "x": 11,
+     "y": 0,
+     "w": 6,
+     "h": 4,
+     "opacity": 1.0,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 92
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/rgb16.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "l9c43c2df",
+     "name": "pal4",
+     "type": "image",
+     "x": 9,
+     "y": 0,
+     "w": 9,
+     "h": 9,
+     "opacity": 1.0,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 104
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/pal4.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "l8c9c3de0",
+     "name": "one",
+     "type": "image",
+     "x": 7,
+     "y": 0,
+     "w": 13,
+     "h": 7,
+     "opacity": 1.0,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 116
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/one.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "lfb3a8111",
+     "name": "grey16",
+     "type": "image",
+     "x": 500,
+     "y": 0,
+     "w": 10,
+     "h": 10,
+     "opacity": 1.0,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 176
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/grey16.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "lddd3ecba",
+     "name": "pal",
+     "type": "image",
+     "x": 400,
+     "y": 300,
+     "w": 30,
+     "h": 20,
+     "opacity": 1.0,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 164
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/pal.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "lab67ccc3",
+     "name": "Top / text?",
+     "type": "image",
+     "x": 97,
+     "y": 52,
+     "w": 30,
+     "h": 10,
+     "opacity": 0.8,
+     "rotation": 0,
+     "visible": false,
+     "blend": "plus-lighter",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 140
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/Top _ text_.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "l915084e9",
+     "name": "b",
+     "type": "image",
+     "x": 111,
+     "y": 55,
+     "w": 14,
+     "h": 20,
+     "opacity": 0.8,
+     "rotation": 0,
+     "visible": false,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 152
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/b.png",
+     "fit": "fill",
+     "loop": true
+    },
+    {
+     "id": "l6638bc00",
+     "name": "Top / text?",
+     "type": "image",
+     "x": 31,
+     "y": 20,
+     "w": 43,
+     "h": 40,
+     "opacity": 0.5,
+     "rotation": 0,
+     "visible": true,
+     "blend": "multiply",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "scale",
+       "dur": 450,
+       "delay": 128
+      },
+      "out": {
+       "type": "fade",
+       "dur": 250,
+       "delay": 0
+      }
+     },
+     "src": "assets/test/Top _ text_-2.png",
+     "fit": "fill",
+     "loop": true
+    }
+   ],
+   "width": 1280,
+   "height": 720,
+   "kind": "overlay"
+  },
+  []
+ ],
+ "files": {
+  "assets/test/rgb16.png": {
+   "size": [
+    6,
+    4
+   ],
+   "mode": "RGB",
+   "rgba": "2943947691ea6c81bffab5af7a119abba529e2312bab2a6ece0cb1493bdd1987"
+  },
+  "assets/test/grey16.png": {
+   "size": [
+    10,
+    10
+   ],
+   "mode": "I;16",
+   "rgba": null
+  },
+  "assets/test/pal.png": {
+   "size": [
+    30,
+    20
+   ],
+   "mode": "P",
+   "rgba": "ab362666e77e307d7ab19869f34c2e308e426c89beb9893e9130636b261dee76"
+  },
+  "assets/test/Top _ text_-2.png": {
+   "size": [
+    43,
+    40
+   ],
+   "mode": "RGBA",
+   "rgba": "06c30fd43abb9cae68cfad8c1f7cdca5bb165e70c1a5e1f9bbaf1837c204d710"
+  },
+  "assets/test/one.png": {
+   "size": [
+    13,
+    7
+   ],
+   "mode": "1",
+   "rgba": "9022bdd06c8eb4395f9b070b3b1d9e3c4d0e737da54c52267a846aa92eacf847"
+  },
+  "assets/test/pal4.png": {
+   "size": [
+    9,
+    9
+   ],
+   "mode": "P",
+   "rgba": "34982edbb786512110faa8fffca20c1502870fda161802cf1ee83080a0c0d33b"
+  },
+  "assets/test/bg.png": {
+   "size": [
+    1280,
+    720
+   ],
+   "mode": "RGB",
+   "rgba": "460a5b54c694b387ac6b21b35b1dcdb87728ad854dbcfc0ca597b3a8d6ab532e"
+  },
+  "assets/test/Top _ text_.png": {
+   "size": [
+    30,
+    10
+   ],
+   "mode": "RGB",
+   "rgba": "b47fc74b74593e8dc839cea3558a0397c685fa2a456e7272b05708994ba7c1a2"
+  },
+  "assets/test/b.png": {
+   "size": [
+    14,
+    20
+   ],
+   "mode": "LA",
+   "rgba": "4234d522d3db57ddbcb79f6dd1fc786319319535c315eca2860932e2ca1ba678"
+  }
+ }
+}

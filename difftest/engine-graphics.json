@@ -1,0 +1,412 @@
+{
+  "part": "engine",
+  "port": 8782,
+  "start_timeout": 60,
+  "settle": 1.5,
+  "ignore": [
+    "now",
+    "app.version",
+    "version",
+    "jobs",
+    "update",
+    "fonts",
+    "adobe_fonts",
+    "rev",
+    "group",
+    "size",
+    "compositions.*.id",
+    "compositions.*.layers.*.id",
+    "project.compositions.*.id",
+    "project.compositions.*.layers.*.id",
+    "updated",
+    "id"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/comp/new",
+      "body": {
+        "name": "Hello",
+        "after": "c360686a8"
+      },
+      "ignore": [
+        "comp.id",
+        "comp.layers.*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/new",
+      "body": {},
+      "ignore": [
+        "comp.id",
+        "comp.layers.*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/new",
+      "body": {
+        "comp": {
+          "id": "cfixed001",
+          "name": "Fixed",
+          "width": 1920,
+          "height": 1080,
+          "layers": [
+            {
+              "id": "l1",
+              "type": "text",
+              "text": "Hi",
+              "anim": {
+                "in": {
+                  "type": "fade",
+                  "duration": 400
+                }
+              }
+            }
+          ],
+          "extra": {
+            "kept": true
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/save",
+      "body": {
+        "comp": {
+          "id": "cfixed001",
+          "name": "Fixed 2",
+          "layers": [],
+          "unknown_field": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/save",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/save",
+      "body": {
+        "comp": {
+          "id": "nope",
+          "name": "x"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/tlogo",
+      "body": {
+        "id": "c2412b52d",
+        "kind": "wide"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/tlogo",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/duplicate",
+      "body": {
+        "id": "c586fbc50"
+      },
+      "ignore": [
+        "comp.id",
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/duplicate",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/casters",
+      "body": {
+        "id": "c586fbc50"
+      },
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/casters",
+      "body": {
+        "id": "c586fbc50",
+        "counts": [
+          "x"
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/casters",
+      "body": {
+        "id": "c586fbc50",
+        "counts": [
+          9
+        ]
+      },
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/copyanims",
+      "body": {
+        "id": "cfixed001",
+        "from": "c586fbc50"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/copyanims",
+      "body": {
+        "comp": {
+          "id": "x",
+          "name": "X",
+          "layers": [
+            {
+              "id": "a",
+              "type": "text"
+            }
+          ]
+        },
+        "from": "c586fbc50"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/copyanims",
+      "body": {
+        "comp": {
+          "id": "x",
+          "layers": []
+        },
+        "from": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/copyanims",
+      "body": {
+        "id": "c586fbc50",
+        "from": "cfixed001"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/order",
+      "body": {
+        "ids": [
+          "cfixed001",
+          "c586fbc50"
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/order",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/delete",
+      "body": {
+        "id": "c360686a8"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comp/delete",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer/blank",
+      "body": {
+        "type": "image"
+      },
+      "ignore": [
+        "layer.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer/blank",
+      "body": {},
+      "ignore": [
+        "layer.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer/blank",
+      "body": {
+        "type": "shape"
+      },
+      "ignore": [
+        "layer.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer/paste",
+      "body": {
+        "workspace": "scc-broadcast",
+        "layers": [
+          {
+            "id": "z1",
+            "type": "text",
+            "text": "x"
+          }
+        ]
+      },
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer/paste",
+      "body": {
+        "workspace": "nope",
+        "layers": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/project",
+      "body": {
+        "name": "Renamed  ws",
+        "stinger_anim_delay": 250
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/project",
+      "body": {
+        "stinger_anim_delay": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/hud-look",
+      "body": {
+        "comp": "c2412b52d",
+        "game": "rl"
+      },
+      "ignore": [
+        "*.updated",
+        "*.at",
+        "*.time"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/hud-look",
+      "body": {
+        "comp": "nope",
+        "game": "rl"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/hud-look",
+      "body": {
+        "comp": "c2412b52d",
+        "game": "zz"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/hud-looks",
+      "ignore": [
+        "*.updated",
+        "*.at",
+        "*.time"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/hud-look?game=rl",
+      "ignore": [
+        "*.updated",
+        "*.at",
+        "*.time"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/export?comps=c2412b52d",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/export?comps=c2412b52d&name=My%20Pack%21",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/share?comps=c2412b52d",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/share?comps=c2412b52d,c586fbc50&name=Caf%C3%A9%20pack",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/backup",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "*.id",
+        "rev",
+        "assets_rev"
+      ]
+    }
+  ],
+  "files_after": [
+    "gfxengine/workspaces/scc-broadcast/project.json"
+  ]
+}

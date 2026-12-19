@@ -1,0 +1,1061 @@
+{
+ "part": "hudedit",
+ "port": 8786,
+ "python_cmd": [
+  "{python}",
+  "{here}/difftest/hosts/hudedit_host.py",
+  "{py_app}",
+  "8786"
+ ],
+ "rust_cmd": [
+  "{here}/target/debug/examples/hudedit_host",
+  "8786"
+ ],
+ "needs": "cargo build -p scc-hudbuilder --example hudedit_host (the Rust side)",
+ "why_ignored": "saved/created/deleted: save times; tid: deletion time; id in a step that makes a copy: a new random id; error of a missing version: names the temp data folder; copies.*.id after the copy made with a random id",
+ "files": {
+  "game/hud-edits/copies.json": {
+   "copies": [
+    {
+     "id": "abcd1234",
+     "base": "val-scc2027",
+     "name": "Sakura Class",
+     "path": "/overlay?design=scc2027",
+     "created": 1797000000.0
+    },
+    {
+     "id": "beef5678",
+     "base": "val-scc2027",
+     "name": "Spare",
+     "path": "/overlay?design=scc2027",
+     "created": 1797000001.0
+    },
+    {
+     "id": "nothex!!",
+     "base": "x",
+     "name": "bad"
+    }
+   ]
+  },
+  "game/hud-edits/val-scc2027.json": {
+   "rev": 2,
+   "saved": 1797000000.0,
+   "rules": {
+    "#top": {
+     "x": 10,
+     "color": "#fff",
+     "bad": 1
+    }
+   },
+   "added": [
+    {
+     "id": "a1",
+     "type": "box",
+     "x": 5
+    }
+   ],
+   "fonts": [],
+   "settings": {
+    "look": "dark"
+   }
+  },
+  "game/hud-edits/history/val-scc2027/000001.json": {
+   "rev": 1,
+   "saved": 1796000000.0,
+   "rules": {
+    "#old": {
+     "hide": true
+    }
+   },
+   "added": [],
+   "fonts": [],
+   "settings": {}
+  },
+  "game/hud-edits/deleted/cafe0001-1797000000000/copy.json": {
+   "id": "cafe0001",
+   "base": "lol-overlay:scc-2026",
+   "name": "Old",
+   "path": "/overlay?profile=scc-2026",
+   "created": 1,
+   "deleted": 1797000000.0
+  },
+  "game/hud-edits/deleted/cafe0001-1797000000000/edits.json": {
+   "rev": 3,
+   "saved": 1,
+   "rules": {
+    "#a": {
+     "op": 0.5
+    }
+   },
+   "added": [],
+   "fonts": [],
+   "settings": {}
+  },
+  "game/hud-builder/config.json": {
+   "http_port": 8810
+  },
+  "game/hud-builder/huds/hcustom001/hud.json": {
+   "id": "hcustom001",
+   "name": "My val HUD",
+   "game": "valorant",
+   "rev": 1,
+   "layers": [
+    {
+     "id": "lseed000",
+     "name": "Left bar",
+     "type": "rect",
+     "x": 440,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "{{HUD!Left colour}}",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "#0b0c10",
+     "gradAngle": 270,
+     "skew": 24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed001",
+     "name": "Right bar",
+     "type": "rect",
+     "x": 1060,
+     "y": 24,
+     "w": 420,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "fill2": "{{HUD!Right colour}}",
+     "gradAngle": 270,
+     "skew": -24,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed002",
+     "name": "Centre",
+     "type": "rect",
+     "x": 850,
+     "y": 24,
+     "w": 220,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#0b0c10",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "rect",
+     "group": "g2452d18444",
+     "glow": {
+      "color": "#000000",
+      "blur": 16,
+      "x": 0,
+      "y": 4
+     }
+    },
+    {
+     "id": "lseed003",
+     "name": "Left team",
+     "type": "text",
+     "x": 480,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "left",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed004",
+     "name": "Right team",
+     "type": "text",
+     "x": 1100,
+     "y": 24,
+     "w": 340,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right team}}",
+     "font": "Bebas Neue",
+     "size": 44,
+     "color": "#ffffff",
+     "align": "right",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed005",
+     "name": "Left score",
+     "type": "text",
+     "x": 850,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Left score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed006",
+     "name": "Right score",
+     "type": "text",
+     "x": 990,
+     "y": 24,
+     "w": 80,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Right score}}",
+     "font": "Bebas Neue",
+     "size": 56,
+     "color": "#ffffff",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed007",
+     "name": "Dash",
+     "type": "text",
+     "x": 930,
+     "y": 24,
+     "w": 60,
+     "h": 64,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "-",
+     "font": "Bebas Neue",
+     "size": 40,
+     "color": "#8e8e93",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": false,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 400,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed008",
+     "name": "Round box",
+     "type": "rect",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "fill": "#f5c518",
+     "radius": 0,
+     "stroke": "#ffffff",
+     "strokeWidth": 0,
+     "shape": "angled",
+     "skew": 12,
+     "group": "g2452d18444"
+    },
+    {
+     "id": "lseed009",
+     "name": "Round",
+     "type": "text",
+     "x": 870,
+     "y": 88,
+     "w": 180,
+     "h": 30,
+     "opacity": 1,
+     "rotation": 0,
+     "visible": true,
+     "blend": "normal",
+     "field": "",
+     "anim": {
+      "in": {
+       "type": "slide-down",
+       "dur": 450,
+       "delay": 0
+      },
+      "out": {
+       "type": "slide-up",
+       "dur": 350,
+       "delay": 0
+      }
+     },
+     "text": "{{HUD!Round label}}",
+     "font": "Inter",
+     "size": 18,
+     "color": "#111111",
+     "align": "center",
+     "valign": "middle",
+     "tracking": 0,
+     "caps": true,
+     "lineHeight": 1.1,
+     "fit": "shrink",
+     "weight": 800,
+     "italic": false,
+     "scroll": 0,
+     "group": "g2452d18444"
+    }
+   ],
+   "vars": [
+    {
+     "name": "Left team",
+     "kind": "text",
+     "value": "Team One",
+     "group": "Left"
+    },
+    {
+     "name": "Left colour",
+     "kind": "color",
+     "value": "#1f6feb",
+     "group": "Left"
+    },
+    {
+     "name": "Left score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Left"
+    },
+    {
+     "name": "Right team",
+     "kind": "text",
+     "value": "Team Two",
+     "group": "Right"
+    },
+    {
+     "name": "Right colour",
+     "kind": "color",
+     "value": "#e5352b",
+     "group": "Right"
+    },
+    {
+     "name": "Right score",
+     "kind": "number",
+     "value": "0",
+     "step": 1,
+     "min": 0,
+     "group": "Right"
+    },
+    {
+     "name": "Round label",
+     "kind": "text",
+     "value": "Round 1",
+     "group": "Match"
+    }
+   ],
+   "values": {},
+   "updated": 1797679842.6999102
+  }
+ },
+ "ignore": [
+  "saved",
+  "created",
+  "deleted",
+  "tid",
+  "copies.1.id"
+ ],
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/hudedit.js",
+   "compare": "bytes",
+   "compare_headers": [
+    "Content-Type",
+    "Cache-Control",
+    "Access-Control-Allow-Origin"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/picker.js",
+   "compare": "bytes",
+   "compare_headers": [
+    "Content-Type"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/ping",
+   "compare_headers": [
+    "Cache-Control"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027&rev=2"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027&rev=x"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=VAL-SCC2027"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=bad%20key!"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027&live=1"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027.cabcd1234"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/live"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/live?game=valorant"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/live?game=lol"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/copies"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/history?design=val-scc2027"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/history?design=nothing"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/history"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/asset/0123456789abcdef.png"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/asset/../copies.json"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/nothing"
+  },
+  {
+   "method": "GET",
+   "path": "/overlay"
+  },
+  {
+   "method": "PUT",
+   "path": "/hudedit/ping"
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/upload?name=logo.png",
+   "body_file": "difftest/fixtures/builder/logo.png"
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/upload?name=LOGO.PNG",
+   "body_file": "difftest/fixtures/builder/logo.png"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/asset/19d1f14825abc7ef.png",
+   "compare": "bytes",
+   "compare_headers": [
+    "Content-Type",
+    "Cache-Control"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/upload?name=evil.exe",
+   "body": "MZ"
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/upload?name=a.png",
+   "body": ""
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/upload",
+   "body": "x"
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "ignore": [
+    "saved"
+   ],
+   "body": {
+    "design": "val-scc2027",
+    "edits": {
+     "rules": {
+      "#top": {
+       "x": 12.34567,
+       "hide": true,
+       "font": "Inter",
+       "case": "upper"
+      },
+      "bad{sel": {
+       "x": 1
+      },
+      "#ok": {
+       "nothing": 1
+      }
+     },
+     "added": [
+      {
+       "id": "t1",
+       "type": "text",
+       "text": "Hi",
+       "x": 10000000.0,
+       "y": 3
+      },
+      {
+       "id": "BAD",
+       "type": "box"
+      }
+     ],
+     "fonts": [
+      {
+       "family": "Bebas",
+       "file": "0123456789abcdef.ttf"
+      },
+      {
+       "family": "x;y",
+       "file": "a.ttf"
+      }
+     ],
+     "settings": {
+      "look": "light",
+      "n": 3,
+      "BAD KEY": 1,
+      "s": "no;way"
+     }
+    },
+    "base_rev": 2
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "body": {
+    "design": "val-scc2027",
+    "edits": {},
+    "base_rev": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "body": {
+    "design": "val-scc2027",
+    "edits": {},
+    "base_rev": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "body": {
+    "design": "Bad Key!",
+    "edits": {}
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "ignore": [
+    "saved"
+   ],
+   "body": {
+    "design": "cod-new",
+    "edits": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "body": [
+    1,
+    2
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/save",
+   "body": "not json"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/history?design=val-scc2027",
+   "ignore": [
+    "saved"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/restore",
+   "ignore": [
+    "saved"
+   ],
+   "body": {
+    "design": "val-scc2027",
+    "version": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/restore",
+   "ignore": [
+    "error"
+   ],
+   "body": {
+    "design": "val-scc2027",
+    "version": 99
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/restore",
+   "body": {
+    "design": "val-scc2027",
+    "version": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "ignore": [
+    "id",
+    "created"
+   ],
+   "body": {
+    "action": "make",
+    "base": "val-scc2027",
+    "path": "/overlay?design=scc2027",
+    "name": "  New   one "
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "make",
+    "base": "val-scc2027",
+    "path": "/overlay?hudcopy=1"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "make",
+    "base": "val-scc2027",
+    "path": "javascript:x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "rename",
+    "id": "beef5678",
+    "name": "Renamed spare"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "rename",
+    "id": "00000000",
+    "name": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "delete",
+    "id": "beef5678",
+    "confirm": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "delete",
+    "id": "beef5678",
+    "confirm": " renamed SPARE"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "undelete",
+    "tid": "cafe0001-1797000000000"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "undelete",
+    "tid": "cafe0001-1797000000000"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "undelete",
+    "tid": "../x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "apply",
+    "id": "abcd1234"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "live",
+    "base": "val-scc2027",
+    "id": "abcd1234"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027&live=1",
+   "ignore": [
+    "saved"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/edits?design=val-scc2027&live=1&served=val-scc2027.cabcd1234&rev=2"
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "live",
+    "base": "val-scc2027",
+    "id": "00000000"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "live",
+    "custom": {
+     "src": "embed",
+     "id": "hcustom001",
+     "name": "My val HUD",
+     "port": 8810
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/overlay",
+   "redirect": false,
+   "compare_headers": [
+    "Location",
+    "Cache-Control"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/overlay",
+   "redirect": false,
+   "compare_headers": [
+    "Location"
+   ],
+   "headers": {
+    "Host": "192.168.1.50:8786"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/overlay?design=scc2027"
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/live?game=valorant",
+   "ignore": [
+    "copies.*.id"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "live",
+    "custom": {
+     "src": "web",
+     "id": "hcustom001",
+     "port": 8810
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "live",
+    "custom": null
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {
+    "action": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/hudedit/copies",
+   "client": "lan",
+   "body": {
+    "action": "rename",
+    "id": "abcd1234",
+    "name": "x"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/hudedit/copies",
+   "ignore": [
+    "deleted",
+    "copies.*.id"
+   ]
+  }
+ ],
+ "files_after": [
+  "game/hud-edits/copies.json",
+  "game/hud-edits/live.json",
+  "game/hud-edits/presets.json",
+  "game/hud-edits/val-scc2027.json",
+  "game/hud-edits/val-scc2027.cabcd1234.json",
+  "game/hud-edits/lol-overlay~scc-2026.ccafe0001.json",
+  "game/hud-edits/cod-new.json",
+  "game/hud-edits/history/val-scc2027/000002.json"
+ ]
+}
