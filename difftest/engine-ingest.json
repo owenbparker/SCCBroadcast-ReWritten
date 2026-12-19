@@ -1,0 +1,628 @@
+{
+  "part": "engine",
+  "port": 8782,
+  "start_timeout": 60,
+  "settle": 1.5,
+  "ignore": [
+    "now",
+    "app.version",
+    "version",
+    "jobs",
+    "update",
+    "fonts",
+    "adobe_fonts",
+    "rev",
+    "id",
+    "updated",
+    "*.at",
+    "at",
+    "sponsor_epoch",
+    "data.tables.Sponsors",
+    "saved_at",
+    "series_id",
+    "started",
+    "*.started",
+    "mtime",
+    "*.mtime",
+    "size",
+    "data.status",
+    "age"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "EA FC HUD",
+        "game": "EA SPORTS FC",
+        "hud_id": "h1",
+        "run": "r1",
+        "protocol": 1,
+        "fields": {
+          "home_team": "Alpha",
+          "away_team": "Bravo",
+          "home_score": 2,
+          "away_score": 1,
+          "clock": "45:00",
+          "look_rev": 3,
+          "possession_home": 55
+        },
+        "series": {
+          "left": {
+            "score": 1
+          },
+          "right": {
+            "score": 0
+          },
+          "best_of": 3
+        },
+        "hud": {
+          "port": 8789,
+          "network": true,
+          "graphics": [
+            {
+              "id": "board",
+              "name": "Stats board",
+              "path": "/board",
+              "kind": "board",
+              "backdrop": true
+            },
+            {
+              "id": "lt!",
+              "name": "Lower",
+              "path": "lt"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "EA FC HUD",
+        "game": "EA SPORTS FC",
+        "hud_id": "h1",
+        "run": "r1",
+        "protocol": 1,
+        "fields": {
+          "home_team": "Alpha",
+          "away_team": "Bravo",
+          "home_score": 2,
+          "away_score": 1,
+          "clock": "45:00",
+          "look_rev": 3,
+          "possession_home": 55
+        },
+        "series": {
+          "left": {
+            "score": 2
+          },
+          "right": {
+            "score": 0
+          },
+          "best_of": 5
+        },
+        "hud": {
+          "port": 8789,
+          "network": true,
+          "graphics": [
+            {
+              "id": "board",
+              "name": "Stats board",
+              "path": "/board",
+              "kind": "board",
+              "backdrop": true
+            },
+            {
+              "id": "lt!",
+              "name": "Lower",
+              "path": "lt"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "EA FC HUD",
+        "game": "EA SPORTS FC",
+        "hud_id": "h1",
+        "run": "r2",
+        "protocol": 1,
+        "fields": {
+          "home_team": "Alpha",
+          "away_team": "Bravo",
+          "home_score": 2,
+          "away_score": 1,
+          "clock": "45:00",
+          "look_rev": 3,
+          "possession_home": 55
+        },
+        "series": {
+          "left": {
+            "score": 1
+          },
+          "right": {
+            "score": 0
+          },
+          "best_of": 3
+        },
+        "hud": {
+          "port": 8789,
+          "network": true,
+          "graphics": [
+            {
+              "id": "board",
+              "name": "Stats board",
+              "path": "/board",
+              "kind": "board",
+              "backdrop": true
+            },
+            {
+              "id": "lt!",
+              "name": "Lower",
+              "path": "lt"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "EA FC HUD",
+        "game": "EA SPORTS FC",
+        "hud_id": "other",
+        "run": "r9",
+        "protocol": 1,
+        "fields": {
+          "home_team": "Alpha",
+          "away_team": "Bravo",
+          "home_score": 2,
+          "away_score": 1,
+          "clock": "45:00",
+          "look_rev": 3,
+          "possession_home": 55
+        },
+        "series": {
+          "left": {
+            "score": 1
+          },
+          "right": {
+            "score": 0
+          },
+          "best_of": 3
+        },
+        "hud": {
+          "port": 8789,
+          "network": true,
+          "graphics": [
+            {
+              "id": "board",
+              "name": "Stats board",
+              "path": "/board",
+              "kind": "board",
+              "backdrop": true
+            },
+            {
+              "id": "lt!",
+              "name": "Lower",
+              "path": "lt"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "EA FC HUD",
+        "game": "EA SPORTS FC",
+        "hud_id": "h1",
+        "run": "r1",
+        "protocol": 1,
+        "fields": {
+          "home_team": "Alpha",
+          "away_team": "Bravo",
+          "home_score": 2,
+          "away_score": 1,
+          "clock": "45:00",
+          "look_rev": 3,
+          "possession_home": 55
+        },
+        "series": {
+          "left": {
+            "score": 1
+          },
+          "right": {
+            "score": 0
+          },
+          "best_of": 3
+        },
+        "hud": {
+          "port": 8789,
+          "network": true,
+          "graphics": [
+            {
+              "id": "board",
+              "name": "Stats board",
+              "path": "/board",
+              "kind": "board",
+              "backdrop": true
+            },
+            {
+              "id": "lt!",
+              "name": "Lower",
+              "path": "lt"
+            }
+          ]
+        },
+        "engine": "wrong"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "Bad",
+        "fields": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "Rocket League HUD",
+        "game": "Rocket League",
+        "protocol": 1,
+        "fields": {
+          "blue_score": 3,
+          "orange_score": 1,
+          "time": "2:31"
+        },
+        "gameflow": {
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              60,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "VALORANT HUD",
+        "game": "VALORANT",
+        "protocol": 1,
+        "fields": {
+          "map": "Ascent"
+        },
+        "map_bans": [
+          {
+            "map": "Ascent",
+            "team": "left",
+            "action": "pick"
+          },
+          {
+            "map": "Bind",
+            "team": "right",
+            "action": "ban"
+          }
+        ],
+        "hud": {
+          "port": 8778
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "Old HUD {x}|",
+        "protocol": "zz",
+        "fields": {
+          "a": null,
+          "b": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/hud-looks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/save",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/matches",
+      "ignore": [
+        "folder"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/matches/export",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/gameflow/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/stats/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload?name=logo.svg",
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload",
+      "headers": {
+        "X-Filename": "pic%20two.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload?name=bad.exe",
+      "body": "MZ"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload?name=x.svg&fps=abc",
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload?name=data.csv",
+      "body": "a,b\n1,2\n"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets"
+    },
+    {
+      "method": "POST",
+      "path": "/api/asset/delete",
+      "body": {
+        "path": "assets/pic two.svg"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/assets/logo.svg",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/logo.svg",
+      "headers": {
+        "Range": "bytes=0-9"
+      },
+      "compare": "bytes",
+      "compare_headers": [
+        "Content-Range",
+        "Accept-Ranges",
+        "Cache-Control"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams",
+      "body": {
+        "teams": [
+          {
+            "name": "Alpha",
+            "game": "EA SPORTS FC",
+            "players": [
+              {
+                "name": "Ann"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/logo?team=Alpha&game=EA%20SPORTS%20FC",
+      "headers": {
+        "X-Filename": "alpha.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/logo?team=Nobody",
+      "headers": {
+        "X-Filename": "n.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/photo?player=Ann",
+      "headers": {
+        "X-Filename": "ann.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/photo?player=",
+      "headers": {
+        "X-Filename": "ann.txt"
+      },
+      "body": "x"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/logo?id=nace-varsity",
+      "headers": {
+        "X-Filename": "t.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/logo?id=nace-varsity&kind=wide",
+      "headers": {
+        "X-Filename": "tw.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/logo?id=nope",
+      "headers": {
+        "X-Filename": "t.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/picture?id=scc-broadcast",
+      "headers": {
+        "X-Filename": "cover.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/picture?id=nope",
+      "headers": {
+        "X-Filename": "cover.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/global/logo?side=left",
+      "headers": {
+        "X-Filename": "left.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/global/logo?side=sponsor",
+      "headers": {
+        "X-Filename": "sp.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/global/logo?side=tournament",
+      "headers": {
+        "X-Filename": "t.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/global/logo?side=nope",
+      "headers": {
+        "X-Filename": "t.svg"
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"red\"/></svg>"
+    },
+    {
+      "method": "POST",
+      "path": "/api/global/logo?side=left",
+      "headers": {
+        "X-Filename": "left.txt"
+      },
+      "body": "x"
+    },
+    {
+      "method": "GET",
+      "path": "/api/global"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/rename",
+      "body": {
+        "id": "nace-varsity",
+        "name": "NACE Renamed"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/new",
+      "body": {
+        "name": "Second Cup"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/open",
+      "body": {
+        "id": "nace-varsity"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/delete",
+      "body": {
+        "id": "second-cup"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/tournaments/delete",
+      "body": {
+        "id": "nace-varsity"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/import",
+      "headers": {
+        "X-Filename": "x.sccws"
+      },
+      "body": "not a zip"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "gfxengine/workspaces/scc-broadcast/project.json",
+    "gfxengine/library/teams.json"
+  ]
+}
