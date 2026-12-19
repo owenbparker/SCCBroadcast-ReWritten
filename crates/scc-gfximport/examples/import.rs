@@ -11,6 +11,7 @@ fn main() {
     let title = project::splitext(project::basename(&a[2])).0.to_string();
     let t = std::time::Instant::now();
     let res: Result<serde_json::Value> = match kind.as_str() {
+        "psd" => psdimport::import_psd(path, &ws, &title).map(|(c, f)| serde_json::json!([c, f])),
         "gt" => gtimport::import_gtzip(path, &ws, &title).map(|(c, f)| serde_json::json!([c, f])),
         
         

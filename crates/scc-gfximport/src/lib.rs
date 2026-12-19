@@ -6,7 +6,11 @@
 
 pub mod common;
 pub mod gtimport;
+pub mod pic;
+pub mod png_out;
 pub mod project;
+pub mod psd;
+pub mod psdimport;
 pub mod xml;
 
 pub use project::{AssetFolder, Workspace};
