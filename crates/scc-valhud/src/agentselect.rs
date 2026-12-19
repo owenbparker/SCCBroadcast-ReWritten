@@ -160,6 +160,11 @@ impl AgentSelect {
         Ok(new_map)
     }
 
+    /// Makes the last reading `secs` older (the tests' `updated_at -= ...`).
+    pub fn age(&self, secs: f64) {
+        self.inner.lock().updated_at -= secs;
+    }
+
     pub fn clear(&self) {
         let mut g = self.inner.lock();
         g.state = empty();
