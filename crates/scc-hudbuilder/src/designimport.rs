@@ -464,7 +464,9 @@ fn import_psd(store: &Store, hud_id: &str, name: &str, blob: &[u8]) -> Result<Va
         let res: std::result::Result<(), String> = (|| {
             if kind == "type" {
                 let mut item = scc_gfximport::psdimport::text_layer(&psd, &tree, i, &mut HashSet::new(), &mut HashSet::new())?;
+                // (HUD Builder's _text_layer: the GFX Engine's, with no field and no animation)
                 item.insert("field".into(), json!(""));
+                item.insert("anim".into(), json!({"in": anim_none(), "out": anim_none()}));
                 item.insert("opacity".into(), fv(round_n(opacity, 3)));
                 item.insert("visible".into(), json!(visible));
                 layers.push(Value::Object(item));
