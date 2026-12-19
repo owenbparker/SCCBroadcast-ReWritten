@@ -401,6 +401,16 @@ impl SelectTracker {
         *self.checked_at.lock()
     }
 
+    /// The cards' names read so far (`_names`).
+    pub fn card_names(&self) -> selectreader::Names {
+        self.state.lock().names.clone()
+    }
+
+    /// Sets the cards' names (tests: the Python tests set `t._names`).
+    pub fn set_card_names(&self, names: selectreader::Names) {
+        self.state.lock().names = names;
+    }
+
     /// Names the players are known by (from the app's replies).
     pub fn known(&self) -> Vec<String> {
         self.state.lock().known.clone()
@@ -610,12 +620,14 @@ pub fn similar(a: &str, b: &str) -> bool {
 // --- ScreenReader -----------------------------------------------------------
 
 #[derive(Clone, Debug, PartialEq)]
-enum Ult {
+/// A seat's ult as read: READY, or (points, max).
+pub enum Ult {
     Ready,
     Points(i64, i64),
 }
 
-type BarKey = (Vec<u8>, &'static str, &'static str, Side, Vec<(Seat, String)>);
+/// A kill bar's signature (what `_kill_bars` remembers it by).
+pub type BarKey = (Vec<u8>, &'static str, &'static str, Side, Vec<(Seat, String)>);
 
 /// What the observer PC's loop (`_run_spectate`) keeps between looks.
 pub struct SpectateLoop {
@@ -662,30 +674,30 @@ pub struct AliveLoop {
 }
 
 /// What the full read keeps between frames (the Python object's `_score`,
-/// `_rounds`, ... attributes).
+/// `_rounds`, ... attributes; open as they are in Python, for tests).
 #[derive(Default)]
 pub struct MainState {
-    score: Option<(i64, i64)>,
-    score_before: Option<(i64, i64)>,
-    score_pending: Option<(i64, i64)>,
-    score_seen: i64,
-    score_read_at: Option<f64>,
-    select_seen: bool,
+    pub score: Option<(i64, i64)>,
+    pub score_before: Option<(i64, i64)>,
+    pub score_pending: Option<(i64, i64)>,
+    pub score_seen: i64,
+    pub score_read_at: Option<f64>,
+    pub select_seen: bool,
     pub names: NameKeeper,
-    summary_at: f64,
-    summary_seen: Option<Vec<Value>>,
-    summary_sent: Option<Vec<Value>>,
-    ults: HashMap<Seat, Ult>,
-    ults_pending: HashMap<Seat, Ult>,
-    rounds: Vec<Value>,
-    rounds_pending: Option<Vec<(Value, Value)>>,
-    rounds_seen: i64,
-    held_now: Vec<(String, String)>,
-    kept_at: HashMap<String, f64>,
-    kept: u32,
-    bar_cache: HashMap<BarKey, (f64, Kill)>,
-    shadow_differs: f64,
-    bank_saved: f64,
+    pub summary_at: f64,
+    pub summary_seen: Option<Vec<Value>>,
+    pub summary_sent: Option<Vec<Value>>,
+    pub ults: HashMap<Seat, Ult>,
+    pub ults_pending: HashMap<Seat, Ult>,
+    pub rounds: Vec<Value>,
+    pub rounds_pending: Option<Vec<(Value, Value)>>,
+    pub rounds_seen: i64,
+    pub held_now: Vec<(String, String)>,
+    pub kept_at: HashMap<String, f64>,
+    pub kept: u32,
+    pub bar_cache: HashMap<BarKey, (f64, Kill)>,
+    pub shadow_differs: f64,
+    pub bank_saved: f64,
     pub detail: String,
     pub health: ReadingHealth,
 }

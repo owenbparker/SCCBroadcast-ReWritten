@@ -649,6 +649,9 @@ pub fn read_timer(frame: &Frame, ocr: &dyn Ocr) -> anyhow::Result<Option<i64>> {
 /// same for the ported tests). None: the real one.
 #[derive(Default)]
 pub struct TestHooks {
+    /// Stands in for the whole of [`read`] (the Python tests replace
+    /// `selectreader.read`).
+    pub read: Option<Box<dyn Fn() -> Option<Value>>>,
     pub locked_count: Option<Box<dyn Fn(&Frame) -> Map<String, Value>>>,
     pub read_name: Option<Box<dyn Fn(&str, i64) -> String>>,
 }
@@ -709,6 +712,9 @@ fn now() -> f64 {
 /// `read(image, ocr, names, layout, known)`: the agent select reading for a
 /// frame, or None when it isn't agent select.
 pub fn read(frame: &Frame, ocr: Option<&dyn Ocr>, names: &mut Names, layout: Option<&mut Layout>, known: &[String]) -> anyhow::Result<Option<Value>> {
+    if let Some(r) = HOOKS.with(|h| h.borrow().read.as_ref().map(|f| f())) {
+        return Ok(r);
+    }
     if !on_screen(frame) {
         return Ok(None);
     }
