@@ -1583,6 +1583,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-valreader"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "image",
+ "parking_lot",
+ "regex",
+ "scc-capture",
+ "scc-core",
+ "scc-ocr",
+ "scc-shared",
+ "scc-vision",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "unicode-normalization",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "scc-vision"
 version = "0.1.0"
 dependencies = [

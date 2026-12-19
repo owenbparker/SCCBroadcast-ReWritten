@@ -13,6 +13,7 @@
 //! - [`pil`], [`np`], [`difflib`]: the exact Pillow / numpy / difflib
 //!   arithmetic the readings depend on.
 
+pub mod capture;
 pub mod difflib;
 pub mod game;
 pub mod glyphbank;

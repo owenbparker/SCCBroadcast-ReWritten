@@ -258,6 +258,15 @@ def sequence(paths, ocr):
     return out
 
 
+def readable(path):
+    try:
+        Image.open(path).convert("RGB")
+        return True
+    except Exception:
+        print(f"skipped (unreadable): {path}")
+        return False
+
+
 def main(argv):
     dest, sources = argv[0], argv[1:]
     table = {}
@@ -267,7 +276,7 @@ def main(argv):
         if os.path.isdir(src):
             fr = os.path.join(src, "frames")
             paths = sorted(glob.glob(os.path.join(fr if os.path.isdir(fr) else src, "**", "*.*"), recursive=True))
-            paths = [p for p in paths if p.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
+            paths = [p for p in paths if p.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) and readable(p)]
             if os.path.isdir(fr):
                 seqs.append({"name": src, "paths": paths, "steps": sequence(paths, ocr)})
         else:
