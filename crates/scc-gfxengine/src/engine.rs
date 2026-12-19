@@ -853,6 +853,7 @@ impl Engine {
         if let Some(o) = self.open.read().clone() {
             o.ws.close();
         }
+        crate::media::stop_bakes(&self.loops.folder);
     }
 
     // --- global configuration, and the game HUDs ----------------------------

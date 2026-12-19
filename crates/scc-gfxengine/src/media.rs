@@ -442,7 +442,13 @@ pub fn tint_loop(src: &Path, dest: &Path, colour: &str, brightness: f64, threads
     cmd.args(["-map", "0:v:0", "-vf", &vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-g", "60", "-threads", &threads.to_string()]);
     cmd.args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "-an", "-f", "mp4"]);
     cmd.arg(&part);
-    let out = cmd.stdin(Stdio::null()).output().map_err(crate::error::Error::from)?;
+    let child = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(crate::error::Error::from)?;
+    let pid = child.id();
+    let folder = dest.parent().map(Path::to_path_buf).unwrap_or_default();
+    BAKES.lock().push((pid, folder));
+    let out = child.wait_with_output();
+    BAKES.lock().retain(|(p, _)| *p != pid);
+    let out = out.map_err(crate::error::Error::from)?;
     if !out.status.success() {
         let _ = std::fs::remove_file(&part);
         let e = String::from_utf8_lossy(&out.stderr);
@@ -452,6 +458,42 @@ pub fn tint_loop(src: &Path, dest: &Path, colour: &str, brightness: f64, threads
     }
     std::fs::rename(&part, dest).map_err(crate::error::Error::from)?;
     Ok(dest.to_path_buf())
+}
+
+/// The loop bakes running now: (process ID, the loops folder).
+static BAKES: Mutex<Vec<(u32, PathBuf)>> = Mutex::new(Vec::new());
+
+/// Stops the loop bakes still running into `folder` (the engine is closing:
+/// an FFmpeg left behind would go on using the CPU for minutes; the Python
+/// engine leaves them). An unfinished bake is started again next time.
+pub fn stop_bakes(folder: &Path) {
+    let pids: Vec<u32> = {
+        let mut b = BAKES.lock();
+        let (gone, keep): (Vec<_>, Vec<_>) = b.drain(..).partition(|(_, f)| f == folder);
+        *b = keep;
+        gone.into_iter().map(|(p, _)| p).collect()
+    };
+    for pid in pids {
+        kill_pid(pid);
+    }
+}
+
+fn kill_pid(pid: u32) {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
+        unsafe {
+            if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
+                let _ = TerminateProcess(h, 1);
+                let _ = CloseHandle(h);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = Command::new("kill").arg(pid.to_string()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
 }
 
 struct BakerState {
