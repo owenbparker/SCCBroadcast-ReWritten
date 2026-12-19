@@ -11,6 +11,7 @@
   "{here}/target/debug/examples/hudedit_host",
   "8786"
  ],
+ "needs": "cargo build -p scc-hudbuilder --example hudedit_host (the Rust side)",
  "why_ignored": "saved/created/deleted: save times; tid: deletion time; id in a step that makes a copy: a new random id; error of a missing version: names the temp data folder; copies.*.id after the copy made with a random id",
  "files": {
   "game/hud-edits/copies.json": {

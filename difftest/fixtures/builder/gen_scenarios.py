@@ -1,5 +1,7 @@
+# Writes difftest/builder-*.json (python3 difftest/fixtures/builder/gen_scenarios.py). The fixtures beside it were made
+# by the Python tests (test_hud_builder._fig_file, a psd-tools PSD, pack.export of the scorebug template).
 import json, os
-OUT = "/home/user/wt/import/difftest/"
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "")
 FX = "difftest/fixtures/builder/"
 seed = json.load(open(OUT + "fixtures/builder/seed-hud.json"))
 H = "hseed00001"
@@ -178,7 +180,8 @@ HF = {
 }
 HOST = {"part": "hudedit", "port": 8786,
         "python_cmd": ["{python}", "{here}/difftest/hosts/hudedit_host.py", "{py_app}", "8786"],
-        "rust_cmd": ["{here}/target/debug/examples/hudedit_host", "8786"]}
+        "rust_cmd": ["{here}/target/debug/examples/hudedit_host", "8786"],
+        "needs": "cargo build -p scc-hudbuilder --example hudedit_host (the Rust side)"}
 WHYE = ("saved/created/deleted: save times; tid: deletion time; id in a step that makes a copy: a new random id; "
         "error of a missing version: names the temp data folder")
 VS = "val-scc2027"
