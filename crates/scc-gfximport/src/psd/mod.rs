@@ -561,7 +561,7 @@ fn unpack_bits(src: &[u8], row: usize) -> Vec<u8> {
         } else if n != -128 {
             let k = (1 - n as i32) as usize;
             if i < src.len() {
-                out.extend(std::iter::repeat_n(src[i], k));
+                out.extend(std::iter::repeat(src[i]).take(k));
             }
             i += 1;
         }

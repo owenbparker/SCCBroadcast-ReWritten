@@ -964,7 +964,7 @@ impl<'a> Job<'a> {
             if t == "TEXT" {
                 self.text(node, &mm, w, h, op, out);
             } else if VECTORS.contains(&t.as_str()) {
-                if node.get("fillGeometry").is_none_or(|g| !g.truthy()) && node.get("strokeGeometry").is_none_or(|g| !g.truthy()) && t == "BOOLEAN_OPERATION" {
+                if node.get("fillGeometry").map_or(true, |g| !g.truthy()) && node.get("strokeGeometry").map_or(true, |g| !g.truthy()) && t == "BOOLEAN_OPERATION" {
                     for c in self.children(node) {
                         self.walk(c, &mm, op, vis, clips, out);
                     }
