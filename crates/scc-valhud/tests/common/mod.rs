@@ -134,3 +134,61 @@ pub fn post(port: u16, path: &str, body: &Value) -> Value {
     assert_eq!(r.status, 200, "{path}: {}", r.text());
     r.json()
 }
+
+/// A server-sent event stream (GET path), read a line at a time.
+pub struct Stream {
+    pub reader: std::io::BufReader<TcpStream>,
+    pub headers: Vec<(String, String)>,
+}
+
+impl Stream {
+    pub fn open(port: u16, path: &str) -> Stream {
+        use std::io::BufRead;
+        let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(10))).unwrap();
+        s.write_all(format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").as_bytes()).unwrap();
+        let mut reader = std::io::BufReader::new(s);
+        let mut headers = Vec::new();
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let line = line.trim_end();
+            if line.is_empty() {
+                break;
+            }
+            if let Some((k, v)) = line.split_once(':') {
+                headers.push((k.trim().to_string(), v.trim().to_string()));
+            }
+        }
+        Stream { reader, headers }
+    }
+
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+
+    /// The next raw line; None when the stream ended (or failed).
+    pub fn line(&mut self) -> Option<String> {
+        use std::io::BufRead;
+        let mut buf = Vec::new();
+        match self.reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => None,
+            Ok(_) => Some(String::from_utf8_lossy(&buf).into_owned()),
+        }
+    }
+
+    /// The next `data:` line as JSON (chunked framing lines skipped).
+    pub fn event(&mut self) -> Value {
+        loop {
+            let line = self.line().expect("stream ended");
+            if let Some(i) = line.find("data: ") {
+                return serde_json::from_str(line[i + 6..].trim_end()).unwrap();
+            }
+        }
+    }
+}
+
+/// How many threads this process has (Linux: /proc/self/task).
+pub fn thread_count() -> usize {
+    std::fs::read_dir("/proc/self/task").map(|d| d.count()).unwrap_or(0)
+}

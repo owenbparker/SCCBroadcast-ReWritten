@@ -130,13 +130,18 @@ pub struct OverlayWindow {
 
 impl OverlayWindow {
     pub fn new(config: Arc<JsonStore>, port: u16, log: Arc<Log>) -> Arc<OverlayWindow> {
+        Self::new_with(config, port, log, cfg!(windows) && window::host().is_some())
+    }
+
+    /// `new`, saying whether the window can open (the tests' `ow.available = True`).
+    pub fn new_with(config: Arc<JsonStore>, port: u16, log: Arc<Log>, available: bool) -> Arc<OverlayWindow> {
         Arc::new(OverlayWindow {
             config,
             port,
             title: TITLE.into(),
             url: Mutex::new(None),
             secure_url: Mutex::new(None),
-            available: cfg!(windows) && window::host().is_some(),
+            available,
             open: AtomicBool::new(false),
             log,
             extra: String::new(),
@@ -227,7 +232,8 @@ impl OverlayWindow {
         Ok(())
     }
 
-    fn target(&self) -> String {
+    /// The page the window shows (`_target`).
+    pub fn target(&self) -> String {
         // Another PC's HUD over https where it can: over plain http from
         // another address the page isn't "secure", and cam links (VDO.Ninja)
         // show blank in it. (This PC's own address counts as secure.)
