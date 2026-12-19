@@ -17,3 +17,4 @@ anyhow = { workspace = true }
 serde_json = { workspace = true }
 # (each part crate is added here and in src/registry.rs)
 scc-eafchud = { path = "../scc-eafchud" }
+scc-hudbuilder = { path = "../scc-hudbuilder" }

@@ -47,6 +47,7 @@
 //! a picture is left out ("layer that couldn't be read"), as a picture Pillow
 //! can't open is.
 
+pub mod adobefonts;
 pub mod common;
 pub mod docimport;
 pub mod figimport;
@@ -58,6 +59,7 @@ pub mod png_out;
 pub mod project;
 pub mod psd;
 pub mod psdimport;
+pub mod sysfonts;
 pub mod xml;
 
 pub use project::{AssetFolder, Workspace};

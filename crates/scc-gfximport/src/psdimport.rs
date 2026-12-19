@@ -89,7 +89,7 @@ fn idx(v: &EVal, i: usize) -> std::result::Result<&EVal, String> {
 }
 
 /// `_text_layer(layer, fonts, taken)`.
-fn text_layer(psd: &Psd, tree: &Tree, i: usize, fonts: &mut HashSet<String>, taken: &mut HashSet<String>) -> std::result::Result<Map<String, Value>, String> {
+pub fn text_layer(psd: &Psd, tree: &Tree, i: usize, fonts: &mut HashSet<String>, taken: &mut HashSet<String>) -> std::result::Result<Map<String, Value>, String> {
     let rec = tree.record(psd, i);
     let blk = psd.block(rec, b"TySh").ok_or("Layer does not have type data")?;
     let (transform, tdesc) = psd::type_tool(blk)?;
@@ -329,7 +329,7 @@ pub fn import_psd(path: &Path, workspace: &dyn Workspace, name: &str) -> Result<
 /// `psd.composite()` of a file with no usable layers: the merged image
 /// Photoshop saved with it (psd-tools composites the layers when there
 /// are some; this uses Photoshop's own composite then).
-fn flat_image(psd: &Psd) -> Option<Vec<u8>> {
+pub fn flat_image(psd: &Psd) -> Option<Vec<u8>> {
     let planes = psd.merged().ok()?;
     let n = (psd.width * psd.height) as usize;
     if n == 0 || planes.is_empty() {
