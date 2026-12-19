@@ -278,6 +278,15 @@ pub fn splitext(name: &str) -> (String, String) {
     }
 }
 
+/// `int(x or default)`: None where Python raises.
+pub fn int_or(v: &Value, default: i64) -> Option<i64> {
+    if truthy(v) {
+        pyint(v)
+    } else {
+        Some(default)
+    }
+}
+
 /// The JSON number of an int.
 pub fn int(v: i64) -> Value {
     Value::from(v)

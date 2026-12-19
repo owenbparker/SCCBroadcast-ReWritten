@@ -26,7 +26,7 @@ pub fn default() -> Value {
 }
 
 pub fn clean(s: &Value) -> Value {
-    let count = py::pyint(if py::truthy(g(s, "count")) { g(s, "count") } else { &json!(3) }).unwrap_or(3);
+    let count = py::int_or(g(s, "count"), 3).unwrap_or(3);
     let mut matches = vec![];
     for m in list(g(s, "matches")) {
         if !m.is_object() {

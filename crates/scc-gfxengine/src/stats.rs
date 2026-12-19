@@ -729,7 +729,7 @@ mod tests {
         assert_eq!(d["Status"], "LIVE");
         assert_eq!(d["Left kills"], "7");
         assert_eq!(d["Left total kills"], "10");
-        assert_eq!(d["MVP"], "Ace");
+        assert_eq!(d["MVP"], "Bee"); // (Python: the most kills)
         assert_eq!(d["Left player 1 K/D"], "2.50");
         assert_eq!(d["MVP row 4"], "–");
         assert!(read("valorant", &json!({})).is_none());

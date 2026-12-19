@@ -355,7 +355,8 @@ pub fn h2h_rows(
         } else {
             let sp: Vec<Value> = st.map(|x| list(g(g(x, side), "players")).to_vec()).unwrap_or_default().into_iter().filter(|p| py::truthy(&p["name"])).collect();
             let team_kills: i64 = sp.iter().map(|p| pstat(p, 0)).sum();
-            let (mut rp, mut stat_p): (Option<Value>, Option<Value>) = (None, None);
+            let rp: Option<Value>;
+            let mut stat_p: Option<Value> = None;
             if pick == "auto" {
                 if !sp.is_empty() {
                     let mut best = &sp[0];

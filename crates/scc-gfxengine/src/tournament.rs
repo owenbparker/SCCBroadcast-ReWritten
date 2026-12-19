@@ -96,7 +96,7 @@ pub fn clean(t: &Value) -> Value {
     let empty = py::obj();
     let t = if t.is_object() { t } else { &empty };
     let top = if g(t, "top").is_object() { g(t, "top") } else { &empty };
-    let size = py::pyint(if py::truthy(g(top, "size")) { g(top, "size") } else { &json!(8) }).unwrap_or(8);
+    let size = py::int_or(g(top, "size"), 8).unwrap_or(8);
     let size = if SIZES.contains(&size) { size } else { 8 };
     let fmt = match g(top, "format").as_str() {
         Some(f) if FORMATS.contains(&f) => f,
@@ -114,7 +114,7 @@ pub fn clean(t: &Value) -> Value {
                "teams": teams, "scores": scores(g(top, "scores"), &all_keys())}),
     );
     let groups = list(g(t, "groups"));
-    let count = py::pyint(if py::truthy(g(t, "group_count")) { g(t, "group_count") } else { &json!(4) }).unwrap_or(4);
+    let count = py::int_or(g(t, "group_count"), 4).unwrap_or(4);
     out.insert("group_count".into(), json!(if GROUP_COUNTS.contains(&count) { count } else { 4 }));
     let gm: Vec<String> = GROUP_MATCHES.iter().map(|s| s.to_string()).collect();
     let mut gs = vec![];

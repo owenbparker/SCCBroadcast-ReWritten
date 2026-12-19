@@ -684,7 +684,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let teams = Teams::open(d.path(), true);
         assert_eq!(teams.merge(&t).unwrap(), 2);
-        assert_eq!(teams.find("scc", "")["name"], "St. Clair Saints");
+        assert_eq!(teams.find("scc", "").unwrap()["name"], "St. Clair Saints");
         assert!(teams.find("nope", "").is_none());
         let linked = teams.link("st. clair saints", "valorant", 0, &json!("Ace#1")).unwrap().unwrap();
         assert_eq!(linked["players"][0]["ign"], "Ace#1");

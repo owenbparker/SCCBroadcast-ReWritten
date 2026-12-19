@@ -45,7 +45,7 @@ pub fn default() -> Value {
 pub fn clean(s: &Value) -> Value {
     let e = py::obj();
     let s = if s.is_object() { s } else { &e };
-    let count = py::pyint(if py::truthy(g(s, "count")) { g(s, "count") } else { &json!(8) }).unwrap_or(8);
+    let count = py::int_or(g(s, "count"), 8).unwrap_or(8);
     let mut teams: Vec<Value> = if g(s, "teams").is_array() { list(g(s, "teams")).iter().map(team).take(ROWS).collect() } else { vec![] };
     while teams.len() < ROWS {
         teams.push(team(&Value::Null));
