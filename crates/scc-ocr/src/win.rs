@@ -1,4 +1,4 @@
-use super::{OcrError, Result, Word, WordBox};
+use super::{Line, OcrError, Result, Word, WordBox};
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 use std::sync::Once;
@@ -71,6 +71,12 @@ pub fn words(pixels: &[u8], width: usize, height: usize, channels: usize, stride
 /// Words in a picture with their bounding boxes (`(text, x, y, width,
 /// height)`, what Python's `WindowsOcr.words` gives).
 pub fn word_boxes(pixels: &[u8], width: usize, height: usize, channels: usize, stride: usize) -> Result<Vec<WordBox>> {
+    Ok(lines(pixels, width, height, channels, stride)?.into_iter().flat_map(|(_, words)| words).collect())
+}
+
+/// The lines of text in a picture, each with its words and their boxes
+/// (Python's `OcrResult.lines`: `line.text`, `line.words`).
+pub fn lines(pixels: &[u8], width: usize, height: usize, channels: usize, stride: usize) -> Result<Vec<Line>> {
     if width == 0 || height == 0 {
         return Ok(Vec::new());
     }
@@ -95,11 +101,14 @@ pub fn word_boxes(pixels: &[u8], width: usize, height: usize, channels: usize, s
             engine.RecognizeAsync(&bitmap).and_then(|op| op.join()).map_err(|e| failed("RecognizeAsync", e))?;
         let mut out = Vec::new();
         for line in result.Lines().map_err(|e| failed("Lines", e))? {
+            let mut words = Vec::new();
             for word in line.Words().map_err(|e| failed("Words", e))? {
                 let r = word.BoundingRect().map_err(|e| failed("BoundingRect", e))?;
                 let text = word.Text().map_err(|e| failed("Text", e))?.to_string_lossy();
-                out.push((text, r.X as f64, r.Y as f64, r.Width as f64, r.Height as f64));
+                words.push((text, r.X as f64, r.Y as f64, r.Width as f64, r.Height as f64));
             }
+            let text = line.Text().map_err(|e| failed("Text", e))?.to_string_lossy();
+            out.push((text, words));
         }
         Ok(out)
     })

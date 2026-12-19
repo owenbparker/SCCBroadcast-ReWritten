@@ -76,6 +76,7 @@ pub fn refused() -> &'static str {
 
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     static P: OnceLock<Arc<rustls::crypto::CryptoProvider>> = OnceLock::new();
+    #[allow(deprecated)]
     P.get_or_init(|| Arc::new(rustls::crypto::ring::default_provider())).clone()
 }
 
