@@ -1,4 +1,5 @@
-//! SCC Broadcast Engine, in Rust.
+//! SCC Broadcast Engine, in Rust (port of SCCBroadcastEngine.py + the
+//! Python `sccbe/gui.py` `main`).
 //!
 //! ```text
 //! SCCBroadcastEngine.exe              the app (window + every part)
@@ -7,27 +8,7 @@
 //!     --debug                         right-click > Inspect in the window
 //!     --part KEY                      one part as its own program (see child.rs)
 //! ```
-//!
-//! The shell (top bar, Home, Settings, parts manager, updater...) is being
-//! ported from the Python `sccbe/` package; until then `--part` is what runs.
-
-mod child;
-mod registry;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let mut part = None;
-    let mut i = 0;
-    while i < args.len() {
-        if args[i] == "--part" && i + 1 < args.len() {
-            part = Some(args[i + 1].clone());
-            i += 1;
-        }
-        i += 1;
-    }
-    if let Some(key) = part {
-        std::process::exit(child::run(&key));
-    }
-    eprintln!("The shell isn't ported yet: run with --part <key>");
-    std::process::exit(2);
+    std::process::exit(sccbe::run(std::env::args().skip(1).collect()));
 }

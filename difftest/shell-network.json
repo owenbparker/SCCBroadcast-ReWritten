@@ -1,0 +1,242 @@
+{
+ "part": "shell",
+ "why_ignored": "as shell-basics; ms: how long each port took to answer; the reply to switching a part off races the stopping thread (both apps stop it in the background); gfx_engine.hud_id: random",
+ "ignore": [
+  "app.app_dir",
+  "app.data_dir",
+  "update",
+  "engine.error",
+  "imported.when",
+  "browser.code",
+  "results.*.ms",
+  "gfx_engine.hud_id"
+ ],
+ "files": {
+  "shell/settings.json": {
+   "setup_done": true,
+   "role": "custom",
+   "parts": {
+    "engine": false
+   },
+   "other_networks": [
+    "10.9.8.0/24"
+   ],
+   "kept": "yes"
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/network"
+  },
+  {
+   "method": "GET",
+   "path": "/api/network/firewall"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/firewall",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": "10.230.2.0/24"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": " 10.230.2.15 "
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": "10.230.2.0/24"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": "http://desk-pc:8782/x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": "10.0.0.0/8"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": "not a host!"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": ""
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "remove": "10.9.8.0/24"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "remove": 7
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/check",
+   "body": {
+    "host": "10.230.2.0/24"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/check",
+   "body": {
+    "host": "no-such-pc.invalid"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/check",
+   "body": {
+    "host": ""
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/check",
+   "body": {
+    "host": "127.0.0.1"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/share",
+   "body": {
+    "key": "builder",
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/share",
+   "body": {
+    "key": "eafc",
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/share",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/bogus",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/network",
+   "headers": {
+    "X-SCCBE-Remote": "http://pc:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/other",
+   "body": {
+    "add": "1.2.3.4"
+   },
+   "headers": {
+    "X-SCCBE-Remote": "http://pc:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/part",
+   "body": {
+    "key": "eafc",
+    "on": true
+   }
+  },
+  {
+   "sleep": 6
+  },
+  {
+   "method": "GET",
+   "path": "/api/network"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/share",
+   "body": {
+    "key": "eafc",
+    "on": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network/share",
+   "body": {
+    "key": "eafc",
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/part",
+   "body": {
+    "key": "eafc",
+    "on": false
+   },
+   "ignore": [
+    "parts.8.status",
+    "parts.8.version"
+   ]
+  },
+  {
+   "sleep": 6
+  },
+  {
+   "method": "GET",
+   "path": "/api/network"
+  }
+ ],
+ "files_after": [
+  "shell/settings.json",
+  "eafchud/config.json"
+ ]
+}
