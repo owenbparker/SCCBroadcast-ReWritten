@@ -307,7 +307,7 @@ impl WindowApi {
 #[cfg(windows)]
 pub mod win {
     //! The Win32 side: the subclassed window procedure and the calls.
-    use super::*;
+    use super::{points_lparam, SNAP_STYLES, WM_APP_WIN};
     use std::collections::HashMap;
     use std::sync::OnceLock;
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -347,7 +347,7 @@ pub mod win {
             }
             return LRESULT(0);
         }
-        if msg == WM_STYLECHANGING && (wp.0 as u32) == (GWL_STYLE as u32) {
+        if msg == WM_STYLECHANGING && (wp.0 as u32) == (GWL_STYLE.0 as u32) {
             // If the window library rewrites the styles, keep the Snap ones.
             let ss = &mut *(lp.0 as *mut STYLESTRUCT);
             ss.styleNew |= SNAP_STYLES;
@@ -367,7 +367,7 @@ pub mod win {
         }
         if msg == WM_NCDESTROY {
             olds().lock().remove(&(h.0 as isize));
-            SetWindowLongPtrW(h, WINDOW_LONG_PTR_INDEX(GWLP_WNDPROC), old);
+            SetWindowLongPtrW(h, GWLP_WNDPROC, old);
             return call_old(old, h, msg, wp, lp);
         }
         call_old(old, h, msg, wp, lp)
@@ -379,7 +379,7 @@ pub mod win {
             return true;
         }
         unsafe {
-            let old = SetWindowLongPtrW(hw(h), WINDOW_LONG_PTR_INDEX(GWLP_WNDPROC), proc as usize as isize);
+            let old = SetWindowLongPtrW(hw(h), GWLP_WNDPROC, proc as *const () as usize as isize);
             if old == 0 {
                 return false;
             }
@@ -390,12 +390,11 @@ pub mod win {
 
     pub fn add_styles(h: isize, extra: u32) {
         unsafe {
-            let style = GetWindowLongPtrW(hw(h), GWL_STYLE_IDX);
-            SetWindowLongPtrW(hw(h), GWL_STYLE_IDX, style | extra as isize);
+            let style = GetWindowLongPtrW(hw(h), GWL_STYLE);
+            SetWindowLongPtrW(hw(h), GWL_STYLE, style | extra as isize);
             let _ = SetWindowPos(hw(h), None, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
     }
-    const GWL_STYLE_IDX: WINDOW_LONG_PTR_INDEX = WINDOW_LONG_PTR_INDEX(GWL_STYLE);
 
     pub fn post(h: isize, msg: u32, wp: usize, lp: isize) -> bool {
         unsafe { PostMessageW(Some(hw(h)), msg, WPARAM(wp), LPARAM(lp)).is_ok() }

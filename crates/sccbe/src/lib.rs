@@ -167,7 +167,7 @@ pub fn run(argv: Vec<String>) -> i32 {
 
 #[cfg(windows)]
 fn run_window(shell: &Arc<app::Shell>, args: &Args, url: &str, own: bool) {
-    let title = format!("{} {}", gui::TITLE, shell.updater.current);
+    let title = format!("{} {}", gui::TITLE, shell.updater.st.lock().current.clone());
     let sh = shell.clone();
     let r = gui::run_main(&title, url, args.debug, move || {
         if own {
