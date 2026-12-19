@@ -327,7 +327,11 @@ pub fn group_matches(group: &Value) -> (Vec<(String, Value)>, String, String) {
 
 /// The "Tournament" data table. find(name) -> a team from the team list.
 pub fn rows(t: &Value, find: Option<crate::py::FindTeam>) -> Vec<Vec<String>> {
-    let t = clean(t);
+    rows_clean(&clean(t), find)
+}
+
+/// [`rows`] of a bracket already cleaned (as in a cleaned Global).
+pub fn rows_clean(t: &Value, find: Option<crate::py::FindTeam>) -> Vec<Vec<String>> {
     let mut out: Vec<Vec<String>> = vec![vec!["Field".into(), "Value".into()]];
     let team = |out: &mut Vec<Vec<String>>, label: &str, name: &str, score: Option<&Value>| {
         let info = if !name.is_empty() { find.and_then(|f| f(name)) } else { None }.unwrap_or_else(py::obj);

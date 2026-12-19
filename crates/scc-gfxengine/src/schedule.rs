@@ -74,7 +74,11 @@ pub fn when(m: &Value) -> String {
 
 /// The "Schedule" data table. find(name) -> a team from the team list.
 pub fn rows(s: &Value, find: Option<crate::py::FindTeam>) -> Vec<Vec<String>> {
-    let s = clean(s);
+    rows_clean(&clean(s), find)
+}
+
+/// [`rows`] of a schedule already cleaned (as in a cleaned Global).
+pub fn rows_clean(s: &Value, find: Option<crate::py::FindTeam>) -> Vec<Vec<String>> {
     let ms = list(&s["matches"]);
     let shown = (s["count"].as_i64().unwrap_or(3) as usize).min(ms.len());
     let mut out = vec![vec!["Field".to_string(), "Value".to_string()], vec!["Count".into(), shown.to_string()]];

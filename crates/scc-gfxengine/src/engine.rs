@@ -144,6 +144,22 @@ pub struct Open {
 
 pub type Part = Arc<str>;
 
+/// data_snapshot's tables made from Global and the teams alone, with what
+/// they were made from (held, so the pointers compared stay unique).
+struct GlobalTables {
+    gl: Arc<Value>,
+    teams: Arc<Vec<Value>>,
+    live_game: String,
+    global: Vec<Vec<String>>,
+    sponsors: Value,
+    colours: Value,
+    tournament: Value,
+    teams_table: Value,
+    schedule: Value,
+    standings: Value,
+    desk: Value,
+}
+
 struct Parts {
     version: u64,
     at: Instant,
@@ -190,6 +206,7 @@ pub struct Engine {
     ffmpeg_cache: Mutex<Option<(Instant, bool)>>,
     pub loops: Arc<LoopBaker>,
     loop_wanted: Mutex<Option<(String, String, String)>>,
+    gtables: Mutex<Option<Arc<GlobalTables>>>,
     pub beacon: Mutex<Option<Arc<Beacon>>>,
     stats_failed: AtomicBool,
     stopped: AtomicBool,
@@ -276,6 +293,7 @@ impl Engine {
             ffmpeg_cache: Mutex::new(None),
             loops,
             loop_wanted: Mutex::new(None),
+            gtables: Mutex::new(None),
             beacon: Mutex::new(None),
             stats_failed: AtomicBool::new(false),
             stopped: AtomicBool::new(false),
@@ -511,19 +529,48 @@ impl Engine {
     pub fn data_snapshot(&self) -> Value {
         let cur = self.cur();
         let mut snap = cur.sources.snapshot();
-        let gl = self.clean_global();
-        let gl: &Value = &gl;
+        let gl_arc = self.clean_global();
+        let gl: &Value = &gl_arc;
+        // The tables below take Global as cleaned already (the Python cleans
+        // it again in each; clean is idempotent, checked here in debug builds).
+        debug_assert!(globalcfg::clean(gl) == *gl, "globalcfg::clean is not idempotent");
         let live_game = self.live_game();
         let find = self.find();
         let find1 = |n: &str| self.teams.find(n, "");
         let project = cur.ws.snapshot();
         let mut tables = std::mem::take(snap["tables"].as_object_mut().unwrap());
-        let mut global_rows = globalcfg::rows(gl, &live_game, Some(&find));
+        // The tables made from Global and the teams alone, kept while
+        // neither changes (a HUD sending 10 times a second changes neither).
+        let gt = {
+            let mut c = self.gtables.lock();
+            let teams_now = self.teams.shared();
+            match c.as_ref() {
+                Some(t) if Arc::ptr_eq(&t.gl, &gl_arc) && Arc::ptr_eq(&t.teams, &teams_now) && t.live_game == live_game => t.clone(),
+                _ => {
+                    let t = Arc::new(GlobalTables {
+                        global: globalcfg::rows_clean(gl, &live_game, Some(&find)),
+                        sponsors: py::rows(globalcfg::sponsor_rows_clean(gl)),
+                        colours: py::rows(globalcfg::team_colour_rows_clean(gl)),
+                        tournament: py::rows(tournament::rows_clean(&gl["tournament"], Some(&find1))),
+                        teams_table: py::rows(self.teams.rows()),
+                        schedule: py::rows(schedule::rows_clean(&gl["schedule"], Some(&find1))),
+                        standings: py::rows(standings::rows_clean(&gl["standings"], Some(&find1), &py::str_or_blank(&gl["event"]))),
+                        desk: py::rows(globalcfg::desk_rows_clean(gl.clone(), &find, &live_game)),
+                        gl: gl_arc.clone(),
+                        teams: teams_now,
+                        live_game: live_game.clone(),
+                    });
+                    *c = Some(t.clone());
+                    t
+                }
+            }
+        };
+        let mut global_rows = gt.global.clone();
         self.colour_global_loop(&global_rows);
         global_rows.push(vec!["Tournament name".into(), tournaments::active_name(g(&project, "tournaments"))]);
         tables.insert("Global".into(), py::rows(global_rows));
-        tables.insert("Sponsors".into(), py::rows(globalcfg::sponsor_rows(gl)));
-        tables.insert("Team colours".into(), py::rows(globalcfg::team_colour_rows(gl)));
+        tables.insert("Sponsors".into(), gt.sponsors.clone());
+        tables.insert("Team colours".into(), gt.colours.clone());
         let s = |side: &str, k: &str| py::str_or_blank(&gl[side][k]);
         let mut names = Map::new();
         for side in ["left", "right"] {
@@ -536,11 +583,11 @@ impl Engine {
         let stats_rows = cur.stats.rows(&names, &py::str_or_blank(&gl["player_stats"]), Some(&lookup), &gl["pictures"]);
         self.stats_failed.store(false, Ordering::Relaxed);
         tables.insert("Stats".into(), py::rows(stats_rows.clone()));
-        tables.insert("Tournament".into(), py::rows(tournament::rows(&gl["tournament"], Some(&find1))));
-        tables.insert("Teams".into(), py::rows(self.teams.rows()));
-        tables.insert("Schedule".into(), py::rows(schedule::rows(&gl["schedule"], Some(&find1))));
-        tables.insert("Standings".into(), py::rows(standings::rows(&gl["standings"], Some(&find1), &py::str_or_blank(&gl["event"]))));
-        tables.insert("Desk".into(), py::rows(globalcfg::desk_rows(gl, &find, &live_game)));
+        tables.insert("Tournament".into(), gt.tournament.clone());
+        tables.insert("Teams".into(), gt.teams_table.clone());
+        tables.insert("Schedule".into(), gt.schedule.clone());
+        tables.insert("Standings".into(), gt.standings.clone());
+        tables.insert("Desk".into(), gt.desk.clone());
         let side = py::str_or_blank(&gl["roster"]);
         let stats_names: HashMap<String, String> =
             stats_rows.iter().skip(1).filter(|r| r.len() >= 2).map(|r| (r[0].clone(), r[1].clone())).collect();

@@ -101,7 +101,11 @@ pub fn value(t: &Value, stat: &str) -> String {
 
 /// The "Standings" data table. find(name) -> a team from the team list.
 pub fn rows(s: &Value, find: Option<crate::py::FindTeam>, event: &str) -> Vec<Vec<String>> {
-    let s = clean(s);
+    rows_clean(&clean(s), find, event)
+}
+
+/// [`rows`] of standings already cleaned (as in a cleaned Global).
+pub fn rows_clean(s: &Value, find: Option<crate::py::FindTeam>, event: &str) -> Vec<Vec<String>> {
     let stat = py::pystr(&s["stat"]);
     let stat2 = py::pystr(&s["stat2"]);
     let title = py::pystr(&s["title"]);

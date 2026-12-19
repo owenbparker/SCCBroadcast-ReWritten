@@ -247,7 +247,11 @@ pub type Find<'a> = &'a dyn Fn(&str, &str) -> Option<Value>;
 
 /// The "Desk" table the CEN Desk Front TV board reads.
 pub fn desk_rows(gl: &Value, find: Find, live_game: &str) -> Vec<Vec<String>> {
-    let mut gc = clean(gl);
+    desk_rows_clean(clean(gl), find, live_game)
+}
+
+/// [`desk_rows`] of a Global already cleaned (clean is idempotent).
+pub fn desk_rows_clean(mut gc: Value, find: Find, live_game: &str) -> Vec<Vec<String>> {
     let pick = gc["desk"].clone();
     for side in ["left", "right"] {
         let p = &pick[side];
@@ -609,7 +613,11 @@ pub fn game_number(gl: &Value) -> String {
 
 /// The "Global" data source's table: label | value.
 pub fn rows(gl: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<String>> {
-    let gc = clean(gl);
+    rows_clean(&clean(gl), live_game, find)
+}
+
+/// [`rows`] of a Global already cleaned.
+pub fn rows_clean(gc: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<String>> {
     let r = |a: &str, b: String| vec![a.to_string(), b];
     let mut out = vec![
         r("Field", "Value".into()),
@@ -710,7 +718,11 @@ pub fn rows(gl: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<String>>
 
 /// The "Team colours" table.
 pub fn team_colour_rows(gl: &Value) -> Vec<Vec<String>> {
-    let gc = clean(gl);
+    team_colour_rows_clean(&clean(gl))
+}
+
+/// [`team_colour_rows`] of a Global already cleaned.
+pub fn team_colour_rows_clean(gc: &Value) -> Vec<Vec<String>> {
     let mut out = vec![vec!["Graphic".to_string(), "Left".into(), "Right".into()]];
     if let Some(o) = gc["team_colours"].as_object() {
         for (cid, sides) in o {
@@ -723,7 +735,11 @@ pub fn team_colour_rows(gl: &Value) -> Vec<Vec<String>> {
 
 /// The "Sponsors" table: logo | seconds | epoch | white in rows.
 pub fn sponsor_rows(gl: &Value) -> Vec<Vec<String>> {
-    let gc = clean(gl);
+    sponsor_rows_clean(&clean(gl))
+}
+
+/// [`sponsor_rows`] of a Global already cleaned.
+pub fn sponsor_rows_clean(gc: &Value) -> Vec<Vec<String>> {
     let mut out = vec![vec!["Logo".to_string(), "Seconds".into(), "Epoch".into(), "White".into()]];
     let fw = py::truthy(&gc["footer_white"]);
     for s in py::list(&gc["sponsors"]) {
@@ -740,6 +756,29 @@ pub fn sponsor_rows(gl: &Value) -> Vec<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clean_is_idempotent() {
+        // data_snapshot leans on this: it builds the tables from Global
+        // cleaned once, where the Python cleans it again in each.
+        for raw in [
+            json!(null),
+            json!({}),
+            json!({"best_of": "5", "left": {"name": "x".repeat(300), "score": "2", "color": "bad"}, "right": {"score": -4},
+                   "sponsors": [{"logo": "a.png", "secs": 0, "white": 1}, {"logo": "b.png", "secs": "12.5"}, {"secs": 3}, "zz"],
+                   "footer_white": true, "sponsor_epoch": "nope", "bgloop": {"speed": 9}, "timer": {"secs": 90, "running": "yes"},
+                   "team_colours": {"lt": {"left": "secondary", "right": 7}, "bad": 3},
+                   "desk": {"left": {"name": "A", "game": "VALORANT"}, "game": "VALORANT"},
+                   "tournament": {"size": "6", "type": "double", "teams": ["A", "B", null, 4], "results": {"w1-1": {"a": "3", "b": "x"}}},
+                   "schedule": {"count": "9", "matches": [{"a": "A", "b": "B", "date": "2026-13-45", "time": "25:99"}, 5]},
+                   "standings": {"stat": "W", "rows": [{"team": "A", "w": "3", "l": null}, []]},
+                   "results": [{"a": "A", "b": "B", "sa": "2", "sb": 1}, "x"],
+                   "player_stats": 5, "roster": "team", "roster_team": {"name": "A"}, "pictures": {"lt": "zz"}}),
+        ] {
+            let once = clean(&raw);
+            assert_eq!(clean(&once), once, "{raw}");
+        }
+    }
 
     #[test]
     fn clean_keeps_python_types() {
