@@ -469,6 +469,56 @@ impl Img {
         out
     }
 
+    /// `convert("RGB")`.
+    pub fn to_rgb(&self) -> Img {
+        match self.bands {
+            3 => self.clone(),
+            1 => Img { w: self.w, h: self.h, bands: 3, px: self.px.iter().flat_map(|&v| [v, v, v]).collect() },
+            b => Img { w: self.w, h: self.h, bands: 3, px: self.px.chunks(b).flat_map(|c| [c[0], c[1], c[2]]).collect() },
+        }
+    }
+
+    fn put(&mut self, x: i64, y: i64, c: [u8; 3]) {
+        if x < 0 || y < 0 || x >= self.w as i64 || y >= self.h as i64 || self.bands < 3 {
+            return;
+        }
+        let i = (y as usize * self.w + x as usize) * self.bands;
+        self.px[i..i + 3].copy_from_slice(&c);
+    }
+
+    /// `ImageDraw.rectangle([x0, y0, x1, y1], outline=c, width=w)`.
+    pub fn rectangle(&mut self, x0: f64, y0: f64, x1: f64, y1: f64, c: [u8; 3], width: i64) {
+        let (x0, y0, x1, y1) = (x0.round() as i64, y0.round() as i64, x1.round() as i64, y1.round() as i64);
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                if x - x0 < width || x1 - x < width || y - y0 < width || y1 - y < width {
+                    self.put(x, y, c);
+                }
+            }
+        }
+    }
+
+    /// `ImageDraw.ellipse([x0, y0, x1, y1], outline=c, width=w)`.
+    pub fn ellipse(&mut self, x0: f64, y0: f64, x1: f64, y1: f64, c: [u8; 3], width: i64) {
+        let (cx, cy) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+        let (rx, ry) = ((x1 - x0) / 2.0, (y1 - y0) / 2.0);
+        if rx <= 0.0 || ry <= 0.0 {
+            return;
+        }
+        let w = width as f64;
+        for y in y0.floor() as i64..=y1.ceil() as i64 {
+            for x in x0.floor() as i64..=x1.ceil() as i64 {
+                let (dx, dy) = (x as f64 + 0.5 - cx, y as f64 + 0.5 - cy);
+                let outer = (dx / rx).powi(2) + (dy / ry).powi(2);
+                let (irx, iry) = ((rx - w).max(0.0), (ry - w).max(0.0));
+                let inner = if irx > 0.0 && iry > 0.0 { (dx / irx).powi(2) + (dy / iry).powi(2) } else { f64::INFINITY };
+                if outer <= 1.0 && inner > 1.0 {
+                    self.put(x, y, c);
+                }
+            }
+        }
+    }
+
     /// The picture as a JPEG (quality 0-100).
     pub fn jpeg(&self, quality: u8) -> Vec<u8> {
         let mut out = Vec::new();
