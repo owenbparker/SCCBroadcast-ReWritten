@@ -387,7 +387,7 @@ fn vint(x: &Map<String, Value>, k: &str) -> i64 {
     }
 }
 
-fn total(key: &str, players: &[Value], game: &str) -> String {
+pub fn total(key: &str, players: &[Value], game: &str) -> String {
     let vals: Vec<Map<String, Value>> = players.iter().filter(|p| py::truthy(&p["name"])).map(|p| values(game, p)).collect();
     let sum = |i: usize| players.iter().map(|p| pstat(p, i)).sum::<i64>();
     if game == "r6" && ["eps", "kdl", "entry", "kost", "kpr"].contains(&key) {
