@@ -1,0 +1,443 @@
+{
+  "part": "engine",
+  "port": 8782,
+  "start_timeout": 60,
+  "settle": 1.5,
+  "ignore": [
+    "now",
+    "app.version",
+    "version",
+    "jobs",
+    "update",
+    "fonts",
+    "adobe_fonts",
+    "rev",
+    "id",
+    "updated",
+    "*.at",
+    "at",
+    "sponsor_epoch",
+    "key",
+    "data.tables.Sponsors",
+    "saved_at",
+    "series_id",
+    "network_key",
+    "engine_id"
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/workspaces",
+      "ignore": [
+        "*.created",
+        "*.modified",
+        "*.opened"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/create",
+      "body": {
+        "name": "Blank one",
+        "template": "blank",
+        "open": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/create",
+      "body": {
+        "name": "Second",
+        "open": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/create",
+      "body": {
+        "name": ""
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces",
+      "ignore": [
+        "*.created",
+        "*.modified",
+        "*.opened"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/rename",
+      "body": {
+        "id": "blank-one",
+        "name": "Blank renamed"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/rename",
+      "body": {
+        "id": "nope",
+        "name": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/open",
+      "body": {
+        "id": "blank-one"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/open",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/open",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/open",
+      "body": {
+        "id": "scc-broadcast"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/delete",
+      "body": {
+        "id": "second"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/delete",
+      "body": {
+        "id": "scc-broadcast"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/delete",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces",
+      "ignore": [
+        "*.created",
+        "*.modified",
+        "*.opened",
+        "*.deleted",
+        "*.key"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/restore",
+      "body": {
+        "key": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/send",
+      "body": {
+        "id": "blank-one",
+        "url": "http://127.0.0.1:1",
+        "key": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/send",
+      "body": {
+        "id": "nope",
+        "url": "http://127.0.0.1:1"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/export?id=blank-one",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Disposition",
+        "Content-Type"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/pack"
+    },
+    {
+      "method": "POST",
+      "path": "/api/pack/import",
+      "body": {
+        "ids": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/pack/import",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "body": {
+        "allow_network": false,
+        "network_key": "zzz",
+        "require_key": false,
+        "name": "Booth PC",
+        "nonsense": 5
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "body": {
+        "network_address": "1.2.3.256"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "body": {
+        "network_address": "abc"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "body": {
+        "network_address": 5
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "body": {
+        "allow_network": true
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/network/key",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/network/key",
+      "body": {
+        "new": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/network/key",
+      "body": {},
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/camera-looks",
+      "body": {
+        "looks": [
+          {
+            "name": "Wide",
+            "cams": {
+              "1": "a"
+            }
+          },
+          {
+            "name": "",
+            "cams": {}
+          },
+          {
+            "name": "No cams"
+          },
+          "x"
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/camera-looks",
+      "body": {
+        "looks": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/adobe-fonts",
+      "body": {
+        "kit": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/check",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/install",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/rollback",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {
+        "what": "assets"
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/stats/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/save",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/delete",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/restore",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/gameflow/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/sources",
+      "body": {
+        "sources": [
+          {
+            "id": "s1",
+            "name": "Sheet",
+            "type": "csv",
+            "url": "",
+            "extra": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/source/refresh",
+      "body": {
+        "id": "s1"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/source/s1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/asset/delete",
+      "body": {
+        "path": "assets/nope.png"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/asset/delete",
+      "body": {
+        "path": "../settings.json"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/aep/render",
+      "body": {
+        "file": "assets/nope.aep"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/share/send",
+      "body": {
+        "comps": [
+          "cbdbdc133"
+        ],
+        "url": "http://127.0.0.1:1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/share/send",
+      "body": {
+        "comps": [
+          "nope"
+        ],
+        "url": "http://127.0.0.1:1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/perf/frame",
+      "body": {
+        "page": "output",
+        "fps": 60,
+        "frames": 600,
+        "dropped": 2
+      },
+      "ignore": [
+        "*"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/perf/frame",
+      "body": "x"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "*.id",
+        "data.status"
+      ]
+    }
+  ],
+  "files_after": [
+    "gfxengine/settings.json",
+    "gfxengine/workspaces/blank-one/project.json",
+    "gfxengine/workspaces/scc-broadcast/project.json"
+  ]
+}
