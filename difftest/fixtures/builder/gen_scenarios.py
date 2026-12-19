@@ -246,3 +246,17 @@ sc = dict(HOST, why_ignored=WHYE + "; copies.*.id after the copy made with a ran
           files_after=[E + "copies.json", E + "live.json", E + "presets.json", E + f"{VS}.json", E + f"{VS}.cabcd1234.json",
                        E + "lol-overlay~scc-2026.ccafe0001.json", E + "cod-new.json", E + f"history/{VS}/000002.json"])
 json.dump(sc, open(OUT + "builder-hudedit.json", "w"), indent=1)
+
+# Needs a GFX Engine on 18782 (run one first: see "needs").
+write("engine", WHY + "; feeds.*.age: seconds since the game HUD last sent", [
+    {"sleep": 2.5},
+    G("/api/state"),
+    G(H2),
+    G(H2.replace("/api/huds/", "/api/huds/") + "/stream", max_bytes=13, compare="text"),
+    G("/api/state"),
+], cfg={"engine_url": "http://127.0.0.1:18782"},
+   not_compared=("POST /api/engine while connected: the Python hangs (closing the stream from another thread blocks "
+                 "on the reading one) and the request times out; the Rust reconnects and answers"),
+   ignore=["app.engine.feeds.*.age"],
+   needs=("a League HUD feed posted to /api/ingest every second (or not) and a GFX Engine on port 18782: SCCBE_DATA=<tmp> python SCCBroadcastEngine.py --part engine with "
+          "<tmp>/gfxengine/settings.json = {\"http_port\": 18782}"))
