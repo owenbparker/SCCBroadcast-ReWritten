@@ -1649,7 +1649,7 @@ impl HudApp {
 
     /// [[in-game ID, "photos/<file>"], ...] for the roster players with a
     /// headshot, downloaded from the GFX Engine (each address once).
-    fn engine_photos(&self, players: &[Value], fetch: &enginelink::Fetch) -> Vec<Value> {
+    pub fn engine_photos(&self, players: &[Value], fetch: &enginelink::Fetch) -> Vec<Value> {
         let photos = self.dirs.photos();
         let mut out = Vec::new();
         for p in players {
