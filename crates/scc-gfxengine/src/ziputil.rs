@@ -46,7 +46,7 @@ pub fn write_str<W: Write + Seek>(z: &mut Writer<W>, name: &str, data: &[u8], me
 
 /// The names in a zip (`z.namelist()`), in order.
 pub fn names<R: Read + Seek>(z: &zip::ZipArchive<R>) -> Vec<String> {
-    z.file_names_ordered().map(String::from).collect()
+    z.file_names().map(String::from).collect()
 }
 
 /// `z.read(name)`.

@@ -234,7 +234,8 @@ pub fn read_manifest(path: &Path) -> R<Value> {
 pub fn is_package(path: &Path) -> bool {
     let Ok(f) = std::fs::File::open(path) else { return false };
     let Ok(z) = zip::ZipArchive::new(f) else { return false };
-    z.file_names().any(|n| n == MANIFEST)
+    let found = z.file_names().any(|n| n == MANIFEST);
+    found
 }
 
 /// The shared files: kept if here, a different one with that name -> a new name.

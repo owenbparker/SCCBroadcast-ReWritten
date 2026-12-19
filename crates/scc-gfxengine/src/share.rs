@@ -148,7 +148,8 @@ pub fn post_answer(full: &str, headers: &[(&str, String)], blob: &[u8], url: &st
 pub fn is_package(path: &Path) -> bool {
     let Ok(f) = std::fs::File::open(path) else { return false };
     let Ok(z) = zip::ZipArchive::new(f) else { return false };
-    z.file_names().any(|n| n == MANIFEST || n == "gfx-data.js")
+    let found = z.file_names().any(|n| n == MANIFEST || n == "gfx-data.js");
+    found
 }
 
 fn loads_val(text: &str) -> R<Value> {
