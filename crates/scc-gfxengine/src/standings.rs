@@ -100,7 +100,7 @@ pub fn value(t: &Value, stat: &str) -> String {
 }
 
 /// The "Standings" data table. find(name) -> a team from the team list.
-pub fn rows(s: &Value, find: Option<&dyn Fn(&str) -> Option<Value>>, event: &str) -> Vec<Vec<String>> {
+pub fn rows(s: &Value, find: Option<crate::py::FindTeam>, event: &str) -> Vec<Vec<String>> {
     let s = clean(s);
     let stat = py::pystr(&s["stat"]);
     let stat2 = py::pystr(&s["stat2"]);

@@ -425,7 +425,7 @@ pub fn team_players(records: &[Value], game: &str, team: &str, n: i64) -> Vec<St
             }
         }
     }
-    counts.sort_by(|a, b| b.1.cmp(&a.1));
+    counts.sort_by_key(|e| std::cmp::Reverse(e.1));
     counts.into_iter().map(|e| e.2).collect()
 }
 

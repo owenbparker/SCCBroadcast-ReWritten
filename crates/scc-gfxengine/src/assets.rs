@@ -465,7 +465,8 @@ impl Assets {
             .collect();
         // A PNG sequence (frame_00001.png ...) becomes one see-through video.
         let seq_re = regex::RegexBuilder::new(r"^(.*?)(\d{3,})\.(png|tga|tif|tiff)$").case_insensitive(true).build().unwrap();
-        let mut seqs: Vec<((PathBuf, String, usize, String), Vec<PathBuf>)> = vec![];
+        type Seq = ((PathBuf, String, usize, String), Vec<PathBuf>);
+        let mut seqs: Vec<Seq> = vec![];
         for f in &files {
             if let Some(m) = seq_re.captures(&file_name(f)) {
                 let k = (f.parent().unwrap().to_path_buf(), m[1].to_string(), m[2].len(), m[3].to_string());

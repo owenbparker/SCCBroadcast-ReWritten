@@ -133,7 +133,8 @@ pub fn parse_entitlements(xml: &str) -> Vec<Value> {
 
 /// The fonts Creative Cloud has added on this PC ([] if it isn't installed).
 pub fn pc_fonts() -> Vec<Value> {
-    static CACHE: Mutex<Option<((PathBuf, u64, f64), Vec<Value>)>> = Mutex::new(None);
+    type Cached = Option<((PathBuf, u64, f64), Vec<Value>)>;
+    static CACHE: Mutex<Cached> = Mutex::new(None);
     for path in entitlements_paths() {
         let Ok(st) = std::fs::metadata(&path) else { continue };
         let key = (path.clone(), st.len(), crate::util::mtime(&path));

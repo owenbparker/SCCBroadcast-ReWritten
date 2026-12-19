@@ -112,7 +112,7 @@ pub fn for_team(results: &Value, team: &str) -> Vec<Value> {
 }
 
 /// The "Results" data table. find(name) -> a team from the team list.
-pub fn rows(results: &Value, team: &str, find: Option<&dyn Fn(&str) -> Option<Value>>, title: &str, source: &str) -> Vec<Vec<String>> {
+pub fn rows(results: &Value, team: &str, find: Option<crate::py::FindTeam>, title: &str, source: &str) -> Vec<Vec<String>> {
     let none = |_: &str| None;
     let find: &dyn Fn(&str) -> Option<Value> = match find {
         Some(f) => f,

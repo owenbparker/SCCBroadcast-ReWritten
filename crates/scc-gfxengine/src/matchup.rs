@@ -433,7 +433,8 @@ fn recent_player(
         }
         return (Some(rp), agg, n);
     }
-    let mut best: Option<((f64, f64), String, Map<String, Value>, usize)> = None;
+    type Best = Option<((f64, f64), String, Map<String, Value>, usize)>;
+    let mut best: Best = None;
     for ign in matchstats::team_players(saved, game, team_name, count) {
         let iv = json!(ign);
         let games = matchstats::player_games(saved, game, &[&iv], count);

@@ -35,7 +35,7 @@ fn num(v: &Value) -> String {
     match v {
         Value::Bool(b) => if *b { "True".into() } else { "False".into() },
         Value::Number(n) if n.is_i64() || n.is_u64() => n.to_string(),
-        Value::String(s) if !s.is_empty() && s.chars().all(|c| c.is_numeric() && c.to_digit(10).is_some()) => s.clone(),
+        Value::String(s) if !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()) => s.clone(),
         _ => String::new(),
     }
 }

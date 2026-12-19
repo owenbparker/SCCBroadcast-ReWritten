@@ -132,7 +132,7 @@ fn share_export_and_import_a_graphic_with_its_files() {
     );
     aws.add_comp(Some(json!({"name": "Other", "layers": []})), None);
     let cid = comp["id"].as_str().unwrap().to_string();
-    let blob = share::build(&aws, &assets, &[cid.clone()]).unwrap();
+    let blob = share::build(&aws, &assets, std::slice::from_ref(&cid)).unwrap();
     let names: HashSet<String> = zip::ZipArchive::new(std::io::Cursor::new(&blob)).unwrap().file_names().map(String::from).collect();
     for n in ["scc-gfx.json".to_string(), format!("files/{}", logo), format!("files/{}", font), "files/assets/Match.csv".into(),
               "files/assets/spin/spin.json".into(), "files/assets/spin/images/dot.png".into()] {

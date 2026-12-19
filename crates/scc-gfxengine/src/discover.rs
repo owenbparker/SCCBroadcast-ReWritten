@@ -60,7 +60,7 @@ impl Beacon {
         let now = scc_core::util::now();
         let s = self.seen.lock();
         let mut out: Vec<Value> = s.iter().filter(|(_, e)| now - py::f64_of(g(e, "seen")) < 15.0).map(|(_, e)| e.clone()).collect();
-        out.sort_by(|a, b| py::pystr(g(a, "name")).cmp(&py::pystr(g(b, "name"))));
+        out.sort_by_key(|a| py::pystr(g(a, "name")));
         out
     }
 

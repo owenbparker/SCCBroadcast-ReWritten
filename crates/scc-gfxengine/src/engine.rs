@@ -156,6 +156,9 @@ struct ProjectCache {
     tournaments: Option<Arc<Value>>,
 }
 
+/// (the workspace's fonts and their revision, when read, the list)
+type FontsCache = (Option<(usize, u64)>, Instant, Arc<Value>);
+
 pub struct Engine {
     pub me: Weak<Engine>,
     pub settings: Settings,
@@ -183,7 +186,7 @@ pub struct Engine {
     parts_lock: Mutex<Option<Parts>>,
     json_memo: Mutex<HashMap<&'static str, (usize, Part)>>,
     pcache: Mutex<ProjectCache>,
-    fonts_cache: Mutex<(Option<(usize, u64)>, Instant, Arc<Value>)>,
+    fonts_cache: Mutex<FontsCache>,
     ffmpeg_cache: Mutex<Option<(Instant, bool)>>,
     pub loops: Arc<LoopBaker>,
     loop_wanted: Mutex<Option<(String, String, String)>>,
@@ -493,7 +496,7 @@ impl Engine {
             if !py::truthy(g(f, "game")) {
                 continue;
             }
-            if best.is_none_or(|b| py::f64_of(g(f, "at")) > py::f64_of(g(b, "at"))) {
+            if best.map_or(true, |b| py::f64_of(g(f, "at")) > py::f64_of(g(b, "at"))) {
                 best = Some(f);
             }
         }
@@ -675,7 +678,7 @@ impl Engine {
 
     pub fn has_ffmpeg(&self) -> bool {
         let mut c = self.ffmpeg_cache.lock();
-        if c.is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(30)) {
+        if c.map_or(true, |(at, _)| at.elapsed() > Duration::from_secs(30)) {
             *c = Some((Instant::now(), crate::media::ffmpeg_path().is_some()));
         }
         c.unwrap().1
@@ -815,18 +818,9 @@ impl Engine {
         if let Some(ch) = changes.as_object() {
             for (k, v) in ch {
                 let is_obj = v.is_object();
-                if k == "pictures" && is_obj && !(v.get("left").is_some() || v.get("right").is_some()) {
-                    for (page, sides) in v.as_object().unwrap() {
-                        if let Some(so) = sides.as_object() {
-                            if !gl[k].get(page).is_some() {
-                                gl[k][page] = json!({});
-                            }
-                            for (a, b) in so {
-                                gl[k][page][a] = b.clone();
-                            }
-                        }
-                    }
-                } else if k == "team_colours" && is_obj {
+                let per_page = k == "pictures" && is_obj && !(v.get("left").is_some() || v.get("right").is_some());
+                if per_page || (k == "team_colours" && is_obj) {
+                    // (pictures per page, team colours per graphic: each one's sides merged)
                     for (cid, sides) in v.as_object().unwrap() {
                         if let Some(so) = sides.as_object() {
                             if !gl[k].get(cid).is_some() {
@@ -1329,7 +1323,7 @@ impl Engine {
             feed["map_bans"] = json!({"map_bans": bans, "base": base});
         }
         let hud_changed = old.as_ref().map(|o| g(o, "hud")) != Some(&hud) && !(old.is_none() && hud.is_null());
-        let rows_changed = old.as_ref().is_none_or(|o| o["rows"] != feed["rows"]);
+        let rows_changed = old.as_ref().map_or(true, |o| o["rows"] != feed["rows"]);
         self.feeds.lock().insert(name.clone(), feed);
         if hud_changed {
             bump += 1;

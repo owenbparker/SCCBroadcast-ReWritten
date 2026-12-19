@@ -847,11 +847,11 @@ fn global(e: &Engine, req: &Req, wanted: &str) -> Resp {
         o.insert("tournament_logo_url".into(), json!(url_of(&square)));
         o.insert("tournament_logo_wide_url".into(), json!(url_of(&wide)));
     }
-    let footer_white = gl.get("footer_white").is_none_or(|v| *v != json!(false));
+    let footer_white = gl.get("footer_white").map_or(true, |v| *v != json!(false));
     if let Some(sponsors) = gl.get_mut("sponsors").and_then(|v| v.as_array_mut()) {
         for sp in sponsors {
             if let Some(o) = sp.as_object_mut() {
-                let white = o.get("white").is_none_or(|v| *v != json!(false)) && footer_white;
+                let white = o.get("white").map_or(true, |v| *v != json!(false)) && footer_white;
                 o.insert("white".into(), json!(white));
                 let logo = py::pystr(o.get("logo").unwrap_or(&Value::Null));
                 let url = if web_re().is_match(&logo) { logo.clone() } else { format!("http://{}/{}", host, quote(&logo)) };
@@ -881,7 +881,7 @@ fn stream(e: Arc<Engine>) -> Resp {
             let now = Instant::now();
             let since = sent.map(|s| now - s);
             if Some(e.version()) == last {
-                if since.is_none_or(|d| d > Duration::from_secs(10)) {
+                if since.map_or(true, |d| d > Duration::from_secs(10)) {
                     if !tx.send(": ping\n\n") {
                         return;
                     }
@@ -899,7 +899,7 @@ fn stream(e: Arc<Engine>) -> Resp {
             let parts = e.state_parts();
             let keys: Vec<&'static str> = parts
                 .iter()
-                .filter(|(k, v)| had.get(k).is_none_or(|h| !(Arc::ptr_eq(h, v) || **h == **v)))
+                .filter(|(k, v)| had.get(k).map_or(true, |h| !(Arc::ptr_eq(h, v) || **h == **v)))
                 .map(|(k, _)| *k)
                 .collect();
             had = parts.iter().map(|(k, v)| (*k, v.clone())).collect();
@@ -1123,7 +1123,7 @@ fn post_inner(e: &Arc<Engine>, req: &Req, path: &str) -> R<Resp> {
         }
         // --- workspaces ---
         "/api/workspaces/create" => {
-            let open_it = body.get("open").is_none_or(py::truthy);
+            let open_it = body.get("open").map_or(true, py::truthy);
             let template = get_str(&body, "template", "scc");
             result = json!({"id": e.create_workspace(&get_str(&body, "name", ""), &template, open_it)?});
         }
@@ -1191,7 +1191,7 @@ fn post_inner(e: &Arc<Engine>, req: &Req, path: &str) -> R<Resp> {
         }
         // --- on air ---
         "/api/companion" => result = companion::act(e, &body)?,
-        "/api/cue" => live.cue(&need_str(&body, "id")?, body.get("on").is_none_or(py::truthy))?,
+        "/api/cue" => live.cue(&need_str(&body, "id")?, body.get("on").map_or(true, py::truthy))?,
         "/api/values" => {
             let values = match body.get("values") {
                 Some(v) if py::truthy(v) => v.clone(),

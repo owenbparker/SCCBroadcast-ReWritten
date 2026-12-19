@@ -460,7 +460,7 @@ fn backup_copies(path: &Path) -> Vec<PathBuf> {
         .filter(|e| e.path().is_dir())
         .map(|e| (e.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH), e.path()))
         .collect();
-    dirs.sort_by(|a, b| b.0.cmp(&a.0));
+    dirs.sort_by_key(|e| std::cmp::Reverse(e.0));
     dirs.into_iter().map(|(_, d)| d.join(&rel)).collect()
 }
 

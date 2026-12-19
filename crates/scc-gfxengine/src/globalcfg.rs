@@ -700,7 +700,7 @@ pub fn rows(gl: &Value, live_game: &str, find: Option<Find>) -> Vec<Vec<String>>
     for i in 0..4usize {
         let shown = (i as i64) < count;
         out.push(vec![format!("Caster {} shown", i + 1), if shown { "1".into() } else { String::new() }]);
-        out.push(vec![format!("Caster {} move", i + 1), if shown { moves[i].clone() } else { String::new() }]);
+        out.push(vec![format!("Caster {} move", i + 1), if shown { moves.get(i).cloned().unwrap_or_default() } else { String::new() }]);
     }
     for kv in py::list(&gc["custom"]) {
         out.push(vec![py_str(&kv[0]), py_str(&kv[1])]);

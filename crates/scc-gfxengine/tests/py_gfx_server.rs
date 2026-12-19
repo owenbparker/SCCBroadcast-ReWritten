@@ -352,7 +352,7 @@ fn server_engine() {
     let s3 = c.state();
     let comp0 = &s3["project"]["compositions"][0];
     let src = comp0["layers"].as_array().unwrap().iter().find_map(|l| l.get("src").and_then(Value::as_str).filter(|s| !s.is_empty())).unwrap();
-    let quoted: String = src.split('/').map(|p| scc_core::util::quote(p)).collect::<Vec<_>>().join("/");
+    let quoted: String = src.split('/').map(scc_core::util::quote).collect::<Vec<_>>().join("/");
     assert!(!c.get(&format!("/{}", quoted)).is_empty());
     c.post_err("/api/workspaces/delete", json!({"id": wid})); // (it's open)
     c.post("/api/workspaces/open", json!({"id": first_id}));

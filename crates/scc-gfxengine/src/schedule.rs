@@ -73,7 +73,7 @@ pub fn when(m: &Value) -> String {
 }
 
 /// The "Schedule" data table. find(name) -> a team from the team list.
-pub fn rows(s: &Value, find: Option<&dyn Fn(&str) -> Option<Value>>) -> Vec<Vec<String>> {
+pub fn rows(s: &Value, find: Option<crate::py::FindTeam>) -> Vec<Vec<String>> {
     let s = clean(s);
     let ms = list(&s["matches"]);
     let shown = (s["count"].as_i64().unwrap_or(3) as usize).min(ms.len());

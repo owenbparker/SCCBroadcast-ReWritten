@@ -157,7 +157,7 @@ type Slot = Option<String>;
 
 fn entered(top: &Value) -> Vec<Slot> {
     let size = top["size"].as_i64().unwrap_or(8) as usize;
-    let teams: Vec<String> = list(&top["teams"]).iter().take(size).map(|t| py::pystr(t)).collect();
+    let teams: Vec<String> = list(&top["teams"]).iter().take(size).map(py::pystr).collect();
     if teams.iter().any(|t| !t.is_empty()) {
         teams.into_iter().map(Some).collect()
     } else {
@@ -326,7 +326,7 @@ pub fn group_matches(group: &Value) -> (Vec<(String, Value)>, String, String) {
 }
 
 /// The "Tournament" data table. find(name) -> a team from the team list.
-pub fn rows(t: &Value, find: Option<&dyn Fn(&str) -> Option<Value>>) -> Vec<Vec<String>> {
+pub fn rows(t: &Value, find: Option<crate::py::FindTeam>) -> Vec<Vec<String>> {
     let t = clean(t);
     let mut out: Vec<Vec<String>> = vec![vec!["Field".into(), "Value".into()]];
     let team = |out: &mut Vec<Vec<String>>, label: &str, name: &str, score: Option<&Value>| {

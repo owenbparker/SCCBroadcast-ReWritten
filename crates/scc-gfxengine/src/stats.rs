@@ -235,7 +235,7 @@ fn cod(f: &Value) -> Map<String, Value> {
 }
 
 fn op_icon(name: &str) -> String {
-    let low = name.to_lowercase().replace('ä', "a").replace('ã', "a");
+    let low = name.to_lowercase().replace(['ä', 'ã'], "a");
     let s: String = low.chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).collect();
     if !s.is_empty() && crate::config::web_dir().join("ops").join(format!("{}.png", s)).is_file() {
         format!("ops/{}.png", s)
@@ -504,8 +504,9 @@ pub fn rows(stats: Option<&Value>, live: bool, names: &Map<String, Value>, pick:
     for (i, k) in lrows.iter().enumerate() {
         out.push(row(format!("Row {} title", i + 1), title(k)));
     }
-    let mut best: Option<((i64, i64, i64, i64), &str, Value)> = None;
-    let mut picked: Option<((i64, i64, i64, i64), &str, Value)> = None;
+    type Ranked<'a> = Option<((i64, i64, i64, i64), &'a str, Value)>;
+    let mut best: Ranked = None;
+    let mut picked: Ranked = None;
     let kda_game = base(&game).map(|b| b[0] == "kills").unwrap_or(true);
     let name_of_side = |side: &str| names.get(side).map(py::str_or_blank).unwrap_or_default();
     for side in SIDES {

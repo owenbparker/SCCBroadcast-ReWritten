@@ -115,7 +115,7 @@ pub fn names_of(data: &[u8], fallback: &str) -> Option<Value> {
             1 => (mac_roman(raw), 0),
             _ => continue,
         };
-        if found.get(&name_id).is_none_or(|f| rank > f.0) {
+        if found.get(&name_id).map_or(true, |f| rank > f.0) {
             found.insert(name_id, (rank, text.trim().to_string()));
         }
     }

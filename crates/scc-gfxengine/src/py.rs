@@ -338,6 +338,9 @@ pub fn str_or_blank_any(v: &Value) -> String {
     }
 }
 
+/// `find(name) -> team or None` (the team list, by name).
+pub type FindTeam<'a> = &'a dyn Fn(&str) -> Option<serde_json::Value>;
+
 #[cfg(test)]
 mod tests {
     use super::*;

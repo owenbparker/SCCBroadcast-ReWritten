@@ -191,7 +191,7 @@ fn names(table: &[u8]) -> Option<HashMap<u16, String>> {
             _ => continue,
         };
         let text = text.trim().trim_matches('\0').to_string();
-        if !text.is_empty() && found.get(&name_id).is_none_or(|f| rank > f.0) {
+        if !text.is_empty() && found.get(&name_id).map_or(true, |f| rank > f.0) {
             found.insert(name_id, (rank, text));
         }
     }

@@ -350,6 +350,6 @@ fn wsshare_send_to_another_engine_over_http() {
     let mut r = scc_shared::enginelink::agent().get(format!("{}/api/workspaces/export?id={}", url, got["id"].as_str().unwrap())).call().unwrap();
     assert!(r.headers().get("Content-Disposition").unwrap().to_str().unwrap().contains("Sakura Fest 2027.sccws"));
     let body = r.body_mut().with_config().limit(u64::MAX).read_to_vec().unwrap();
-    assert!(zip::ZipArchive::new(std::io::Cursor::new(body)).unwrap().len() > 0);
+    assert!(!zip::ZipArchive::new(std::io::Cursor::new(body)).unwrap().is_empty());
     server.stop();
 }
