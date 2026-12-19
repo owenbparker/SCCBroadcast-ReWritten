@@ -600,6 +600,56 @@ pub fn timeout_panel(frame: &Frame) -> Option<&'static str> {
 
 /// `_shifted_iou(mask, ref, dy, dx)`: best intersection over union, shifted a few pixels.
 pub fn shifted_iou(mask: &Mask, r: &Mask, dy: i64, dx: i64) -> f64 {
+    if mask.w != r.w || mask.h != r.h {
+        return shifted_iou_naive(mask, r, dy, dx);
+    }
+    let (h, w) = (mask.h as i64, mask.w as i64);
+    // Rows packed into u64 words (bit i = column col0 + i), so each shift
+    // counts union / intersection with popcounts. Same counts as the
+    // per-pixel loop, so the same ratios.
+    fn pack(m: &Mask, col0: usize, n: usize, nw: usize) -> Vec<u64> {
+        let mut out = vec![0u64; m.h * nw];
+        for y in 0..m.h {
+            let row = &m.px[y * m.w + col0..y * m.w + col0 + n];
+            let dst = &mut out[y * nw..(y + 1) * nw];
+            for (i, &on) in row.iter().enumerate() {
+                if on {
+                    dst[i >> 6] |= 1u64 << (i & 63);
+                }
+            }
+        }
+        out
+    }
+    let mut best = 0.0f64;
+    for x in -dx..=dx {
+        let n = (w - x.abs()).max(0) as usize;
+        if n == 0 {
+            continue;
+        }
+        let nw = n.div_ceil(64);
+        let a = pack(mask, x.max(0) as usize, n, nw);
+        let b = pack(r, (-x).max(0) as usize, n, nw);
+        for y in -dy..=dy {
+            let (ay0, ay1) = (y.max(0), h + y.min(0));
+            let by0 = (-y).max(0);
+            let (mut union, mut inter) = (0u32, 0u32);
+            for yy in 0..(ay1 - ay0).max(0) {
+                let ar = &a[(ay0 + yy) as usize * nw..][..nw];
+                let br = &b[(by0 + yy) as usize * nw..][..nw];
+                for (p, q) in ar.iter().zip(br) {
+                    union += (p | q).count_ones();
+                    inter += (p & q).count_ones();
+                }
+            }
+            if union > 0 {
+                best = best.max(inter as f64 / union as f64);
+            }
+        }
+    }
+    best
+}
+
+fn shifted_iou_naive(mask: &Mask, r: &Mask, dy: i64, dx: i64) -> f64 {
     let (h, w) = (mask.h as i64, mask.w as i64);
     let mut best = 0.0f64;
     for y in -dy..=dy {
@@ -626,6 +676,25 @@ pub fn shifted_iou(mask: &Mask, r: &Mask, dy: i64, dx: i64) -> f64 {
         }
     }
     best
+}
+
+#[cfg(test)]
+mod shifted_iou_tests {
+    use super::*;
+
+    #[test]
+    fn packed_matches_naive() {
+        let mut seed = 12345u64;
+        let mut bit = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % 3 == 0
+        };
+        for (w, h) in [(5, 4), (63, 7), (64, 9), (65, 3), (150, 20), (3, 2)] {
+            let a = Mask { w, h, px: (0..w * h).map(|_| bit()).collect() };
+            let b = Mask { w, h, px: (0..w * h).map(|_| bit()).collect() };
+            assert_eq!(shifted_iou(&a, &b, 3, 4), shifted_iou_naive(&a, &b, 3, 4), "{w}x{h}");
+        }
+    }
 }
 
 /// `timeout_bar(frame)`: (colour, width in 1080p px) of the countdown bar.
