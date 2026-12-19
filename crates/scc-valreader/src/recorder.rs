@@ -21,7 +21,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::Arc;
 
-type Enabled = Box<dyn Fn() -> bool + Send + Sync>;
+/// Is recording on? (the app's setting, asked each time)
+pub type Enabled = Box<dyn Fn() -> bool + Send + Sync>;
 
 struct State {
     current: Option<PathBuf>,
@@ -44,6 +45,7 @@ pub struct MatchRecorder {
     pub version: String,
     enabled: Enabled,
     state: Mutex<State>,
+    frame_every: Mutex<f64>,
 }
 
 impl MatchRecorder {
@@ -58,6 +60,7 @@ impl MatchRecorder {
             folder,
             version: version.to_string(),
             enabled,
+            frame_every: Mutex::new(Self::FRAME_EVERY),
             state: Mutex::new(State {
                 current: None,
                 started: 0.0,
@@ -73,6 +76,12 @@ impl MatchRecorder {
                 writer: None,
             }),
         })
+    }
+
+    /// Seconds between saved frames (FRAME_EVERY; tests set 0, as the
+    /// Python tests set the attribute).
+    pub fn set_frame_every(&self, secs: f64) {
+        *self.frame_every.lock() = secs;
     }
 
     fn on(&self) -> bool {
@@ -121,7 +130,7 @@ impl MatchRecorder {
             self.stop_locked(&mut s, "nothing to record for a while");
             return;
         }
-        if now - s.frame_at < Self::FRAME_EVERY {
+        if now - s.frame_at < *self.frame_every.lock() {
             return;
         }
         s.frame_at = now;
