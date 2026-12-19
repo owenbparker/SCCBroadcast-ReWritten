@@ -165,6 +165,11 @@ impl MapArt {
         ALL_MAPS.iter().copied().filter(|m| !have(&self.portrait_dir, m) && !have(&self.splash_dir, m)).collect()
     }
 
+    /// No downloads for the next 10 minutes (the tests' `fetch_missing = lambda: None`).
+    pub fn hold_downloads(&self) {
+        self.state.lock().1 = now();
+    }
+
     /// Downloads the splash art of the maps without a portrait (not more
     /// than once every 10 minutes; offline is fine).
     pub fn fetch_missing(self: &Arc<Self>) {
