@@ -717,8 +717,8 @@ impl RunOfShow {
         };
         m["game_key"] = game.clone();
         let template = if truthy(template_id) { self.template(template_id) } else { self.for_game(&pys(&game)) };
-        if template.is_some() && !truthy(g(&m, "best_of")) {
-            m["best_of"] = template.as_ref().unwrap()["best_of"].clone();
+        if let Some(t) = template.as_ref().filter(|_| !truthy(g(&m, "best_of"))) {
+            m["best_of"] = t["best_of"].clone();
         }
         let show = build_show(template.as_ref(), &m);
         let mut d = self.data.lock();

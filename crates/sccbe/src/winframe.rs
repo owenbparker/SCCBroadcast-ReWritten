@@ -543,6 +543,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::assertions_on_constants)]
     fn snap_styles_include_frame_and_maximise_box() {
         assert!(SNAP_STYLES & WS_THICKFRAME != 0);
         assert!(SNAP_STYLES & WS_MAXIMIZEBOX != 0);

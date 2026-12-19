@@ -303,6 +303,7 @@ fn ps(script: &str) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn as_list(v: Option<&Value>) -> Vec<Value> {
     match v {
         Some(Value::Array(a)) => a.clone(),
@@ -440,7 +441,7 @@ mod tests {
         let private_only = json!({"name": "x", "enabled": "True", "action": "Allow", "profile": "Private"});
         let public_net = json!({"name": "Ethernet", "category": "Public"});
         assert_eq!(firewall_verdict("", &[], &[]).0, "source");
-        assert_eq!(firewall_verdict("C:\\a.exe", &[allow_any.clone()], &[public_net.clone()]).0, "ok");
+        assert_eq!(firewall_verdict("C:\\a.exe", std::slice::from_ref(&allow_any), std::slice::from_ref(&public_net)).0, "ok");
         assert_eq!(firewall_verdict("C:\\a.exe", &[allow_any, block], &[]).0, "blocked");
         let (v, t) = firewall_verdict("C:\\a.exe", &[private_only], &[public_net]);
         assert_eq!(v, "missing");

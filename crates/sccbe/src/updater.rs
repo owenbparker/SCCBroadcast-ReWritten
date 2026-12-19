@@ -441,8 +441,8 @@ impl Updater {
             std::io::Write::write_all(&mut f, &buf[..n]).map_err(|e| crate::net::py_oserror(&e))?;
             digest.update(&buf[..n]);
             done += n as u64;
-            if total > 0 {
-                self.st.lock().progress = (done * 100 / total).min(99) as i64;
+            if let Some(pct) = (done * 100).checked_div(total) {
+                self.st.lock().progress = pct.min(99) as i64;
             }
         }
         let expected = asset.get("digest").and_then(Value::as_str).unwrap_or("");

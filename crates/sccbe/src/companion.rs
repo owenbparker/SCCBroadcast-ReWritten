@@ -307,7 +307,10 @@ fn game_ctls(key: &str) -> &'static [Ctl] {
 }
 
 /// Each game's variables: name -> (label, path in its /api/state, how to show it).
-pub const GAME_VARS: [(&str, &[(&str, &str, &str, bool)]); 7] = [
+/// (name, label, path, shown as m:ss)
+pub type GameVar = (&'static str, &'static str, &'static str, bool);
+
+pub const GAME_VARS: [(&str, &[GameVar]); 7] = [
     ("val", &[("map", "Map", "fields.MAP", false), ("round", "Round", "fields.ROUND", false), ("phase", "Phase", "fields.PHASE", false),
               ("timer", "Round timer", "fields.TIMER", false), ("score_left", "Left team's rounds", "fields.SCORE LEFT", false),
               ("score_right", "Right team's rounds", "fields.SCORE RIGHT", false), ("side_left", "Left team's side (ATK/DEF)", "fields.SIDE LEFT", false),
@@ -374,10 +377,13 @@ fn variables_table() -> Map<String, Value> {
 pub const GAME_TTL: f64 = 0.6;
 pub const TTL: f64 = 0.15;
 
+/// A game HUD's last state: (when, its state, why it couldn't be read).
+type GameState = (f64, Option<Value>, String);
+
 pub struct Companion {
     shell: Weak<Shell>,
     lock: Mutex<(f64, Option<Value>)>,
-    games: Mutex<HashMap<String, (f64, Option<Value>, String)>>,
+    games: Mutex<HashMap<String, GameState>>,
     lol_names: Mutex<Option<Value>>,
 }
 
