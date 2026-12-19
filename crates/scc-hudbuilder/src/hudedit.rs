@@ -184,7 +184,8 @@ fn int_of(v: &Value) -> Result<i64> {
 
 /// `load(data_dir, design)`: the saved changes (blank until saved).
 pub fn load(data_dir: &Path, design: &str) -> Result<Value> {
-    let p = path(data_dir, design)?;
+    // (a bad design key reads as unsaved: the Python catches its ValueError with the open's OSError)
+    let Ok(p) = path(data_dir, design) else { return Ok(blank()) };
     let Some(doc) = read_json(&p) else { return Ok(blank()) };
     if !doc.is_object() {
         return Ok(blank());

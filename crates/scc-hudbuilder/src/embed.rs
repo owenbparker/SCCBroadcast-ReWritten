@@ -300,15 +300,26 @@ pub fn url(app: Option<&HudBuilderApp>) -> String {
     }
 }
 
-/// `open_window(app, title)`: the Custom design page. The game HUD's window
-/// host can open `url(app)` in a window of its own; this opens the browser.
+/// `open_window(app, title)`: the Custom design page: a window of the app's
+/// own (the app's window host, 1440x900 on black), else the browser.
 pub fn open_window(app: Option<&HudBuilderApp>, title: &str) -> Result<String, String> {
     let address = url(app);
     if address.is_empty() {
         return Err("Custom design isn't running (its port may be taken: see the log)".into());
     }
-    let _ = title;
-    log().info(format!("Custom design: opening it in the browser ({})", address));
+    if let Some(host) = scc_core::window::host() {
+        let port = app.and_then(|a| a.server_port()).unwrap_or(0);
+        host.open(scc_core::window::WindowSpec {
+            id: format!("hudbuilder-custom-{}", port),
+            title: title.to_string(),
+            url: address.clone(),
+            size: (1440, 900),
+            background: Some((0, 0, 0)),
+            ..Default::default()
+        });
+        return Ok(address);
+    }
+    log().info("Custom design: opening it in the browser (no window library)".to_string());
     open_browser(&address);
     Ok(address)
 }
@@ -316,7 +327,11 @@ pub fn open_window(app: Option<&HudBuilderApp>, title: &str) -> Result<String, S
 /// `webbrowser.open(url)`.
 pub fn open_browser(url: &str) {
     #[cfg(windows)]
-    let r = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    let r = {
+        use std::os::windows::process::CommandExt;
+        // (rundll32's FileProtocolHandler: the default browser, no console window flashing)
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(0x0800_0000).spawn()
+    };
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]

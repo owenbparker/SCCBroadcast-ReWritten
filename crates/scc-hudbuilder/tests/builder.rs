@@ -437,3 +437,65 @@ fn pages_and_flow() {
     assert_eq!(ok(&srv, &format!("/huds/{hid}/assets/logo.png"), None).bytes(), PNG);
     assert!(!back["state"]["deleted"].as_array().unwrap().iter().any(|d| d["id"] == json!(hid)));
 }
+
+// --- Custom design (embed.py), as a game HUD starts it ----------------------------------------------
+
+#[test]
+fn embedded_custom_design() {
+    use scc_hudbuilder::embed;
+    let dir = tempfile::tempdir().unwrap();
+    let kills = Arc::new(Mutex::new(5));
+    let k2 = kills.clone();
+    let snapshot: embed::SnapshotFn = Arc::new(move || {
+        Ok(json!({"fields": {"KILLS LEFT": *k2.lock().unwrap()},
+                  "series": {"left": {"name": "Blue", "score": 1}, "right": {"name": "Red", "score": 0}, "best_of": 3}}))
+    });
+    let port = free_port();
+    let app = embed::start(embed::Options {
+        game: "lol".into(),
+        title: "League HUD".into(),
+        snapshot,
+        data_dir: dir.path().to_path_buf(),
+        port: Some(port),
+        host_url: embed::HostUrl::Fixed("http://127.0.0.1:8777".into()),
+    })
+    .expect("started");
+    assert_eq!(embed::url(Some(&app)), format!("http://localhost:{port}/"));
+    let srv = Server { app: app.clone(), base: format!("http://127.0.0.1:{port}"), _dir: tempfile::tempdir().unwrap() };
+    let st = ok(&srv, "/api/state", None).json();
+    assert_eq!(st["embed"], json!({"game": "lol", "title": "League HUD", "host_url": "http://127.0.0.1:8777"}));
+    assert_eq!(st["app"]["update"], Value::Null);
+    // (a new HUD is for the host's game, whatever the page asks)
+    let hud = post(&srv, "/api/huds", json!({"name": "Mine", "game": "valorant"}))["hud"].clone();
+    assert_eq!(hud["game"], "lol");
+    let hid = id(&hud);
+    let got = ok(&srv, &format!("/api/huds/{hid}"), None).json();
+    assert_eq!(rows(&got["tables"]["League HUD"])["KILLS LEFT"], "5");
+    assert_eq!(rows(&got["tables"]["Global"])["Left name"], "Blue");
+    // Files in the game HUD's data folder.
+    assert!(dir.path().join("hud-builder/config.json").exists());
+    assert!(dir.path().join("hud-builder/huds").join(&hid).join("hud.json").exists());
+    // The data follows the game HUD's (read every 0.2 s).
+    *kills.lock().unwrap() = 7;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        let got = ok(&srv, &format!("/api/huds/{hid}"), None).json();
+        if rows(&got["tables"]["League HUD"])["KILLS LEFT"] == "7" {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "the data didn't follow");
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    // A second one on the same port: None (logged), the first carries on.
+    let again = embed::start(embed::Options {
+        game: "lol".into(),
+        title: "League HUD".into(),
+        snapshot: Arc::new(|| Ok(json!({}))),
+        data_dir: tempfile::tempdir().unwrap().path().to_path_buf(),
+        port: Some(port),
+        host_url: embed::HostUrl::Fixed(String::new()),
+    });
+    assert!(again.is_none());
+    assert_eq!(embed::url(None), "");
+    assert!(embed::open_window(None, "Custom design").is_err());
+}
