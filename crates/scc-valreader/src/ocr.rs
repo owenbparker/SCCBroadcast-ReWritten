@@ -28,6 +28,14 @@ type MemoKey = (crate::pil::Mode, (usize, usize), Vec<u8>);
 /// Windows' built-in text recognition (en-US, else the user's languages).
 pub struct WindowsOcr {
     memo: Mutex<VecDeque<(MemoKey, Vec<Word>)>>,
+    recognise: Recogniser,
+}
+
+/// What reads the pixels (Windows' recogniser; another in tests).
+pub type Recogniser = Box<dyn Fn(&Image) -> anyhow::Result<Vec<Word>> + Send + Sync>;
+
+fn windows_words(image: &Image) -> anyhow::Result<Vec<Word>> {
+    Ok(scc_ocr::words(&image.data, image.width, image.height, image.channels(), image.width * image.channels())?)
 }
 
 impl WindowsOcr {
@@ -39,7 +47,12 @@ impl WindowsOcr {
         if !scc_ocr::available() {
             anyhow::bail!("Windows text recognition isn't installed for any of your languages");
         }
-        Ok(WindowsOcr { memo: Mutex::new(VecDeque::new()) })
+        Ok(WindowsOcr { memo: Mutex::new(VecDeque::new()), recognise: Box::new(windows_words) })
+    }
+
+    /// The same memory and timing round another recogniser (tests).
+    pub fn with_recogniser(recognise: Recogniser) -> WindowsOcr {
+        WindowsOcr { memo: Mutex::new(VecDeque::new()), recognise }
     }
 }
 
@@ -55,9 +68,7 @@ impl Ocr for WindowsOcr {
                 return Ok(done.clone());
             }
         }
-        let out = times.time("ocr", || {
-            scc_ocr::words(&image.data, image.width, image.height, image.channels(), image.width * image.channels())
-        })?;
+        let out = times.time("ocr", || (self.recognise)(image))?;
         let mut memo = self.memo.lock();
         if memo.len() >= Self::MEMO {
             memo.pop_front();
