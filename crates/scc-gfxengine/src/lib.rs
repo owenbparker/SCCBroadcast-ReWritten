@@ -17,26 +17,27 @@
 
 #![recursion_limit = "512"]
 
-// pub mod adobefonts;
-// pub mod aerender;
+pub mod adobefonts;
+pub mod aerender;
 // pub mod assets;
 // pub mod companion;
 pub mod config;
 pub mod csvpy;
-// pub mod data;
-// pub mod discover;
+pub mod data;
+pub mod discover;
 // pub mod engine;
 pub mod error;
 // pub mod export;
-// pub mod fonts;
-// pub mod gameflow;
+pub mod fonts;
+pub mod gameflow;
 pub mod globalcfg;
 // pub mod importers;
-// pub mod live;
+pub mod live;
 pub mod mapbans;
 pub mod matchstats;
 pub mod matchup;
-// pub mod media;
+pub mod net;
+pub mod media;
 // pub mod pack;
 pub mod project;
 pub mod py;
@@ -46,7 +47,7 @@ pub mod schedule;
 // pub mod share;
 pub mod standings;
 pub mod stats;
-// pub mod sysfonts;
+pub mod sysfonts;
 pub mod teams;
 pub mod tournament;
 pub mod tournaments;

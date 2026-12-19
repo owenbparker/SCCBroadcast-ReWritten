@@ -308,6 +308,36 @@ pub fn int(v: i64) -> Value {
     Value::from(v)
 }
 
+/// Python's `str(x)` of a value inside a list/dict (`repr`): `{'a': [True, None]}`.
+pub fn repr_value(v: &Value) -> String {
+    match v {
+        Value::String(s) => crate::error::py_repr(s),
+        Value::Array(a) => format!("[{}]", a.iter().map(repr_value).collect::<Vec<_>>().join(", ")),
+        Value::Object(o) => format!(
+            "{{{}}}",
+            o.iter().map(|(k, x)| format!("{}: {}", crate::error::py_repr(k), repr_value(x))).collect::<Vec<_>>().join(", ")
+        ),
+        other => pyjson::py_str(other),
+    }
+}
+
+/// Python's `str(x)` of any value (top level: text as it is, containers by repr).
+pub fn str_any(v: &Value) -> String {
+    match v {
+        Value::Array(_) | Value::Object(_) => repr_value(v),
+        other => pyjson::py_str(other),
+    }
+}
+
+/// `"" if x is None else str(x)` (containers by repr).
+pub fn str_or_blank_any(v: &Value) -> String {
+    if v.is_null() {
+        String::new()
+    } else {
+        str_any(v)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
