@@ -219,6 +219,7 @@ impl HudApp {
     pub fn new(config: JsonStore, dirs: Dirs, demo: Option<DemoGame>) -> Arc<HudApp> {
         let config = Arc::new(config);
         let log = scc_core::log::get(config::FOLDER);
+        scc_valreader::times(); // (made when the Python imports reader.py: listed in /api/perf from the start)
         let mode = if demo.is_some() { "demo" } else { "live" };
         let demo_speed = demo.as_ref().map(|d| d.speed).unwrap_or(4.0);
         let app = Arc::new_cyclic(|me: &Weak<HudApp>| {

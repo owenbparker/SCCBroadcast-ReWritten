@@ -480,8 +480,13 @@ impl HudApp {
         if req.path == "/api/perf/frame" {
             // An overlay page's frame rate (Settings > Performance), from any PC showing it.
             let n = req.body.len().min(4096);
-            let body: Result<Value, String> =
-                if n == 0 { Ok(json!({})) } else { serde_json::from_slice(&req.body[..n]).map_err(|e| e.to_string()) };
+            let body: Result<Value, String> = if n == 0 {
+                Ok(json!({}))
+            } else {
+                let text = String::from_utf8_lossy(&req.body[..n]);
+                scc_core::pyjson::loads(&text)
+                    .map_err(|e| scc_core::pyjson::loads_error(&text).unwrap_or_else(|| e.to_string()))
+            };
             return match body.and_then(|b| perf::frame_report("val", &b, &req.client)) {
                 Ok(v) => Resp::json(&v),
                 Err(e) => err400(e),
