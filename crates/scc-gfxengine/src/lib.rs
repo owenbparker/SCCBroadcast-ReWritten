@@ -63,3 +63,41 @@ pub fn log() -> Arc<scc_core::log::Log> {
     scc_core::log::get("gfxengine")
 }
 
+
+/// The running part, for SCC Broadcast Engine.
+pub struct GfxPart {
+    pub engine: Arc<engine::Engine>,
+}
+
+impl scc_core::part::PartApp for GfxPart {
+    fn port(&self) -> u16 {
+        match self.engine.server.lock().as_ref() {
+            Some(s) => s.port,
+            None => py::pyint(py::g(&self.engine.settings.get(), "http_port")).unwrap_or(config::PORT as i64) as u16,
+        }
+    }
+    fn version(&self) -> String {
+        self.engine.updater.current.clone()
+    }
+    fn busy(&self) -> Option<String> {
+        self.engine.updater.busy()
+    }
+    fn stop(&self) {
+        self.engine.stop();
+    }
+    fn perf(&self) -> serde_json::Value {
+        scc_shared::perf::report(Some("engine"), false)
+    }
+}
+
+/// Starts the GFX Engine (`__main__.build_engine` + `app.start`): an error
+/// if its port is taken.
+pub fn start() -> anyhow::Result<Arc<dyn scc_core::part::PartApp>> {
+    let _ = std::fs::create_dir_all(config::data_dir());
+    let engine = engine::Engine::new(engine::Paths::usual()).map_err(|e| anyhow::anyhow!(e.message()))?;
+    if let Err(e) = server::start(&engine) {
+        engine.stop();
+        return Err(e.into());
+    }
+    Ok(Arc::new(GfxPart { engine }))
+}
