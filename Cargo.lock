@@ -1371,6 +1371,26 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+ "windows 0.62.2",
+ "zip",
+]
+
+[[package]]
+name = "scc-hudbuilder"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "parking_lot",
+ "rand",
+ "regex",
+ "scc-core",
+ "scc-gfximport",
+ "scc-shared",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "ureq",
+ "url",
  "zip",
 ]
 
@@ -1450,6 +1470,7 @@ dependencies = [
  "anyhow",
  "scc-core",
  "scc-eafchud",
+ "scc-hudbuilder",
  "serde_json",
 ]
 
