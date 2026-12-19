@@ -104,6 +104,11 @@ fn has_ext(p: &Path) -> bool {
 
 /// Every installed font file (each once).
 pub fn font_files() -> Vec<PathBuf> {
+    files_in(&font_dirs(), true)
+}
+
+/// The font files in these folders (and Windows' registered ones when `registry`).
+fn files_in(dirs: &[PathBuf], registry: bool) -> Vec<PathBuf> {
     let mut seen = std::collections::HashSet::new();
     let mut out = vec![];
     let mut add = |p: PathBuf| {
@@ -114,13 +119,15 @@ pub fn font_files() -> Vec<PathBuf> {
             out.push(p);
         }
     };
-    for d in font_dirs() {
-        for f in crate::util::walk_files(&d, &|n| n.starts_with('.')) {
+    for d in dirs {
+        for f in crate::util::walk_files(d, &|n| n.starts_with('.')) {
             add(f);
         }
     }
-    for p in registry_files() {
-        add(p);
+    if registry {
+        for p in registry_files() {
+            add(p);
+        }
     }
     out
 }
@@ -296,12 +303,24 @@ struct Inner {
 /// The installed fonts, read once and kept in library/system-fonts.json.
 pub struct SystemFonts {
     library_dir: Option<PathBuf>,
+    /// The font folders when not this PC's (`font_dirs()` and the registry).
+    dirs: Option<Vec<PathBuf>>,
     inner: Mutex<Inner>,
 }
 
 impl SystemFonts {
     pub fn new(library_dir: Option<PathBuf>) -> SystemFonts {
-        SystemFonts { library_dir, inner: Mutex::new(Inner { list: None, files: vec![], seen_dirs: None }) }
+        SystemFonts { library_dir, dirs: None, inner: Mutex::new(Inner { list: None, files: vec![], seen_dirs: None }) }
+    }
+
+    /// The fonts in these folders only (no registered ones): the Python
+    /// tests' `font_dirs` / `_registry_files` stand-ins.
+    pub fn with_dirs(library_dir: Option<PathBuf>, dirs: Vec<PathBuf>) -> SystemFonts {
+        SystemFonts { library_dir, dirs: Some(dirs), inner: Mutex::new(Inner { list: None, files: vec![], seen_dirs: None }) }
+    }
+
+    fn dirs(&self) -> Vec<PathBuf> {
+        self.dirs.clone().unwrap_or_else(font_dirs)
     }
 
     fn cache_path(&self) -> Option<PathBuf> {
@@ -328,7 +347,11 @@ impl SystemFonts {
         let cache = self.load_cache();
         let mut fresh = Map::new();
         let (mut files, mut fonts) = (vec![], vec![]);
-        for path in font_files() {
+        let paths = match &self.dirs {
+            Some(d) => files_in(d, false),
+            None => font_files(),
+        };
+        for path in paths {
             let Ok(st) = std::fs::metadata(&path) else { continue };
             let key = format!("{}:{}", st.len(), crate::util::mtime(&path) as i64);
             let ps = path.to_string_lossy().into_owned();
@@ -355,8 +378,8 @@ impl SystemFonts {
         (fonts, files)
     }
 
-    fn dirs_key() -> Vec<Option<f64>> {
-        font_dirs().iter().map(|d| std::fs::metadata(d).ok().map(|_| crate::util::mtime(d))).collect()
+    fn dirs_key(&self) -> Vec<Option<f64>> {
+        self.dirs().iter().map(|d| std::fs::metadata(d).ok().map(|_| crate::util::mtime(d))).collect()
     }
 
     pub fn fonts(&self) -> Arc<Vec<Value>> {
@@ -365,7 +388,7 @@ impl SystemFonts {
 
     pub fn fonts_refresh(&self, refresh: bool) -> Arc<Vec<Value>> {
         let mut i = self.inner.lock();
-        let key = Self::dirs_key();
+        let key = self.dirs_key();
         if i.list.is_none() || refresh || Some(&key) != i.seen_dirs.as_ref() {
             i.seen_dirs = Some(key);
             let (l, f) = self.scan();

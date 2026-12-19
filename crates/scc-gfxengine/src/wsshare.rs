@@ -41,6 +41,11 @@ pub fn register_extra(key: &str, export: ExportFn, import: ImportFn) {
     e.push((key.to_string(), export, import));
 }
 
+/// `EXTRAS.clear()`.
+pub fn clear_extras() {
+    EXTRAS.lock().clear();
+}
+
 fn strings(v: &Value, out: &mut BTreeSet<String>) {
     match v {
         Value::Object(o) => o.values().for_each(|x| strings(x, out)),
