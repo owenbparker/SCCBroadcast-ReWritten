@@ -1,0 +1,30 @@
+[package]
+name = "scc-rlhud"
+description = "The Rocket League HUD: the game from Rocket League's Stats API (or an observer PC), the series, stats to CSV, player cams, the overlay and its GFX Engine link"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+scc-rlcsv = { path = "../scc-rlcsv" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+anyhow = "1"
+rand = "0.9"
+base64 = "0.22"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+ureq = { version = "3", default-features = false, features = ["json"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+unicode-normalization = "0.1"
+rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+
+[target.'cfg(windows)'.dependencies]
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+
+[dev-dependencies]
+tempfile = "3"
