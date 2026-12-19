@@ -343,7 +343,11 @@ impl Kit {
 
 /// Adobe fonts on this PC, then the web project's.
 pub fn all_fonts(kit: Option<&Kit>) -> Vec<Value> {
-    let pc = pc_fonts();
+    all_fonts_from(pc_fonts(), kit)
+}
+
+/// `all_fonts` with the PC's Adobe fonts given (`pc_fonts()`).
+pub fn all_fonts_from(pc: Vec<Value>, kit: Option<&Kit>) -> Vec<Value> {
     let web = kit.map(|k| k.fonts()).unwrap_or_default();
     let mut by: std::collections::HashMap<String, &Value> = Default::default();
     for f in &web {
