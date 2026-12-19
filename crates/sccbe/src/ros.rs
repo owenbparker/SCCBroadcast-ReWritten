@@ -827,7 +827,9 @@ impl RunOfShow {
             e["end"] = json!(now);
         }
         if index < cur {
-            for i in index.max(0)..n {
+            // (Python's segs[index:]: index -1 is only the last segment)
+            let from = if index < 0 { (n + index).max(0) } else { index };
+            for i in from..n {
                 times.remove(&sid(i));
             }
         }
