@@ -1,0 +1,181 @@
+{
+ "part": "rl",
+ "port": 8781,
+ "why_ignored": "engine_id / name / last_sent: the GFX Engine's random ID and name, the time of the last send; config.gfx_engine: its ID; app.look: the look's check times; app.data_dir, app.csv.folder/default: each app's own temporary data folder; hud_id: random; app.update.current: 'dev' vs the Rust version; updated / *.time / now / *.age / *.at: the clock",
+ "ignore": [
+  "app.data_dir",
+  "app.csv.folder",
+  "app.csv.default",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "hud_id",
+  "app.update.current",
+  "game.updated",
+  "updated",
+  "*.time",
+  "now",
+  "*.age",
+  "age",
+  "*.at",
+  "engine_id"
+ ],
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{py_app}/SCCBroadcastEngine.py",
+   "--part",
+   "engine"
+  ],
+  "port": 18797,
+  "files": {
+   "gfxengine/settings.json": {
+    "http_port": 18797,
+    "allow_network": false,
+    "require_key": false
+   }
+  }
+ },
+ "files": {
+  "rlhud/config.json": {
+   "left": {
+    "name": "SAINTS",
+    "tricode": "SNTS"
+   }
+  }
+ },
+ "steps": [
+  {
+   "sleep": 1.0
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:1"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:18797"
+   },
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent"
+   ]
+  },
+  {
+   "sleep": 2.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "config.gfx_engine",
+    "app.look"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {},
+   "ignore": [
+    "config.gfx_engine",
+    "app.look"
+   ]
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "config.gfx_engine",
+    "app.look"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/stinger/remove",
+   "body": {},
+   "ignore": [
+    "config.gfx_engine",
+    "app.look"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/look/check",
+   "body": {},
+   "ignore": [
+    "config.gfx_engine",
+    "app.look"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/disconnect",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/nope",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  }
+ ],
+ "files_after": [
+  "rlhud/config.json"
+ ]
+}
