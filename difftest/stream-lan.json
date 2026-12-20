@@ -1,0 +1,27 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {"PATH": "{here}/difftest/fakes/multistream"},
+  "settle": 1.0,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since / live_since: the clock; kbps: measured at whatever moment",
+  "ignore": ["lines.*.time", "relay.ingest.since", "relay.outputs.*.live_since", "*.kbps", "relay.upload_kbps"],
+  "files": {
+    "multistream/fake-obs.json": {"paths": {"live/main": {}}},
+    "multistream/config.json": {"destinations": [{"id": "twitch", "platform": "twitch", "enabled": true, "key": "live_1"}],
+                                 "lan": 1, "encoder": "h264_qsv", "extra": {"kept": true}}
+  },
+  "steps": [
+    {"sleep": 1.5},
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/lan", "body": {"lan": false}},
+    {"sleep": 2},
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/lan", "body": {"lan": "yes"}},
+    {"method": "POST", "path": "/api/lan", "body": {}},
+    {"method": "POST", "path": "/api/restart", "body": {}},
+    {"sleep": 2},
+    {"method": "GET", "path": "/api/state"}
+  ],
+  "files_after": ["multistream/config.json", "multistream/mediamtx.yml", "multistream/fake-mediamtx-args.json"]
+}

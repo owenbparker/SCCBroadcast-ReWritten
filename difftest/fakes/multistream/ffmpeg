@@ -42,8 +42,12 @@ bye = die_with_parent(lambda: [unpublish(p, x) for p, x in mine])
 
 if "lavfi" in args:
     # The self-test's test pattern, streamed into the (fake) MediaMTX.
-    if host == "127.0.0.1" and publish(port, path):
-        mine.append((port, path))
+    # (the fake MediaMTX may still be starting: a real one listens at once)
+    for _ in range(50):
+        if host == "127.0.0.1" and publish(port, path):
+            mine.append((port, path))
+            break
+        time.sleep(0.1)
     time.sleep(float(arg_after("-t", "60")))
     bye()
 
@@ -65,8 +69,11 @@ if "badkey" in path:
 if host == "127.0.0.1" and publish(port, path):
     mine.append((port, path))
 size = 0
+gone = 0
 while True:
-    if ipath not in published(iport):
+    # (input gone for 3 s: like FFmpeg's -rw_timeout, after the relay has seen it)
+    gone = gone + 1 if ipath not in published(iport) else 0
+    if gone >= 6:
         say(sys.stderr, f"{src}: End of file")
         bye()
     size += 62500

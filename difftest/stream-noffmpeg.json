@@ -1,0 +1,70 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {
+    "PATH": "{here}/difftest/fakes/multistream-noffmpeg"
+  },
+  "settle": 0.5,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since: the clock; retry_in: whole seconds left, read at slightly different moments; test right after POST /api/test: a test that fails at once (no FFmpeg) may already be over or still 'running' (compared a second later)",
+  "ignore": [
+    "lines.*.time",
+    "relay.ingest.since",
+    "test.finished",
+    "relay.outputs.*.retry_in"
+  ],
+  "files": {
+    "multistream/fake-obs.json": {
+      "paths": {
+        "live/main": {}
+      }
+    },
+    "multistream/config.json": {
+      "destinations": [
+        {
+          "id": "twitch",
+          "platform": "twitch",
+          "enabled": true,
+          "key": "live_1"
+        },
+        {
+          "id": "yt",
+          "platform": "youtube",
+          "enabled": true,
+          "key": "k",
+          "video": "crop"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "sleep": 2.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/test",
+      "ignore": [
+        "test"
+      ]
+    },
+    {
+      "sleep": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "multistream/config.json"
+  ]
+}

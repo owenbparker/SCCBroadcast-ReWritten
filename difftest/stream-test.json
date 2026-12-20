@@ -1,0 +1,40 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {
+    "PATH": "{here}/difftest/fakes/multistream"
+  },
+  "settle": 1.0,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since / finished: the clock; kbps: measured at whatever moment; the log isn't compared: the test's relay, MediaMTX and FFmpegs log from their own threads in any order",
+  "ignore": [
+    "lines.*.time",
+    "relay.ingest.since",
+    "test.finished",
+    "*.kbps",
+    "relay.upload_kbps"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/test"
+    },
+    {
+      "method": "POST",
+      "path": "/api/test",
+      "body": {
+        "ignored": true
+      }
+    },
+    {
+      "sleep": 6
+    },
+    {
+      "sleep": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ]
+}

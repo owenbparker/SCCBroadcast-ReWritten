@@ -1,0 +1,64 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {
+    "PATH": "{here}/difftest/fakes/none"
+  },
+  "settle": 0.5,
+  "why_ignored": "time / finished: the clock; test right after POST /api/test: a test that fails at once may already be over or still 'running' (compared later)",
+  "ignore": [
+    "lines.*.time",
+    "test.finished"
+  ],
+  "files": {
+    "multistream/config.json": {
+      "destinations": [
+        {
+          "id": "twitch",
+          "platform": "twitch",
+          "enabled": true,
+          "key": "live_1"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/test",
+      "ignore": [
+        "test"
+      ]
+    },
+    {
+      "sleep": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/restart"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lan",
+      "body": {
+        "lan": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log"
+    }
+  ],
+  "files_after": [
+    "multistream/config.json",
+    "multistream/mediamtx.yml"
+  ]
+}
