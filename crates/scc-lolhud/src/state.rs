@@ -220,7 +220,7 @@ pub fn tally_events(events: &[Value], names: &NameIndex) -> Tally {
             let team = owner.map(|o| other(o).to_string()).or(killer_team.clone());
             credit(&mut t, &team, &|o| o.inhibs += 1);
         } else if kind == "DragonKill" {
-            let dtype = ev.get("DragonType").map(|v| if v.is_string() { py_str(v) } else { py_str(v) }).unwrap_or_default();
+            let dtype = ev.get("DragonType").map(py_str).unwrap_or_default();
             if dtype == "Elder" {
                 t.last.elder = Some(tm);
                 t.last_elder_team = killer_team.clone();
@@ -555,7 +555,7 @@ impl SeenObjectives {
             let times = self.times.get_mut(key).unwrap();
             match before {
                 None => *times = vec![None; total.max(0) as usize],
-                Some(b) if total > b => times.extend(std::iter::repeat_n(Some(game_time), (total - b) as usize)),
+                Some(b) if total > b => times.extend(std::iter::repeat(Some(game_time)).take((total - b) as usize)),
                 Some(b) if total < b => times.truncate(total.max(0) as usize),
                 _ => {}
             }
@@ -632,7 +632,7 @@ pub fn build_state(raw: Option<&Value>, cfg: &Value, dirs: &Dirs, mut x: Extra) 
             let times: Vec<Option<f64>> = memo.map(|mm| mm.times["grubs"].clone()).unwrap_or_default();
             let tail = &times[times.len().saturating_sub(m)..];
             let mut extra: Vec<f64> = tail.iter().filter_map(|t| *t).collect();
-            extra.extend(std::iter::repeat_n(game_time, m));
+            extra.extend(std::iter::repeat(game_time).take(m));
             extra.truncate(m);
             tally.last.grubs.extend(extra);
             tally.last.grubs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));

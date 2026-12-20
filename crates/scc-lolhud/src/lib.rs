@@ -20,7 +20,8 @@
 //! | `gui.py` (its own window) | the app's (crates/sccbe) |
 //! | Pillow / difflib pieces | [`pil`], [`difflib`]; Python number semantics in [`py`]; urllib in [`net`] |
 #![recursion_limit = "512"]
-#![allow(clippy::type_complexity, clippy::too_many_arguments)]
+// (pixel loops index several buffers at once; Python-shaped helpers keep their names; `min(60).max(1)` keeps NaN as the Python does)
+#![allow(clippy::type_complexity, clippy::too_many_arguments, clippy::needless_range_loop, clippy::result_unit_err, clippy::should_implement_trait, clippy::manual_clamp)]
 
 pub mod app;
 pub mod cams;

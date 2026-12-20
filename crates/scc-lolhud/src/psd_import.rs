@@ -763,7 +763,7 @@ pub fn import_upload(dirs: &Dirs, name: Option<&str>, filename: &str, data: &[u8
 /// validators); None when the header is fine.
 pub fn header_error(data: &[u8]) -> Option<String> {
     if data.len() < 26 {
-        return Some(format!("unpack requires a buffer of 26 bytes"));
+        return Some("unpack requires a buffer of 26 bytes".to_string());
     }
     let u16_at = |i: usize| u16::from_be_bytes([data[i], data[i + 1]]) as u32;
     let u32_at = |i: usize| u32::from_be_bytes([data[i], data[i + 1], data[i + 2], data[i + 3]]);
