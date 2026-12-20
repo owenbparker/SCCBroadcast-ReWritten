@@ -233,7 +233,7 @@ impl HudApp {
             let recorder = MatchRecorder::new(
                 dirs.data.join("recordings"),
                 Box::new(move || r2.enabled() && c2.key("record_matches") != json!(false)),
-                &scc_core::VERSION.to_string(),
+                scc_core::VERSION,
             );
             *reader.recorder.lock() = Some(recorder.clone());
             let updater = Updater::new(dirs.data.clone(), Some(log.clone()));
@@ -406,13 +406,11 @@ impl HudApp {
             let name_at = |maps: &[Value], j: i64| get(&maps[j as usize], "name").clone();
             let later = ((i + 1).max(0)..n).find(|&j| name_at(&maps, j) == new_map.as_str());
             let in_range = 0 <= i && i < n;
-            if in_range
-                && name_at(&maps, i) != new_map.as_str()
-                && later.is_some()
-                && !((i + 1).max(0)..n).any(|j| truthy(get(&maps[j as usize], "winner")))
-            {
+            let next = later.filter(|_| {
+                in_range && name_at(&maps, i) != new_map.as_str() && !((i + 1).max(0)..n).any(|j| truthy(get(&maps[j as usize], "winner")))
+            });
+            if let Some(later) = next {
                 // The series' next map (the last one's win wasn't seen).
-                let later = later.unwrap();
                 self.update(json!({"current_map": later}));
                 self.log.info(format!("Agent select: the map is {}, map {} of the series, now the current map", new_map, later + 1));
             } else if in_range && name_at(&maps, i) != new_map.as_str() && truthy(get(&maps[i as usize], "manual")) {
@@ -1256,9 +1254,9 @@ impl HudApp {
             let typed_at = |own: &[Value]| if su >= 1 && su <= own.len() { py_str(&own[su - 1]).trim().to_string() } else { String::new() };
             let mine = typed_at(&own);
             let agent = p.get("agent").cloned().unwrap_or(Value::Null);
-            if !mine.is_empty() && roster.is_some() && truthy(&agent) {
+            if let Some(r) = roster.as_ref().filter(|_| !mine.is_empty() && truthy(&agent)) {
                 // A typed name that's another seat's player (by the Riot Client).
-                let others: std::collections::HashSet<String> = get(roster.as_ref().unwrap(), &team)
+                let others: std::collections::HashSet<String> = get(r, &team)
                     .as_array()
                     .into_iter()
                     .flatten()
@@ -1280,9 +1278,9 @@ impl HudApp {
                 }
             }
             let typed_now = !typed_at(&own).is_empty();
-            if truthy(&agent) && roster.is_some() && !typed_now {
+            if let Some(r) = roster.as_ref().filter(|_| truthy(&agent) && !typed_now) {
                 // The Riot Client's roster: the Riot ID of the player on that agent.
-                let m: Vec<Value> = get(roster.as_ref().unwrap(), &team)
+                let m: Vec<Value> = get(r, &team)
                     .as_array()
                     .into_iter()
                     .flatten()

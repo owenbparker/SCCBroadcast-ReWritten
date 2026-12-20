@@ -182,10 +182,7 @@ pub fn presence_of(presences: &Value, puuid: &str) -> Option<Value> {
             continue;
         }
         let raw = p.get("private").filter(|v| truthy(v)).map(py_str).unwrap_or_default();
-        let data: Value = match b64_loose(&raw).map(|b| String::from_utf8_lossy(&b).into_owned()).and_then(|t| serde_json::from_str(&t).ok()) {
-            Some(d) => d,
-            None => return None,
-        };
+        let data: Value = b64_loose(&raw).map(|b| String::from_utf8_lossy(&b).into_owned()).and_then(|t| serde_json::from_str(&t).ok())?;
         if !data.is_object() {
             return None;
         }

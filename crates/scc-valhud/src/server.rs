@@ -249,16 +249,15 @@ impl HudApp {
         let mut https = None;
         if let Some(hp) = https_port {
             let hosts = vec!["localhost".to_string(), "127.0.0.1".to_string(), scc_core::util::lan_ip()];
-            match crate::tls::ensure_cert(&self.dirs.data.join("certs"), &hosts, &self.log) {
-                Some((c, k)) => match self.bind(host, hp, Some((&c, &k))) {
+            if let Some((c, k)) = crate::tls::ensure_cert(&self.dirs.data.join("certs"), &hosts, &self.log) {
+                match self.bind(host, hp, Some((&c, &k))) {
                     Ok(s) => https = Some(s),
                     Err(e) => self.log.warn(format!(
                         "Couldn't start https on port {} ({}); cam links won't show on other PCs",
                         hp,
                         scc_shared::enginelink::py_oserror(&e)
                     )),
-                },
-                None => {}
+                }
             }
         }
         let https_on = https.as_ref().map(|s| s.port);
@@ -660,6 +659,7 @@ impl HudApp {
                     } else {
                         4.0
                     };
+                    #[allow(clippy::manual_clamp)] // (a NaN comes out as 60, as the Python's min/max)
                     let seconds = secs.min(60.0).max(1.0);
                     self.config.update(&json!({"sponsors": sponsors, "sponsor_seconds": seconds})).map_err(|e| e.to_string())?;
                     self.log.info(if !sponsors.is_empty() {
