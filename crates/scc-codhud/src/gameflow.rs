@@ -936,6 +936,13 @@ impl DigitBook {
         b
     }
 
+    /// The book's digits and masks, sorted by digit (for comparisons).
+    pub fn entries(&self) -> Vec<(String, Vec<Mask>)> {
+        let mut v = self.book.clone();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    }
+
     fn add(&mut self, d: &str, mask: Mask) -> bool {
         let have = match self.book.iter().position(|(k, _)| k == d) {
             Some(i) => &mut self.book[i].1,

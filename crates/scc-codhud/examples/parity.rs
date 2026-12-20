@@ -67,8 +67,28 @@ fn strip(v: &Value) -> Value {
     match v {
         Value::Object(o) => Value::Object(o.iter().filter(|(k, _)| !["at", "age", "clock"].contains(&k.as_str())).map(|(k, x)| (k.clone(), strip(x))).collect()),
         Value::Array(a) => Value::Array(a.iter().map(strip).collect()),
+        Value::String(t) => Value::String(no_time(t)),
         other => other.clone(),
     }
+}
+
+/// A status's wall-clock time ("at 07:27") as "at HH:MM": the two runs
+/// happen minutes apart.
+fn no_time(t: &str) -> String {
+    let b = t.as_bytes();
+    let mut out = String::with_capacity(t.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i..].starts_with(b"at ") && b.len() >= i + 8 && b[i + 3].is_ascii_digit() && b[i + 4].is_ascii_digit() && b[i + 5] == b':' && b[i + 6].is_ascii_digit() && b[i + 7].is_ascii_digit() {
+            out.push_str("at HH:MM");
+            i += 8;
+        } else {
+            let c = t[i..].chars().next().unwrap();
+            out.push(c);
+            i += c.len_utf8();
+        }
+    }
+    out
 }
 
 /// JSON equal, ints and floats compared by value.
@@ -248,7 +268,8 @@ fn main() {
             Err(e) => json!(e.repr()),
         };
         let got = json!({"label": label, "t": t, "error": err, "info": strip(&reader.info())});
-        report(&format!("postgame look {label} @{t}"), same(step, &got), first_diff(step, &got, "step"));
+        let want = strip(step);
+        report(&format!("postgame look {label} @{t}"), same(&want, &got), first_diff(&want, &got, "step"));
     }
 
     // The game flow reader over every frame.
@@ -263,7 +284,7 @@ fn main() {
             Ok(()) => Value::Null,
             Err(e) => json!(e.repr()),
         };
-        let got = json!({"label": label, "t": t, "hud": hud, "error": err, "info": strip(&gf.info()), "summary": gf.summary()});
+        let got = json!({"label": label, "t": t, "hud": hud, "error": err, "info": strip(&gf.info()), "summary": strip(&gf.summary())});
         report(&format!("gameflow look {label} @{t}"), same(&strip(step), &got), first_diff(&strip(step), &got, "step"));
     }
     let missing = table.missing.lock().clone();
