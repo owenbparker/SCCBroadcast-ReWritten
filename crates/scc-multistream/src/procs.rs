@@ -53,10 +53,10 @@ pub fn popen(args: &[String], output: Output, cwd: Option<&Path>) -> io::Result<
         cmd.current_dir(d);
     }
     hide(&mut cmd);
-    let mut merged: Option<io::PipeReader> = None;
+    let mut merged: Option<os_pipe::PipeReader> = None;
     match output {
         Output::Merged => {
-            let (r, w) = io::pipe()?;
+            let (r, w) = os_pipe::pipe()?;
             cmd.stdout(w.try_clone()?).stderr(w);
             merged = Some(r);
         }

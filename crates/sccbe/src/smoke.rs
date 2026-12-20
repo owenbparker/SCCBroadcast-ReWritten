@@ -146,6 +146,15 @@ pub fn run(shell: &Arc<Shell>, port: u16, out_dir: &Path) -> bool {
             path.map(|p| p.display().to_string()).unwrap_or_else(|| "None".into())
         ));
     }
+    // Multistream end to end (gui.py's smoke test): a test pattern through
+    // MediaMTX and out through FFmpeg (as sent, cropped, re-encoded), on spare ports.
+    let (passed, checks) = scc_multistream::selftest::run(60, None, None, None);
+    if frozen {
+        ok = ok && passed;
+    }
+    for (p, t) in checks {
+        results.push(format!("{} Multistream: {}", if p { "OK  " } else if frozen { "FAIL" } else { "WARN" }, t));
+    }
     results.push(if ok { "PASSED".into() } else { "FAILED".into() });
     let _ = std::fs::write(out_dir.join("smoke-test.txt"), results.join("\n") + "\n");
     ok

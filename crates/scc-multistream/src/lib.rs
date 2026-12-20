@@ -3,16 +3,16 @@
 //! FFmpeg per platform that's switched on sends it on (YouTube, Twitch, X,
 //! TikTok, Facebook, any RTMP server), by stream key alone.
 //!
-//! * [`config`]: config.py (where things are; `tool()` finds MediaMTX / FFmpeg).
-//! * [`log`]: log.py (the panel's log).
-//! * [`procs`]: procs.py (children hidden (CREATE_NO_WINDOW) and, on
+//! * [`config`] = config.py (where things are; `tool()` finds MediaMTX / FFmpeg).
+//! * [`log`] = log.py (the panel's log).
+//! * [`procs`] = procs.py (children hidden (CREATE_NO_WINDOW) and, on
 //!   Windows, in a job object that closes with the app).
-//! * [`settings`]: settings.py (data/multistream/config.json).
-//! * [`relay`]: relay.py (MediaMTX, the FFmpegs, the watcher).
-//! * [`selftest`]: selftest.py ("Test on this PC").
-//! * [`updater`]: updater.py (what's left of it in SCC Broadcast Engine).
-//! * [`version`]: version.py.
-//! * [`app`]: app.py (the panel's API, start / stop).
+//! * [`settings`] = settings.py (data/multistream/config.json).
+//! * [`relay`] = relay.py (MediaMTX, the FFmpegs, the watcher).
+//! * [`selftest`] = selftest.py ("Test on this PC").
+//! * [`updater`] = updater.py (what's left of it in SCC Broadcast Engine).
+//! * [`version`] = version.py.
+//! * [`app`] = app.py (the panel's API, start / stop).
 
 pub mod app;
 pub mod config;
