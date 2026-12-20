@@ -568,11 +568,11 @@ impl Tracker {
 
     /// `_finish(t)`: the game is over (the target, the timer, or the next game began).
     pub fn finish(&mut self, _t: f64, log: Option<&Log>) {
-        if self.data.times.len() >= 2 && self.mode.is_some() {
+        if let (true, Some(mode)) = (self.data.times.len() >= 2, self.mode) {
             self.state = "final";
             self.finished = Some(self.build("final"));
             if let Some(l) = log {
-                l.info(format!("Game flow: {} over {}-{}", self.mode.unwrap(), self.f.last[0], self.f.last[1]));
+                l.info(format!("Game flow: {} over {}-{}", mode, self.f.last[0], self.f.last[1]));
             }
         } else {
             self.state = "waiting";
@@ -633,7 +633,7 @@ pub fn value_at(times: &[f64], vals: &[i64], t: f64) -> i64 {
     if (times[near] - t).abs() <= 0.3 {
         return vals[near];
     }
-    match (0..times.len()).filter(|&i| times[i] <= t).last() {
+    match (0..times.len()).rfind(|&i| times[i] <= t) {
         Some(i) => vals[i],
         None => vals[0],
     }

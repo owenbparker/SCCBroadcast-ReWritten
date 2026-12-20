@@ -27,7 +27,7 @@
 //! `scc-capture`.
 
 #![recursion_limit = "512"]
-#![allow(clippy::type_complexity, clippy::too_many_arguments)]
+#![allow(clippy::type_complexity, clippy::too_many_arguments, clippy::needless_range_loop)]
 
 pub mod app;
 pub mod cams;

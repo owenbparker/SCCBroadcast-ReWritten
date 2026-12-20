@@ -27,19 +27,16 @@ use std::sync::Arc;
 /// `clean_cam_name(text)`: a cam's name: the player's in-game name ("Name",
 /// or "Name#1234" with the Activision ID's number, which is dropped).
 pub fn clean_cam_name(text: &str) -> Result<String, String> {
-    // re.sub(r"\s*#.*$", "", text): from the first "#" (and the spaces before it) to the line's end
-    let line_end = text.find('\n').unwrap_or(text.len());
-    let cut = match text[..line_end].find('#') {
-        Some(i) => {
-            let before = text[..i].trim_end_matches(|c: char| c.is_whitespace() && c != '\n');
-            // ("$" also matches before a final newline: the rest of a one-line text goes)
-            let rest = &text[line_end..];
-            if rest.is_empty() || rest == "\n" {
-                format!("{}{}", before, rest)
-            } else {
-                format!("{}{}", before, rest)
-            }
-        }
+    // re.sub(r"\s*#.*$", "", text): "." stops at a newline and "$" is the end
+    // (or before a final newline), so only a "#" on the last line counts; the
+    // spaces before it (newlines too) go with it.
+    let (body, tail) = match text.strip_suffix('\n') {
+        Some(b) => (b, "\n"),
+        None => (text, ""),
+    };
+    let start = body.rfind('\n').map_or(0, |i| i + 1);
+    let cut = match body[start..].find('#') {
+        Some(j) => format!("{}{}", body[..start + j].trim_end(), tail),
         None => text.to_string(),
     };
     let name = cut.trim().to_string();

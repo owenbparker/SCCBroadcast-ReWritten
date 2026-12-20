@@ -1337,7 +1337,10 @@ impl PostgameReader {
             }
         }
         let tally = st.tally.as_ref().unwrap();
-        let save_best = if tally.best.is_some() && st.saved != tally.id { Some((tally.id, tally.best.as_ref().unwrap().1.clone())) } else { None };
+        let save_best = match &tally.best {
+            Some(b) if st.saved != tally.id => Some((tally.id, b.1.clone())),
+            _ => None,
+        };
         if let Some((id, _)) = &save_best {
             st.saved = *id;
         }

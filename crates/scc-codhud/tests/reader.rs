@@ -440,3 +440,12 @@ fn names_with_text_recognition() {
     let top = got["teams"][0]["name"].as_str().unwrap_or("").to_string();
     assert!(same_player(&top, "ST. CLAIR COLLEGE") || top.to_uppercase().contains("CLAIR"));
 }
+
+#[test]
+fn cam_name_hash_only_on_the_last_line() {
+    // (Python's re.sub(r"\s*#.*$", "", text): "$" is the end, or before a final newline)
+    assert_eq!(cams::clean_cam_name("Shotzzy #12\n").unwrap(), "Shotzzy");
+    assert_eq!(cams::clean_cam_name("a#1\nb").unwrap(), "a#1\nb");
+    assert_eq!(cams::clean_cam_name("a\n  #1").unwrap(), "a");
+    assert_eq!(cams::clean_cam_name("a\nb #1\n").unwrap(), "a\nb");
+}
