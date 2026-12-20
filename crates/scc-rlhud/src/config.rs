@@ -225,6 +225,11 @@ impl Config {
     }
 
     fn save_snapshot(&self, snapshot: &Value) -> std::io::Result<()> {
+        // One write at a time: two threads saving at once shared <path>.tmp,
+        // and the second rename failed with "No such file" (a race the Python
+        // has too). Serialising them changes nothing else.
+        static WRITING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+        let _w = WRITING.lock();
         let mut tmp = self.path.as_os_str().to_owned();
         tmp.push(".tmp");
         let tmp = PathBuf::from(tmp);

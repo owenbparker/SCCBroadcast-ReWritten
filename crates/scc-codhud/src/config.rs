@@ -323,6 +323,11 @@ impl Config {
 
     fn write(&self, snapshot: &Value) -> std::io::Result<()> {
         // json.dump(snapshot, f, indent=2) to <path>.tmp, then os.replace.
+        // One write at a time: two threads saving at once shared <path>.tmp,
+        // and the second rename failed with "No such file" (a race the Python
+        // has too). Serialising them changes nothing else.
+        static WRITING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+        let _w = WRITING.lock();
         let tmp = PathBuf::from(format!("{}.tmp", self.path.display()));
         std::fs::write(&tmp, dumps_indent(snapshot, 2))?;
         std::fs::rename(&tmp, &self.path)
