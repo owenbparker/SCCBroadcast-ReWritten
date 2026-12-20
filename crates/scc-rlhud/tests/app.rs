@@ -17,13 +17,25 @@ use std::time::{Duration, Instant};
 
 static PORTS: Mutex<()> = Mutex::new(());
 
-/// A free port p with p + 10 free too (the https port).
+/// A free port p with p + 10 free too (the https port). Ports come from a
+/// counter (step 12) instead of the system's ephemeral picker: Windows
+/// hands out ephemeral ports one after another, so a test running in parallel
+/// got p + 10 for its own http port and https reached the wrong server.
 fn free_port() -> u16 {
+    use std::sync::atomic::{AtomicU16, Ordering};
+    static NEXT: AtomicU16 = AtomicU16::new(0);
     let _g = PORTS.lock();
+    if NEXT.load(Ordering::Relaxed) == 0 {
+        NEXT.store(40000 + (std::process::id() % 400) as u16 * 10, Ordering::Relaxed);
+    }
     loop {
-        let l = TcpListener::bind("0.0.0.0:0").unwrap();
-        let p = l.local_addr().unwrap().port();
-        if p < 60000 && TcpListener::bind(("0.0.0.0", p + 10)).is_ok() {
+        let p = NEXT.fetch_add(12, Ordering::Relaxed);
+        if p > 60000 {
+            NEXT.store(40000, Ordering::Relaxed);
+            continue;
+        }
+        let a = TcpListener::bind(("0.0.0.0", p));
+        if a.is_ok() && TcpListener::bind(("0.0.0.0", p + 10)).is_ok() {
             return p;
         }
     }
