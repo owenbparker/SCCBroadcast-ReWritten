@@ -356,3 +356,25 @@ impl MatchSync {
         st.local = local;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // (test_matchtime.py; test_sync_all_and_sync_gfx is in tests/app.rs)
+    #[test]
+    fn playback_url_of_the_api() {
+        assert_eq!(playback_url("https://127.0.0.1:2999/liveclientdata/allgamedata"), "https://127.0.0.1:2999/replay/playback");
+    }
+
+    #[test]
+    fn enable_the_replay_api() {
+        let d = tempfile::tempdir().unwrap();
+        let cfg = d.path().join("game.cfg");
+        std::fs::write(&cfg, "[General]\nWindowMode=2\n\n[HUD]\nShowTimestamps=0\n").unwrap();
+        assert_eq!(enable_replay_api(Some(&cfg)).unwrap(), Some(cfg.clone()));
+        let text = std::fs::read_to_string(&cfg).unwrap();
+        assert!(text.contains("[General]\nEnableReplayApi=1\nWindowMode=2"), "{}", text);
+        assert_eq!(enable_replay_api(Some(&cfg)).unwrap(), None); // already on
+    }
+}

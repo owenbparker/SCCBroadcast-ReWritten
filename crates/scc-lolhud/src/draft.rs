@@ -578,3 +578,119 @@ pub fn play_recording(path: &Path, send: &dyn Fn(Option<Value>), stop: &AtomicBo
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn demo() -> PathBuf {
+        crate::config::web_dir().join("draft/demo-draft.json")
+    }
+
+    fn demo_points() -> Vec<Value> {
+        let v = scc_core::pyjson::loads(&std::fs::read_to_string(demo()).unwrap()).unwrap();
+        v["dataPoints"].as_array().unwrap().iter().filter(|p| p.get("session").map(truthy).unwrap_or(false)).cloned().collect()
+    }
+
+    fn conv(s: &Value) -> Value {
+        convert_session(s, &HashMap::new(), None)
+    }
+
+    // (test_draft.py ConvertTests)
+    #[test]
+    fn session_to_draft() {
+        let points = demo_points();
+        let first = conv(&points[5]["session"]);
+        assert_eq!(first["phase"], "BAN PHASE 1");
+        let bans: Vec<Value> = first["blue"]["bans"].as_array().unwrap().iter().map(|b| b["champion"].clone()).take(2).collect();
+        assert_eq!(bans, [json!(266), json!(119)]);
+        assert_eq!(first["blue"]["picks"].as_array().unwrap().len(), 5);
+        let last = conv(&points.last().unwrap()["session"]);
+        assert_eq!(last["blue"]["bans"].as_array().unwrap().len(), 5);
+        assert_eq!(last["red"]["bans"].as_array().unwrap().len(), 5);
+        for side in ["blue", "red"] {
+            assert!(last[side]["picks"].as_array().unwrap().iter().all(|p| truthy(&p["champion"])));
+        }
+        assert!(!(truthy(&last["blue"]["active"]) || truthy(&last["red"]["active"])));
+    }
+
+    #[test]
+    fn the_team_picking_is_active() {
+        for p in demo_points() {
+            let d = conv(&p["session"]);
+            if d["phase"].as_str().unwrap_or("").starts_with("PICK") {
+                let actives = ["blue", "red"].iter().flat_map(|s| d[*s]["picks"].as_array().unwrap().iter()).filter(|x| truthy(&x["active"])).count();
+                assert_eq!(actives, 1);
+                return;
+            }
+        }
+        panic!("no pick phase in the demo");
+    }
+
+    // (test_draft.py DelayTests)
+    #[test]
+    fn shown_as_it_was_delay_ago() {
+        let feed = DraftFeed::new();
+        let t = now();
+        let a = json!({"phase": "BAN PHASE 1", "timer_left": 30, "blue": {"bans": [1]}, "red": {}, "active": true});
+        let b = json!({"phase": "BAN PHASE 2", "timer_left": 30, "blue": {"bans": [1, 2]}, "red": {}, "active": true});
+        feed.push(Some(&a), "", Some(t - 20.0));
+        feed.push(Some(&b), "", Some(t - 8.0));
+        assert_eq!(feed.view(10.0)["phase"], "BAN PHASE 1");
+        assert_eq!(feed.view(10.0)["timer"], 20); // its timer as it was then
+        assert_eq!(feed.view(0.0)["phase"], "BAN PHASE 2");
+        assert!(!truthy(&feed.view(30.0)["active"])); // nothing yet, that far back
+        feed.push(None, "", Some(t - 1.0)); // champ select over
+        assert!(!truthy(&feed.view(0.0)["active"]));
+        assert_eq!(feed.view(5.0)["phase"], "BAN PHASE 2");
+    }
+
+    #[test]
+    fn time_until_bans() {
+        let feed = DraftFeed::new();
+        assert!(feed.starts_in(150.0).is_none());
+        let t = now();
+        feed.push(Some(&json!({"phase": "BAN PHASE 1", "timer_left": 30, "blue": {}, "red": {}})), "", Some(t - 40.0));
+        feed.push(Some(&json!({"phase": "BAN PHASE 1", "timer_left": 20, "blue": {"bans": [1]}, "red": {}})), "", Some(t - 30.0));
+        assert!((feed.starts_in(150.0).unwrap() - 110.0).abs() <= 1.0); // from when champ select began
+        assert_eq!(feed.starts_in(20.0), Some(0.0)); // already on air
+        feed.push(None, "", None);
+        assert!(feed.starts_in(150.0).is_none());
+    }
+
+    #[test]
+    fn view_is_a_copy() {
+        let feed = DraftFeed::new();
+        feed.push(Some(&json!({"phase": "X", "timer_left": 5, "blue": {"picks": [{"champion": 1}]}, "red": {}})), "", None);
+        let mut v = feed.view(0.0);
+        v["blue"]["picks"][0]["champion"] = json!({"name": "changed"});
+        assert_eq!(feed.view(0.0)["blue"]["picks"][0]["champion"], 1);
+    }
+
+    #[test]
+    fn recording_replays_at_its_pace() {
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (g, s) = (got.clone(), stop.clone());
+        let t = std::thread::spawn(move || {
+            play_recording(&demo(), &|d| g.lock().push(d), &s, 60.0).unwrap();
+        });
+        std::thread::sleep(std::time::Duration::from_millis(2500));
+        stop.store(true, Ordering::SeqCst);
+        t.join().unwrap();
+        let drafts: Vec<Value> = got.lock().iter().flatten().cloned().collect();
+        assert!(drafts.len() > 5);
+        let phases: Vec<&str> = drafts.iter().map(|d| d["phase"].as_str().unwrap()).collect();
+        assert_eq!(phases[0], "BAN PHASE 1");
+        assert!(phases.contains(&"PICK PHASE 1"));
+    }
+
+    // (test_draft.py ClientTests)
+    #[test]
+    fn lockfile() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("lockfile");
+        std::fs::write(&p, "LeagueClient:1234:50123:s3cret:https").unwrap();
+        assert_eq!(find_client(&[p]), Some((50123, "s3cret".to_string())));
+    }
+}
