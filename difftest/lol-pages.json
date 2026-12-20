@@ -250,7 +250,10 @@
     },
     {
       "method": "GET",
-      "path": "/api/companion"
+      "path": "/api/companion",
+      "ignore": [
+        "variables.game_time"
+      ]
     },
     {
       "method": "GET",

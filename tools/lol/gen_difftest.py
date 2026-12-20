@@ -78,7 +78,7 @@ scenario("pages", [
     get("/hud.json"), get("/hud.csv", compare="text"), get("/hud.xml", compare="text"),
     get("/api/logos"), get("/api/profiles"), get("/api/profile"), get("/api/profile?id=scc-2026-static"),
     get("/api/profile?id=nope"), get("/api/sync", ignore=["now"]), get("/api/draft"),
-    get("/api/companion"), get("/api/companion/describe"),
+    get("/api/companion", ignore=["variables.game_time"]), get("/api/companion/describe"),
     get("/api/observer/check?url="), get("/api/observer/check?url=127.0.0.1:1"),
     get("/api/observer/check?url=http://127.0.0.1:8777"),
     get("/api/observer/check?url=x", client="lan"), get("/api/observer/find", client="lan"),
