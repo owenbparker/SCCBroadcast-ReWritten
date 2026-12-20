@@ -21,10 +21,15 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 ureq = { version = "3", default-features = false, features = ["json"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 unicode-normalization = "0.1"
-rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+time = "0.3"
+scc-hudbuilder = { path = "../scc-hudbuilder" }
+scc-gfxengine = { path = "../scc-gfxengine" }
+
 
 [target.'cfg(windows)'.dependencies]
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 
 [dev-dependencies]
 tempfile = "3"
+sha1_smol = "1"

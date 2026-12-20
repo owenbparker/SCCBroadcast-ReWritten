@@ -154,6 +154,44 @@ pub fn num(v: &Value) -> f64 {
     }
 }
 
+/// `base64.b64decode(data)` (Python's: non-alphabet characters dropped, padding checked).
+pub fn b64decode(text: &str) -> Result<Vec<u8>, String> {
+    use base64::Engine;
+    if !text.is_ascii() {
+        return Err("string argument should contain only ASCII characters".into());
+    }
+    let clean: String = text.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=').collect();
+    let body: String = clean.trim_end_matches('=').chars().filter(|c| *c != '=').collect();
+    let n = body.len();
+    if n % 4 == 1 {
+        return Err(format!(
+            "Invalid base64-encoded string: number of data characters ({}) cannot be 1 more than a multiple of 4",
+            n
+        ));
+    }
+    let pad = (4 - n % 4) % 4;
+    let have_pad = clean.len() - clean.trim_end_matches('=').len();
+    if have_pad < pad {
+        return Err("Incorrect padding".into());
+    }
+    base64::engine::general_purpose::STANDARD_NO_PAD.decode(body.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Python's `repr()` of a JSON value (`'x'`, `None`, `3`).
+pub fn repr(v: &Value) -> String {
+    match v {
+        Value::String(s) => {
+            if s.contains('\'') && !s.contains('"') {
+                format!("\"{}\"", s.replace('\\', "\\\\"))
+            } else {
+                format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
+            }
+        }
+        Value::Null => "None".into(),
+        other => scc_core::pyjson::py_str(other),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

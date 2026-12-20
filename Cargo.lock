@@ -2923,8 +2923,33 @@ dependencies = [
 name = "scc-rlcsv"
 version = "0.1.0"
 dependencies = [
- "serde",
+ "chrono",
+ "parking_lot",
+ "scc-core",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "scc-rlhud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "parking_lot",
+ "rand",
+ "rcgen 0.13.2",
+ "regex",
+ "scc-core",
+ "scc-rlcsv",
+ "scc-shared",
+ "serde_json",
+ "sysinfo",
+ "tempfile",
+ "unicode-normalization",
+ "ureq",
+ "zip 2.6.1",
 ]
 
 [[package]]
