@@ -76,3 +76,22 @@ pub fn make(hosts: &[String]) -> Result<(String, String), String> {
     let cert = params.self_signed(&key).map_err(|e| e.to_string())?;
     Ok((cert.pem(), key.serialize_pem()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // (test_cams.py HttpsTests.test_certificate_made_once_and_remade_for_a_new_address)
+    #[test]
+    fn certificate_made_once_and_remade_for_a_new_address() {
+        let d = tempfile::tempdir().unwrap();
+        let log = scc_core::log::get("lolhud-test");
+        let h = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let (cert, _key) = ensure_cert(d.path(), &h(&["localhost", "127.0.0.1", "192.168.2.40"]), &log).unwrap();
+        let first = std::fs::read(&cert).unwrap();
+        let again = ensure_cert(d.path(), &h(&["192.168.2.40", "localhost", "127.0.0.1"]), &log).unwrap().0;
+        assert_eq!(std::fs::read(again).unwrap(), first);
+        let other = ensure_cert(d.path(), &h(&["localhost", "127.0.0.1", "10.0.0.5"]), &log).unwrap().0;
+        assert_ne!(std::fs::read(other).unwrap(), first);
+    }
+}

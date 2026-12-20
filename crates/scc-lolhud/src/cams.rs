@@ -559,3 +559,182 @@ pub fn new_id() -> String {
     let mut r = rand::rng();
     (0..16).map(|_| format!("{:x}", r.random_range(0..16u8))).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::tests::{cfg, dirs, load};
+    use crate::state::{build_state, Extra};
+
+    fn detail(changes: Value) -> Value {
+        build_state(Some(&load()), &cfg(changes), &dirs(), Extra::default())["detail"].clone()
+    }
+
+    fn hub() -> CamHub {
+        CamHub::new(scc_core::log::get("lolhud-test"))
+    }
+
+    // (test_cams.py RosterTests)
+    #[test]
+    fn seats_follow_positions() {
+        let roster = detail(json!({}))["roster"].clone();
+        let names: Vec<&str> = roster["left"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["DSG Atlas", "DSG Aelune", "DSG Wren", "DSG Ember", "DSG Quill"]);
+        assert_eq!(roster["right"][2]["name"], "MU Moth");
+        assert_eq!(roster["left"][1]["champion_name"], "Wukong");
+    }
+
+    #[test]
+    fn latest_kill() {
+        // DSG Wren (left mid) killed MU Moth (right mid).
+        assert_eq!(detail(json!({}))["fight"], json!({"time": 300.1, "left": 3, "right": 3}));
+        let swapped = detail(json!({"swap_sides": true}))["fight"].clone();
+        assert_eq!((swapped["left"].clone(), swapped["right"].clone()), (json!(3), json!(3)));
+    }
+
+    // (test_cams.py NameTagTests)
+    fn roster() -> Value {
+        json!({"left": [{"slot": 1, "names": ["DSG Atlas"], "champion_name": "Gnar"},
+                        {"slot": 3, "names": ["DSG Wren"], "champion_name": "Ahri"}],
+               "right": [{"slot": 2, "names": ["MU Cinder"], "champion_name": "Vi"},
+                         {"slot": 5, "names": ["MU Brightvale"], "champion_name": "Rakan", "dead": true}]})
+    }
+
+    fn lines(l: &[(&str, (f64, f64, f64, f64))]) -> Vec<(String, (f64, f64, f64, f64))> {
+        l.iter().map(|(t, b)| (t.to_string(), *b)).collect()
+    }
+
+    fn sides(seen: &[Value]) -> Vec<(String, i64)> {
+        seen.iter().map(|p| (p["side"].as_str().unwrap().to_string(), p["slot"].as_i64().unwrap())).collect()
+    }
+
+    #[test]
+    fn normalise_names() {
+        assert_eq!(normalise("KC Yike"), "kcyike");
+        assert_eq!(normalise("Ñoño 01"), "nonool");
+    }
+
+    #[test]
+    fn finds_name_tags() {
+        let l = lines(&[
+            ("DSG Wren", (900.0, 400.0, 80.0, 14.0)),
+            ("MU Cinder", (1300.0, 300.0, 90.0, 14.0)),
+            ("DSG Atlas", (200.0, 700.0, 80.0, 14.0)),
+            ("12", (10.0, 10.0, 10.0, 10.0)),
+        ]);
+        let seen = find_players(&l, &roster());
+        let mut got = sides(&seen);
+        got.sort();
+        assert_eq!(got, [("left".to_string(), 1), ("left".to_string(), 3), ("right".to_string(), 2)]);
+        // Wren is nearer the middle than Atlas
+        assert_eq!(pick_focus(&seen, (960.0, 540.0)), json!({"left": 3, "right": 2}));
+    }
+
+    #[test]
+    fn misread_letter_still_matches() {
+        let seen = find_players(&lines(&[("DSG Wrcn", (900.0, 400.0, 80.0, 14.0)), ("MU Cinbcr", (0.0, 0.0, 1.0, 1.0))]), &roster());
+        assert_eq!(sides(&seen), [("left".to_string(), 3)]); // one letter off, not two
+    }
+
+    #[test]
+    fn dead_players_and_short_names_ignored() {
+        let seen = find_players(&lines(&[("MU Brightvale", (900.0, 400.0, 80.0, 14.0)), ("Vi", (900.0, 500.0, 20.0, 14.0))]), &roster());
+        assert!(seen.is_empty());
+        assert_eq!(pick_focus(&[], (960.0, 540.0)), json!({"left": null, "right": null}));
+    }
+
+    // (test_cams.py HubTests)
+    #[test]
+    fn messages_and_seats() {
+        let hub = Arc::new(hub());
+        let z = json!(0);
+        hub.poll("cam1", Some(&json!("left-2")), true, Some(&json!("Logitech")), Some(&z)).unwrap();
+        hub.poll("viewer", None, false, None, Some(&z)).unwrap();
+        assert_eq!(hub.publishers(), json!({"left-2": {"id": "cam1", "label": "Logitech"}}));
+        let h = hub.clone();
+        let t = std::thread::spawn(move || h.poll("cam1", Some(&json!("left-2")), false, None, Some(&json!(5))).unwrap());
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        hub.send("cam1", "viewer", &json!({"type": "offer", "sdp": "x"}), None).unwrap();
+        let got = t.join().unwrap();
+        assert_eq!(got["messages"], json!([{"type": "offer", "sdp": "x", "from": "viewer"}]));
+        assert!(hub.send("nobody", "viewer", &json!({"type": "offer"}), None).is_err());
+        // A second cam claiming the seat takes it.
+        hub.poll("cam2", Some(&json!("left-2")), true, None, Some(&z)).unwrap();
+        assert_eq!(hub.publishers()["left-2"]["id"], "cam2");
+        assert_eq!(hub.poll("cam1", Some(&json!("left-2")), false, None, Some(&z)).unwrap()["messages"][0]["type"], "replaced");
+        // Swapping teams moves the cam; its next check-in doesn't undo that.
+        hub.swap_sides();
+        assert_eq!(hub.poll("cam2", Some(&json!("left-2")), false, None, Some(&z)).unwrap()["seat"], "right-2");
+        assert!(hub.publishers().get("right-2").is_some());
+    }
+
+    #[test]
+    fn seat_found_by_riot_id() {
+        let roster = json!({"left": [{"name": "Top1"}, {"name": "Jungle1"}, {"name": "Mid1"}, {"name": "Bot1"}, {"name": "Sup1"}],
+                            "right": [{"name": "Top2"}, {"name": "Jüngle2"}, {"name": ""}, {"name": "Bot2"}, {"name": "Sup2"}]});
+        assert_eq!(seat_by_riot_id(Some(&json!("Mid1#NA1")), Some(&roster)).as_deref(), Some("left-3"));
+        assert_eq!(seat_by_riot_id(Some(&json!("jungle2#euw")), Some(&roster)).as_deref(), Some("right-2"));
+        assert_eq!(seat_by_riot_id(Some(&json!("Nobody#NA1")), Some(&roster)), None);
+        assert_eq!(seat_by_riot_id(Some(&json!("#NA1")), Some(&roster)), None);
+        assert_eq!(seat_by_riot_id(Some(&json!("Mid1#NA1")), Some(&json!({}))), None);
+    }
+
+    #[test]
+    fn who_is_on_camera() {
+        let hub = hub();
+        let mut c = cfg(json!({}));
+        let d = json!({"game_time": 305, "fight": {"time": 300.1, "left": 3, "right": 4}});
+        assert_eq!(hub.resolve(&c, &d)["left"], 3); // the latest kill
+        hub.report(&json!({"left": 1, "right": 2}), json!([]), "");
+        let f = hub.resolve(&c, &d);
+        assert_eq!((f["left"].clone(), f["right"].clone()), (json!(3), json!(4))); // held: switched less than 3 s ago
+        c["cams"]["hold"] = json!(0);
+        let f = hub.resolve(&c, &d);
+        assert_eq!((f["left"].clone(), f["right"].clone(), f["why"]["left"].clone()), (json!(1), json!(2), json!("on screen")));
+        c["cams"]["pin"]["right"] = json!(5);
+        assert_eq!(hub.resolve(&c, &d)["right"], 5);
+        c["cams"]["auto"] = json!(false);
+        c["cams"]["pin"]["right"] = json!(0);
+        hub.report(&json!({"left": 4, "right": 4}), json!([]), "");
+        assert_eq!(hub.resolve(&c, &d)["left"], 1); // auto off: stays put
+    }
+
+    // (test_cams.py DirectorTests)
+    struct FakeOcr {
+        size: Mutex<(usize, usize)>,
+    }
+
+    impl Ocr for FakeOcr {
+        fn read(&self, _image: &Img) -> Result<String, String> {
+            Ok(String::new())
+        }
+        fn read_lines(&self, image: &Img) -> Result<Vec<(String, (f64, f64, f64, f64))>, String> {
+            // The crop is the name-tag area at 2x: report a tag at screen
+            // (1000, 500) and one at (300, 600), in crop pixels.
+            *self.size.lock() = (image.w, image.h);
+            let k = 2590.0 / 1680.0; // scaled up, to the most the text recognition takes
+            let to_crop = |x: f64, y: f64| ((x - 120.0) * k, (y - 110.0) * k);
+            let (a, b) = to_crop(1000.0, 500.0);
+            let (c, d) = to_crop(300.0, 600.0);
+            Ok(vec![("MU Cinder".into(), (a, b, 60.0 * k, 14.0 * k)), ("DSG Wren".into(), (c, d, 60.0 * k, 14.0 * k))])
+        }
+    }
+
+    #[test]
+    fn reads_tags_where_they_are_on_screen() {
+        let d = tempfile::tempdir().unwrap();
+        let config = Arc::new(crate::config::Config::open(&d.path().join("config.json"), d.path()).unwrap());
+        let roster = detail(json!({}))["roster"].clone();
+        let director = Director::new(config, Box::new(move || Some(roster.clone())), Box::new(|_, _| Ok(())));
+        let fake = Arc::new(FakeOcr { size: Mutex::new((0, 0)) });
+        director.set_ocr(fake.clone());
+        crate::ocr::set_capture(Some(Box::new(|_, _| Ok((Img::new(1920, 1080, 3, 0), 1080.0)))));
+        let r = director.read_once();
+        crate::ocr::set_capture(None);
+        let (focus, seen, _, _) = r.unwrap();
+        assert_eq!(*fake.size.lock(), (2590, round0(690.0 * 2590.0 / 1680.0) as usize));
+        assert_eq!(focus, json!({"left": 3, "right": 2}));
+        let tag = seen.iter().find(|p| p["side"] == "right").unwrap();
+        assert_eq!((tag["x"].clone(), tag["y"].clone()), (json!(1030), json!(507))); // centre of the tag, in screen pixels
+    }
+}

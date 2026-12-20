@@ -109,3 +109,47 @@ pub fn handle(req: &Req, data_dir: &Path) -> Option<Resp> {
         Err(e) => send(400, &json!({"error": e})),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // (test_startpick.py StartPickTest: the screen's memory; the routes
+    // themselves are in difftest/lol-pages.json)
+    #[test]
+    fn defaults_show_the_screen() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(load(d.path()), json!({"last": null, "auto": false}));
+        assert_eq!(skip_to(d.path(), ""), None);
+    }
+
+    #[test]
+    fn auto_opens_the_last_client() {
+        let d = tempfile::tempdir().unwrap();
+        save(d.path(), &json!({"last": "observer", "auto": true})).unwrap();
+        assert_eq!(skip_to(d.path(), ""), Some("/observer"));
+        save(d.path(), &json!({"last": "gfx"})).unwrap();
+        assert_eq!(skip_to(d.path(), ""), Some("/control"));
+        assert!(d.path().join("start.json").exists());
+    }
+
+    #[test]
+    fn change_client_link_always_shows_it() {
+        let d = tempfile::tempdir().unwrap();
+        save(d.path(), &json!({"last": "gfx", "auto": true})).unwrap();
+        assert_eq!(skip_to(d.path(), "pick=1"), None);
+    }
+
+    #[test]
+    fn auto_without_a_last_client_shows_it() {
+        let d = tempfile::tempdir().unwrap();
+        save(d.path(), &json!({"auto": true})).unwrap();
+        assert_eq!(skip_to(d.path(), ""), None);
+    }
+
+    #[test]
+    fn bad_values_are_ignored() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(save(d.path(), &json!({"last": "hacker", "auto": "yes", "x": 1})).unwrap(), json!({"last": null, "auto": false}));
+    }
+}

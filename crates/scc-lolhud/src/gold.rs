@@ -649,6 +649,25 @@ mod tests {
         assert!(d.champion(&json!(0)).is_none());
     }
 
+    // (test_cooldowns.py SpellIcons, as the Python asserts them)
+    #[test]
+    fn plain_and_upgraded_smite() {
+        let d = dd();
+        assert!(d.spell_icon_by_name("GeneratedTip_SummonerSpell_SummonerFlash_DisplayName", "").ends_with("/16.24.1/img/spell/SummonerFlash.png"));
+        assert!(d.spell_icon_by_name("GeneratedTip_SummonerSpell_SummonerSmiteAvatarOffensive_DisplayName", "").contains("1101_smite"));
+        assert!(d.spell_icon_by_name("GeneratedTip_SummonerSpell_S5_SummonerSmiteDuel_DisplayName", "").ends_with("/SummonerSmite.png"));
+    }
+
+    #[test]
+    fn mega_gnar_picture() {
+        let d = dd();
+        let p = json!({"rawChampionName": "game_character_displayname_Gnar", "championName": "Gnar"});
+        assert!(d.champion_icon(&p, Some("mega")).contains("gnarbig"));
+        assert!(d.champion_icon(&p, None).ends_with("/champion/Gnar.png"));
+        let f = json!({"rawChampionName": "game_character_displayname_FiddleSticks", "championName": "Fiddlesticks"});
+        assert!(d.champion_icon(&f, None).ends_with("/champion/Fiddlesticks.png"));
+    }
+
     #[test]
     fn item_values() {
         let p = json!({"items": [{"itemID": 1, "price": 300, "count": 2}, {"itemID": 2, "price": 0}]});
