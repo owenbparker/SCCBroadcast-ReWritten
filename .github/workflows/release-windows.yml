@@ -138,6 +138,7 @@ jobs:
             if (-not (Test-Path "$app\$f")) { throw "$f missing from the build" }
           }
           & "$app\SCCBroadcastEngine.exe" --part nope; if ($LASTEXITCODE -eq 0) { throw "--part with an unknown part should fail" }
+          $global:LASTEXITCODE = 0   # (the failing --part above is the expected result)
 
       - uses: actions/upload-artifact@v4
         with:

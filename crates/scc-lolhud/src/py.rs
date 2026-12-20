@@ -296,7 +296,10 @@ mod tests {
         assert_eq!(fmt_g(1234567.0), "1.23457e+06");
         assert_eq!(repr_str("a'b"), "\"a'b\"");
         assert_eq!(repr(&json!(null)), "None");
+        #[cfg(not(windows))]
         assert_eq!(normpath("/a/b/../c/./d"), "/a/c/d");
+        #[cfg(windows)]
+        assert_eq!(normpath("/a/b/../c/./d"), "\\a\\c\\d");
         assert_eq!(int(Some(&json!(12.9))), 12);
         assert_eq!(float_strict(&json!("x")).unwrap_err(), "could not convert string to float: 'x'");
     }
