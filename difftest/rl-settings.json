@@ -1,0 +1,453 @@
+{
+ "part": "rl",
+ "port": 8781,
+ "why_ignored": "app.data_dir, app.csv.folder/default: each app has its own temporary data folder; gfx_engine.hud_id: a random ID made at the first start; app.update.current: 'dev' vs the Rust version; updated / *.time / now / *.age / at / installed / preview.at: the clock",
+ "ignore": [
+  "app.data_dir",
+  "app.csv.folder",
+  "app.csv.default",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "app.update.current",
+  "game.updated",
+  "updated",
+  "*.time",
+  "now",
+  "*.age",
+  "app.look.at",
+  "app.look.installed",
+  "at",
+  "installed"
+ ],
+ "steps": [
+  {
+   "method": "POST",
+   "path": "/api/logo",
+   "body": {
+    "name": "My Team!.png",
+    "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "side": "left"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/logos/My%20Team.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "POST",
+   "path": "/api/logo",
+   "body": {
+    "name": "x",
+    "data": "data:image/gif;base64,AAAA"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/logo",
+   "body": {
+    "name": null,
+    "data": "data:image/svg+xml;base64,PHN2Zy8+",
+    "side": "middle"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/sponsor",
+   "body": {
+    "name": "../Sponsor.webp",
+    "data": "data:image/webp;base64,UklGRg=="
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/sponsor",
+   "body": {
+    "data": "nope"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "left": {
+     "name": "SAINTS",
+     "color": "#123456"
+    },
+    "right": {
+     "name": "FUEL",
+     "color": "#F26522"
+    },
+    "best_of": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/clear-stats",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/csv",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/csv",
+   "body": {
+    "on": 0,
+    "folder": ""
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/csv",
+   "body": {
+    "folder": null
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader",
+   "body": {
+    "enabled": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/statsapi/enable",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "links": [
+     {
+      "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "link": "https://vdo.ninja/?view=abc"
+     },
+     "junk",
+     {
+      "name": null,
+      "link": 5
+     },
+     {
+      "name": "0",
+      "link": "x"
+     },
+     {
+      "name": "1",
+      "link": "x"
+     },
+     {
+      "name": "2",
+      "link": "x"
+     },
+     {
+      "name": "3",
+      "link": "x"
+     },
+     {
+      "name": "4",
+      "link": "x"
+     },
+     {
+      "name": "5",
+      "link": "x"
+     },
+     {
+      "name": "6",
+      "link": "x"
+     },
+     {
+      "name": "7",
+      "link": "x"
+     },
+     {
+      "name": "8",
+      "link": "x"
+     },
+     {
+      "name": "9",
+      "link": "x"
+     },
+     {
+      "name": "10",
+      "link": "x"
+     },
+     {
+      "name": "11",
+      "link": "x"
+     },
+     {
+      "name": "12",
+      "link": "x"
+     },
+     {
+      "name": "13",
+      "link": "x"
+     },
+     {
+      "name": "14",
+      "link": "x"
+     },
+     {
+      "name": "15",
+      "link": "x"
+     },
+     {
+      "name": "16",
+      "link": "x"
+     },
+     {
+      "name": "17",
+      "link": "x"
+     },
+     {
+      "name": "18",
+      "link": "x"
+     },
+     {
+      "name": "19",
+      "link": "x"
+     }
+    ],
+    "hidden": [
+     "Bob"
+    ],
+    "on": false,
+    "other": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "links": "ab"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "links": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "on": true,
+    "links": []
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stinger/remove",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/stinger/preview",
+   "body": {
+    "team": 1
+   },
+   "ignore": [
+    "preview.at"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/stinger/preview",
+   "body": {
+    "team": "1"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/look/check",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/look/upload",
+   "body": {
+    "name": "nothing"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/look/upload",
+   "body": {
+    "name": "bad.zip",
+    "data": "data:application/zip;base64,bm90IGEgemlw"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/look/upload",
+   "body": {
+    "name": "C:\\exports\\My Look.zip",
+    "data": "data:application/zip;base64,UEsDBBQAAAAAALYZlF1xU1EPXwAAAF8AAAAKAAAAaW5kZXguaHRtbDxodG1sPjxoZWFkPjx0aXRsZT5NeSBsb29rPC90aXRsZT48L2hlYWQ+PGJvZHk+PHNjcmlwdCBzcmM9J3J1bnRpbWUuanMnPjwvc2NyaXB0PjwvYm9keT48L2h0bWw+UEsDBBQAAAAAALYZlF12JN4+FQAAABUAAAALAAAAZ2Z4LWRhdGEuanN3aW5kb3cuR0ZYX0RBVEEgPSB7fTtQSwMEFAAAAAAAthmUXfU9wy4XAAAAFwAAAAoAAABydW50aW1lLmpzY29uc29sZS5sb2coJ3J1bnRpbWUnKTtQSwMEFAAAAAAAthmUXYlP2xYHAAAABwAAAAkAAABpbWcvYS50eHRwaWN0dXJlUEsDBBQAAAAAALYZlF0fKKpnAgAAAAIAAAANAAAALi4vZXNjYXBlLnR4dG5vUEsBAhQDFAAAAAAAthmUXXFTUQ9fAAAAXwAAAAoAAAAAAAAAAAAAAIABAAAAAGluZGV4Lmh0bWxQSwECFAMUAAAAAAC2GZRddiTePhUAAAAVAAAACwAAAAAAAAAAAAAAgAGHAAAAZ2Z4LWRhdGEuanNQSwECFAMUAAAAAAC2GZRd9T3DLhcAAAAXAAAACgAAAAAAAAAAAAAAgAHFAAAAcnVudGltZS5qc1BLAQIUAxQAAAAAALYZlF2JT9sWBwAAAAcAAAAJAAAAAAAAAAAAAACAAQQBAABpbWcvYS50eHRQSwECFAMUAAAAAAC2GZRdHyiqZwIAAAACAAAADQAAAAAAAAAAAAAAgAEyAQAALi4vZXNjYXBlLnR4dFBLBQYAAAAABQAFABsBAABfAQAAAAA="
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/overlay",
+   "compare": "text"
+  },
+  {
+   "method": "GET",
+   "path": "/look/",
+   "compare": "text"
+  },
+  {
+   "method": "GET",
+   "path": "/look/img/a.txt",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/look/../config.json"
+  },
+  {
+   "method": "GET",
+   "path": "/look/missing.png"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "look": {
+     "use": false
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/overlay",
+   "compare": "bytes"
+  },
+  {
+   "method": "POST",
+   "path": "/api/look/remove",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/look/index.html"
+  },
+  {
+   "method": "POST",
+   "path": "/api/overlay-window",
+   "body": {
+    "open": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/check",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/install",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/rollback",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/demo",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": "ab"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": [
+     [
+      "Nothing",
+      {}
+     ],
+     [
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": []
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": []
+   },
+   "client": "lan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/list",
+   "body": {},
+   "client": "lan"
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  }
+ ],
+ "files_after": [
+  "rlhud/config.json",
+  "rlhud/look.json"
+ ]
+}

@@ -173,15 +173,14 @@ impl HudApp {
             let eng = engine.clone();
             let stinger = ReplayStinger::start(config.clone(), dirs.clone(), Box::new(move || Some(eng.clone())), Box::new(changed.clone()), log.clone());
             // Which team is on Blue / Orange, and a won game into the series, read from the game.
-            // (its swap in the background: the engine's Global swaps too, over the network)
+            // (the engine's Global swaps too, over the network: that part in the
+            // background. The HUD's own sides swap at once, before the message's
+            // stats go to CSV, as the Python's swap thread nearly always got to first.)
             let w = me.clone();
             let swap = move || {
-                let w = w.clone();
-                let _ = std::thread::Builder::new().name("auto-swap".into()).spawn(move || {
-                    if let Some(a) = w.upgrade() {
-                        a.swap_sides(true);
-                    }
-                });
+                let Some(a) = w.upgrade() else { return };
+                a.swap_sides(false);
+                let _ = std::thread::Builder::new().name("auto-swap".into()).spawn(move || a.engine.swap_global());
             };
             let l = log.clone();
             let eng = engine.clone();
@@ -1048,7 +1047,12 @@ pub fn post_json(url: &str, body: &Value, timeout: f64) -> Result<(), String> {
                 Err(ureq::http::StatusCode::from_u16(code).ok().and_then(|s| s.canonical_reason()).unwrap_or("").to_string())
             }
         }
-        Err(ureq::Error::Io(io)) => Err(enginelink::py_oserror(&io)),
+        Err(ureq::Error::Io(io)) if !io.to_string().starts_with("failed to lookup address information") => Err(enginelink::py_oserror(&io)),
+        Err(ureq::Error::HostNotFound | ureq::Error::Io(_)) => Err(if cfg!(windows) {
+            "[Errno 11001] getaddrinfo failed".into()
+        } else {
+            "[Errno -2] Name or service not known".into()
+        }),
         Err(ureq::Error::Timeout(_)) => Err("timed out".into()),
         Err(ureq::Error::ConnectionFailed) => Err(if cfg!(windows) {
             "[WinError 10061] No connection could be made because the target machine actively refused it".into()

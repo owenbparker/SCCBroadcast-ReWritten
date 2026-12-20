@@ -1,0 +1,115 @@
+{
+ "part": "rl",
+ "port": 8781,
+ "why_ignored": "app.data_dir, app.csv.folder/default: each app's own temporary data folder; gfx_engine.hud_id: random; app.update.current: 'dev' vs the Rust version; updated / *.time / now / *.age / *.at / date / opened / started / last_written / ended / last_game_won.at: the clock. The CSV files are compared as the mock copies them into csv-normalised/ (dates and times out). app.csv.match / matches.*.file: the match file's name has the minute it started in it.",
+ "ignore": [
+  "app.data_dir",
+  "app.csv.folder",
+  "app.csv.default",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "app.update.current",
+  "game.updated",
+  "updated",
+  "*.time",
+  "now",
+  "*.age",
+  "*.at",
+  "at",
+  "installed",
+  "app.csv.last_write",
+  "app.csv.written_at",
+  "date",
+  "opened",
+  "ended",
+  "app.stats.age",
+  "last_game_won.at",
+  "last_written",
+  "started",
+  "app.csv.match",
+  "matches.*.file"
+ ],
+ "files": {
+  "rlhud/config.json": {
+   "stats_api": {
+    "read": true,
+    "host": "127.0.0.1",
+    "port": 18725,
+    "web_port": 18724
+   },
+   "left": {
+    "name": "FUEL",
+    "tricode": "FUEL",
+    "color": "#F26522",
+    "wins": 0
+   },
+   "right": {
+    "name": "SAINTS",
+    "tricode": "SNTS",
+    "color": "#1BA9F5",
+    "wins": 0
+   },
+   "best_of": 5,
+   "names": {
+    "DRALII": "Dralii",
+    "ZEN": "zen"
+   }
+  }
+ },
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{here}/difftest/fixtures/rl/mock_statsapi.py",
+   "18724",
+   "ws",
+   "8781"
+  ],
+  "port": 18724,
+  "settle": 0.2
+ },
+ "steps": [
+  {
+   "sleep": 2.6
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "sleep": 4.2
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "sleep": 6.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/clear-stats",
+   "body": {}
+  },
+  {
+   "sleep": 0.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  }
+ ],
+ "files_after": [
+  "rlhud/config.json",
+  "rlhud/csv-export.json",
+  "rlhud/csv-normalised/names.txt",
+  "rlhud/csv-normalised/Live - players.csv",
+  "rlhud/csv-normalised/All matches.csv",
+  "rlhud/csv-normalised/All players.csv",
+  "rlhud/csv-normalised/All goals.csv",
+  "rlhud/csv-normalised/match-1.csv"
+ ]
+}

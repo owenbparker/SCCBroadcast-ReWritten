@@ -1,0 +1,227 @@
+{
+  "part": "rl",
+  "port": 8781,
+  "why_ignored": "app.data_dir, app.csv.folder, app.csv.default: each app has its own temporary data folder; config.gfx_engine.hud_id: a random ID made at the first start; app.update.current: the Python app says 'dev', the Rust app its version; *.updated / *.time / now / *.age: the clock; /look-live.js: only its status (Python's mimetypes says application/javascript on this Linux box, text/javascript on Windows and in the Rust app)",
+  "ignore": [
+    "app.data_dir",
+    "app.csv.folder",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "app.update.current",
+    "game.updated",
+    "updated",
+    "*.time",
+    "now",
+    "*.age",
+    "app.csv.default"
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/start",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/control",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/observer",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/overlay",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/overlay-classic",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/spectated-cam",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/overlay-gerrit2026",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/overlay-newgerrit",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/look-live.js",
+      "compare": "status_only"
+    },
+    {
+      "method": "GET",
+      "path": "/fonts/Saira-ExtraBoldItalic.ttf",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/designs/gerrit2026/bar.png",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/designs/newgerrit/sponsor-bg.jpg",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/builtin-stinger/SCC_Replay.webm",
+      "compare": "status"
+    },
+    {
+      "method": "GET",
+      "path": "/nothing-here.js"
+    },
+    {
+      "method": "GET",
+      "path": "/../config.json"
+    },
+    {
+      "method": "GET",
+      "path": "/look/index.html"
+    },
+    {
+      "method": "GET",
+      "path": "/look/x.png"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log?after=999999"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=nonsense%20%20"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=127.0.0.1:1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check",
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "design": "gerrit2026"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/overlay",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "design": "newgerrit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/overlay",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "design": "nonsense"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/overlay",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "design": "classic",
+        "show": {
+          "replay_cams": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/nothing",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": "not json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "x": 1
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "nobody"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "gfx"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": null
+      }
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/state",
+      "compare": "status"
+    }
+  ],
+  "files_after": [
+    "rlhud/config.json"
+  ]
+}

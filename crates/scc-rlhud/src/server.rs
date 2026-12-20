@@ -70,7 +70,7 @@ pub fn check_gfx(text: &str) -> Value {
     };
     // Straight to the GFX PC on the network, never through a web proxy.
     let got = scc_shared::enginelink::http_get(&format!("{}/api/state", base), 3.0)
-        .map_err(|e| net_reason(&e))
+        .map_err(|e| e.reason())
         .and_then(|b| scc_core::pyjson::loads(&String::from_utf8_lossy(&b)).map_err(|e| e.to_string()));
     match got {
         Ok(v) if v.get("game").is_some() => json!({"ok": true, "overlay": format!("{}/overlay", base)}),
@@ -78,15 +78,6 @@ pub fn check_gfx(text: &str) -> Value {
         Err(reason) => json!({"ok": false, "error": format!(
             "Can't reach the HUD at {} ({}). Check the address, that Rocket League HUD is running there, and that \"Let other PCs on the network read the HUD\" is ticked.",
             base, reason)}),
-    }
-}
-
-/// `getattr(e, "reason", e)` of a urllib error.
-fn net_reason(e: &scc_shared::enginelink::NetErr) -> String {
-    use scc_shared::enginelink::NetErr;
-    match e {
-        NetErr::Http { code, reason, .. } => format!("HTTP Error {}: {}", code, reason),
-        other => other.to_string(),
     }
 }
 
