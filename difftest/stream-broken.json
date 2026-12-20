@@ -1,0 +1,47 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {
+    "PATH": "{here}/difftest/fakes/multistream"
+  },
+  "settle": 1.0,
+  "stop_wait": 1.0,
+  "why_ignored": "time: the clock",
+  "ignore": [
+    "lines.*.time"
+  ],
+  "files": {
+    "multistream/config.json": {
+      "$copy": "difftest/fixtures/stream-broken-config.json"
+    }
+  },
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log",
+      "ignore": [
+        "lines.3.message",
+        "lines.4.message"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "key": "k"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "multistream/config.json"
+  ]
+}

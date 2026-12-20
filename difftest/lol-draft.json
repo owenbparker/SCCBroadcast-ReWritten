@@ -1,0 +1,885 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id",
+    "app.draft.reader"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f2"
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/fearless/record",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": {
+          "active": true,
+          "phase": "FINALIZATION",
+          "timer_left": 10,
+          "timer_infinite": false,
+          "turn": "",
+          "blue": {
+            "picks": [
+              {
+                "cell": 0,
+                "champion": 62,
+                "name": "P0",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 1,
+                "champion": 0,
+                "name": "P1",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 2,
+                "champion": 0,
+                "name": "P2",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 3,
+                "champion": 0,
+                "name": "P3",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 4,
+                "champion": 0,
+                "name": "P4",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 157,
+                "active": false
+              }
+            ]
+          },
+          "red": {
+            "picks": [
+              {
+                "cell": 5,
+                "champion": 0,
+                "name": "P5",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 6,
+                "champion": 0,
+                "name": "P6",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 7,
+                "champion": 0,
+                "name": "P7",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 8,
+                "champion": 0,
+                "name": "P8",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 9,
+                "champion": 0,
+                "name": "P9",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 238,
+                "active": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft/",
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": {
+          "active": true,
+          "phase": "FINALIZATION",
+          "timer_left": 10,
+          "timer_infinite": false,
+          "turn": "",
+          "blue": {
+            "picks": [
+              {
+                "cell": 0,
+                "champion": 62,
+                "name": "P0",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 1,
+                "champion": 103,
+                "name": "P1",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 2,
+                "champion": 145,
+                "name": "P2",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 3,
+                "champion": 254,
+                "name": "P3",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 4,
+                "champion": 111,
+                "name": "P4",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 157,
+                "active": false
+              }
+            ]
+          },
+          "red": {
+            "picks": [
+              {
+                "cell": 5,
+                "champion": 516,
+                "name": "P5",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 6,
+                "champion": 150,
+                "name": "P6",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 7,
+                "champion": 268,
+                "name": "P7",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 8,
+                "champion": 222,
+                "name": "P8",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 9,
+                "champion": 497,
+                "name": "P9",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 238,
+                "active": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "app.draft.reader"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": {
+          "active": true,
+          "phase": "FINALIZATION",
+          "timer_left": 10,
+          "timer_infinite": false,
+          "turn": "",
+          "blue": {
+            "picks": [
+              {
+                "cell": 0,
+                "champion": 62,
+                "name": "P0",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 1,
+                "champion": 103,
+                "name": "P1",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 2,
+                "champion": 145,
+                "name": "P2",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 3,
+                "champion": 254,
+                "name": "P3",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 4,
+                "champion": 111,
+                "name": "P4",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 157,
+                "active": false
+              }
+            ]
+          },
+          "red": {
+            "picks": [
+              {
+                "cell": 5,
+                "champion": 516,
+                "name": "P5",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 6,
+                "champion": 150,
+                "name": "P6",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 7,
+                "champion": 268,
+                "name": "P7",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 8,
+                "champion": 222,
+                "name": "P8",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 9,
+                "champion": 497,
+                "name": "P9",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 238,
+                "active": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/fearless/record",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": {
+          "active": true,
+          "phase": "FINALIZATION",
+          "timer_left": 10,
+          "timer_infinite": false,
+          "turn": "",
+          "blue": {
+            "picks": [
+              {
+                "cell": 0,
+                "champion": 0,
+                "name": "P0",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 1,
+                "champion": 0,
+                "name": "P1",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 2,
+                "champion": 0,
+                "name": "P2",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 3,
+                "champion": 0,
+                "name": "P3",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 4,
+                "champion": 0,
+                "name": "P4",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 0,
+                "active": false
+              }
+            ]
+          },
+          "red": {
+            "picks": [
+              {
+                "cell": 5,
+                "champion": 0,
+                "name": "P5",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 6,
+                "champion": 0,
+                "name": "P6",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 7,
+                "champion": 0,
+                "name": "P7",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 8,
+                "champion": 0,
+                "name": "P8",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 9,
+                "champion": 0,
+                "name": "P9",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 0,
+                "active": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "draft": {
+          "delay_on": true,
+          "delay": 30,
+          "layout": "lec",
+          "coach_left": "Coach"
+        },
+        "fearless": {
+          "show": false
+        },
+        "swap_sides": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "draft": {
+          "delay_on": false,
+          "layout": "zzz"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    {
+      "method": "GET",
+      "path": "/draft",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": {
+          "active": true,
+          "phase": "FINALIZATION",
+          "timer_left": 10,
+          "timer_infinite": false,
+          "turn": "",
+          "blue": {
+            "picks": [
+              {
+                "cell": 0,
+                "champion": 516,
+                "name": "P0",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 1,
+                "champion": 150,
+                "name": "P1",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 2,
+                "champion": 268,
+                "name": "P2",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 3,
+                "champion": 222,
+                "name": "P3",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 4,
+                "champion": 497,
+                "name": "P4",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 0,
+                "active": false
+              }
+            ]
+          },
+          "red": {
+            "picks": [
+              {
+                "cell": 5,
+                "champion": 62,
+                "name": "P5",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 6,
+                "champion": 103,
+                "name": "P6",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 7,
+                "champion": 145,
+                "name": "P7",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 8,
+                "champion": 254,
+                "name": "P8",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              },
+              {
+                "cell": 9,
+                "champion": 111,
+                "name": "P9",
+                "spell1": 4,
+                "spell2": 14,
+                "position": "",
+                "active": false,
+                "locked": true
+              }
+            ],
+            "bans": [
+              {
+                "champion": 0,
+                "active": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/ingest",
+      "body": {
+        "draft": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "app.draft.reader"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/fearless/remove",
+      "body": {
+        "index": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/fearless/remove",
+      "body": {
+        "index": -1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "left": {
+          "wins": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "left": {
+          "wins": 0
+        },
+        "right": {
+          "wins": 0
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/fearless/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/logo",
+      "body": {
+        "filename": "cup.png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/logo",
+      "body": {
+        "filename": "cup.bmp",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/logo",
+      "body": {
+        "filename": "cup.png"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/draft/demo",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    }
+  ],
+  "files_after": [
+    "lolhud/config.json",
+    "lolhud/logos/cup.png"
+  ]
+}

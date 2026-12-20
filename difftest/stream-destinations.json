@@ -1,0 +1,333 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {
+    "PATH": "{here}/difftest/fakes/multistream"
+  },
+  "settle": 1.0,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since / finished / live_since: the clock; destinations.6.id / 7.id: a new RTMP destination's id is random (rtmp-xxxxxx); the Python drops the connection on a body that isn't an object (an uncaught AttributeError), so that isn't compared",
+  "ignore": [
+    "lines.*.time",
+    "relay.ingest.since",
+    "test.finished",
+    "relay.outputs.*.live_since",
+    "destinations.6.id",
+    "destinations.7.id",
+    "relay.outputs.6.id",
+    "relay.outputs.7.id"
+  ],
+  "files": {
+    "multistream/config.json": {
+      "destinations": [
+        {
+          "id": "twitch",
+          "platform": "twitch",
+          "name": "Twitch",
+          "enabled": false,
+          "server": "rtmp://old.example/app",
+          "key": "old",
+          "video": "copy",
+          "bitrate": 6000,
+          "account": "SCC",
+          "chat": "scc"
+        },
+        {
+          "id": "youtube",
+          "platform": "youtube"
+        },
+        {
+          "platform": "x",
+          "name": "no id: dropped"
+        },
+        "not a destination",
+        {
+          "id": "kick",
+          "platform": "custom",
+          "name": "Kick",
+          "server": "rtmps://fa1.example:443/app",
+          "key": "sk_1",
+          "video": "encode",
+          "bitrate": "abc"
+        },
+        {
+          "id": "x",
+          "platform": "x",
+          "name": "X",
+          "enabled": false,
+          "server": "",
+          "key": "",
+          "video": "copy",
+          "bitrate": 6000
+        },
+        {
+          "id": "old",
+          "platform": "mixer",
+          "name": ""
+        },
+        {
+          "id": "facebook",
+          "platform": "facebook"
+        }
+      ],
+      "tokens": {
+        "twitch": "refresh"
+      },
+      "profiles": [
+        {
+          "name": "Main"
+        }
+      ],
+      "profile": "Main",
+      "encoder": "auto"
+    }
+  },
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "key": " live_123\n​ "
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "key": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "key": "rtmp://live.twitch.tv/app/live_9_x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "key": "rtmp://live.twitch.tv/"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "key": "RTMPS://x.example"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "enabled": 1,
+        "video": "crop",
+        "bitrate": "4500"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "video": "sideways"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "video": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "bitrate": "fast"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "bitrate": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "bitrate": 99999
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "bitrate": 12.9
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "bitrate": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "bitrate": " 1_000 "
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "server": "http://wrong.example"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "server": "  rtmp://wrong.example/app  ",
+        "name": "  "
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "twitch",
+        "name": 5,
+        "enabled": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "x",
+        "key": "rtmps://x.example:443/live/abc",
+        "enabled": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "x",
+        "key": "rtmp://x2.example/app/k2",
+        "server": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "x",
+        "server": "rtmp://x3.example/app"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "facebook",
+        "key": "FB-1234-0-Abc?s_bl=1&s_ps=1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "id": "nothing-like-it",
+        "platform": "foo",
+        "name": "Foo"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "platform": "custom",
+        "name": "Kick 2",
+        "server": "rtmps://k.example/app",
+        "key": "s"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "platform": "custom",
+        "server": "ftp://k.example/app"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination",
+      "body": {
+        "platform": "tiktok"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination/remove",
+      "body": {
+        "id": "foo"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination/remove",
+      "body": {
+        "id": "not there"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination/remove",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/destination/remove"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log"
+    }
+  ],
+  "files_after": [
+    "multistream/config.json"
+  ]
+}

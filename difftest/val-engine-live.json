@@ -1,0 +1,174 @@
+{
+  "part": "val",
+  "port": 8778,
+  "why_ignored": "updated_at, *.age, riot.received: the clock; app.data_dir, output_dir, recorder.folder: each app's own temporary data folder; gfx_engine.hud_id: random; app.update.current: 'dev' in the Python app; game.match.timer / agent_select.timer: the clock; engine_id: the helper GFX Engine's random ID",
+  "ignore": [
+    "updated_at",
+    "app.data_dir",
+    "output_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "app.update.current",
+    "*.time",
+    "app.feed.age",
+    "app.riot.received",
+    "app.reader.age",
+    "app.recorder.folder",
+    "app.feed.sources.*",
+    "agent_select.timer",
+    "app.engine.age",
+    "age",
+    "*.age",
+    "engine.last_sent",
+    "*.sent_at",
+    "engine_id",
+    "config.gfx_engine.engine_id",
+    "gfx_engine.engine_id"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{py_app}/SCCBroadcastEngine.py",
+      "--part",
+      "engine"
+    ],
+    "port": 18796,
+    "files": {
+      "gfxengine/settings.json": {
+        "http_port": 18796,
+        "allow_network": false,
+        "require_key": false
+      }
+    }
+  },
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "screen",
+        "match": {
+          "round": 1,
+          "phase": "buy",
+          "score": {
+            "left": 0,
+            "right": 0
+          },
+          "attackers": "left",
+          "map": "Lotus"
+        },
+        "players": [
+          {
+            "team": "left",
+            "slot": 1,
+            "agent": "Jett",
+            "name": "TenZ",
+            "health": 100,
+            "credits": 800
+          },
+          {
+            "team": "left",
+            "slot": 2,
+            "agent": "Omen",
+            "name": "zekkenn"
+          },
+          {
+            "team": "right",
+            "slot": 1,
+            "agent": "Raze",
+            "name": "Boaster",
+            "kills": 0
+          },
+          {
+            "team": "right",
+            "slot": 2,
+            "agent": "Sova",
+            "health": 0
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/connect",
+      "body": {
+        "url": "http://127.0.0.1:18796"
+      }
+    },
+    {
+      "sleep": 1.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/roster",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/link",
+      "body": {
+        "side": "left",
+        "player": 0,
+        "ign": "TenZ"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/use-global",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "screen",
+        "match": {
+          "round": 1,
+          "phase": "combat",
+          "score": {
+            "left": 0,
+            "right": 0
+          }
+        },
+        "players": [
+          {
+            "team": "left",
+            "slot": 1,
+            "kills": 1,
+            "credits": 200
+          },
+          {
+            "team": "right",
+            "slot": 1,
+            "kills": 1,
+            "deaths": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/disconnect",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    }
+  ],
+  "files_after": [
+    "valhud/config.json"
+  ]
+}

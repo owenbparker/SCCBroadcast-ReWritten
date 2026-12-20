@@ -1,0 +1,420 @@
+{
+ "part": "shell",
+ "why_ignored": "as shell-basics; app.version/app_version: each app's own version; show times depend on the clock; the EA FC HUD's own state (its own difftests cover it) only through what Companion reads from it; right after switching the HUD on or restarting it the Rust part is already on while the Python one is still starting/stopping (only those replies' part status); gfx_engine.hud_id: random",
+ "ignore": [
+  "app.app_dir",
+  "app.data_dir",
+  "update",
+  "engine.error",
+  "engine_error",
+  "imported.when",
+  "browser.code",
+  "app.version",
+  "variables.app_version",
+  "variables.ros_left",
+  "variables.ros_elapsed",
+  "variables.ros_next_at",
+  "error_engine",
+  "gfx_engine.hud_id"
+ ],
+ "files": {
+  "shell/run-of-show.json": {
+   "templates": [],
+   "auto": false,
+   "show": {
+    "template_id": "",
+    "template_name": "",
+    "match": {
+     "team1": "Alpha",
+     "team2": "Bravo"
+    },
+    "match_key": "||Alpha|Bravo|",
+    "current": -1,
+    "times": {},
+    "built": 1,
+    "segments": [
+     {
+      "id": "a1",
+      "title": "Open",
+      "notes": "",
+      "color": "#ffffff",
+      "mins": 5,
+      "game": false,
+      "graphics": [
+       "Nope graphic"
+      ],
+      "block": "Pre",
+      "block_color": "#bf5af2",
+      "map": null
+     },
+     {
+      "id": "a2",
+      "title": "Map 1",
+      "notes": "",
+      "color": "#ffffff",
+      "mins": 30,
+      "game": true,
+      "graphics": [],
+      "block": "Maps",
+      "block_color": "#bf5af2",
+      "map": 1
+     },
+     {
+      "id": "a3",
+      "title": "Close",
+      "notes": "",
+      "color": "#ffffff",
+      "mins": 0,
+      "game": false,
+      "graphics": [],
+      "block": "Post",
+      "block_color": "#bf5af2",
+      "map": null
+     }
+    ]
+   }
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/companion"
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "bogus"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "engine",
+    "action": "take"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.cue"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.next"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.cue"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.next"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.cue"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.prev"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.auto"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.auto",
+    "mode": "on"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.auto",
+    "mode": "off"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.auto",
+    "mode": "maybe"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.bogus"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "ros_go",
+    "index": 2
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "ros_go",
+    "index": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "ros_go"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.reset"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "part.engine"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "part.bogus"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "part.eafc",
+    "mode": "off"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "val.demo"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "nothing.at_all"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "value",
+    "id": "val.x",
+    "value": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "value",
+    "id": "lol.bg_speed",
+    "how": "set",
+    "value": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "part.eafc",
+    "mode": "on"
+   },
+   "ignore": [
+    "parts.8.status",
+    "variables.part_eafc",
+    "controls.eafc.*",
+    "variables.eafc_half",
+    "controls.part.eafc.on"
+   ]
+  },
+  {
+   "sleep": 3
+  },
+  {
+   "method": "GET",
+   "path": "/api/companion"
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "eafc.half"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "eafc.half",
+    "mode": "on"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "eafc.cams",
+    "mode": "off"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "eafc.cam_left",
+    "mode": "toggle"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "eafc.bogus"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/companion",
+   "headers": {
+    "X-SCCBE-Remote": "http://192.168.2.40:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "ros.reset"
+   },
+   "headers": {
+    "X-SCCBE-Remote": "http://pc:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "part.eafc.restart"
+   },
+   "ignore": [
+    "parts.8.status",
+    "variables.part_eafc",
+    "controls.eafc.*",
+    "variables.eafc_half",
+    "controls.part.eafc.on"
+   ]
+  },
+  {
+   "sleep": 10
+  },
+  {
+   "method": "POST",
+   "path": "/api/companion",
+   "body": {
+    "do": "control",
+    "id": "part.eafc",
+    "mode": "toggle"
+   },
+   "ignore": [
+    "parts.8.status",
+    "variables.part_eafc"
+   ]
+  },
+  {
+   "sleep": 8
+  },
+  {
+   "method": "GET",
+   "path": "/api/companion"
+  }
+ ],
+ "files_after": [
+  "shell/run-of-show.json",
+  "eafchud/config.json",
+  "shell/settings.json"
+ ]
+}

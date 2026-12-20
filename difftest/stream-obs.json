@@ -1,0 +1,79 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {
+    "PATH": "{here}/difftest/fakes/multistream"
+  },
+  "settle": 0.5,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since / live_since / finished: the clock; kbps: measured from the fake FFmpeg's progress lines at whatever moment the sample falls; lines 1-2 of the log: the encoder (chosen, not tested) is said by its own thread, before or after 'running at' (either, in both apps)",
+  "ignore": [
+    "lines.*.time",
+    "relay.ingest.since",
+    "test.finished",
+    "relay.outputs.*.live_since",
+    "*.kbps",
+    "relay.upload_kbps"
+  ],
+  "files": {
+    "multistream/fake-obs.json": {
+      "paths": {
+        "live/main": {
+          "until": 4
+        },
+        "other/vertical": {
+          "from": 1,
+          "until": 4
+        }
+      }
+    },
+    "multistream/config.json": {
+      "destinations": [
+        {
+          "id": "twitch",
+          "platform": "twitch",
+          "enabled": true,
+          "key": "live_1"
+        },
+        {
+          "id": "tiktok",
+          "platform": "tiktok",
+          "enabled": true,
+          "server": "rtmp://t.example/game",
+          "key": "k",
+          "video": "vertical"
+        }
+      ],
+      "encoder": "libx264"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 2.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "sleep": 4
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log",
+      "ignore": [
+        "lines.1.message",
+        "lines.2.message"
+      ]
+    }
+  ],
+  "files_after": [
+    "multistream/config.json",
+    "multistream/fake-ffmpeg-rtmp_t_example_game_k.json",
+    "multistream/fake-ffmpeg-probe-h264_amf.json"
+  ]
+}

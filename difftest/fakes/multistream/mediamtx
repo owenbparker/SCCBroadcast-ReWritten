@@ -1,0 +1,110 @@
+#!/usr/bin/python3 -I
+"""A stand-in for MediaMTX (none on the test PC): see README.md."""
+
+import json
+import os
+import shutil
+import socket
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from _fake import die_with_parent, now_stamp, published, say, state_dir  # noqa: E402
+
+conf_path = sys.argv[1]
+cwd = os.getcwd()
+data = os.environ.get("SCCBE_DATA") or ""
+# What it was started with (the data folder as {data}, so the two apps' runs compare)
+with open(os.path.join(cwd, "fake-mediamtx-args.json"), "w") as f:
+    json.dump({"argv": [a.replace(data, "{data}") if data else a for a in sys.argv],
+               "cwd": cwd.replace(data, "{data}") if data else cwd}, f, indent=2)
+conf = {}
+with open(conf_path, encoding="utf-8") as f:
+    for line in f:
+        if ":" in line and not line.startswith((" ", "#")):
+            k, v = line.split(":", 1)
+            conf[k.strip()] = v.strip()
+api_host, api_port = conf["apiAddress"].rsplit(":", 1)
+rtmp_host, rtmp_port = conf["rtmpAddress"].rsplit(":", 1)
+rtmp_port, api_port = int(rtmp_port), int(api_port)
+
+rtmp = socket.socket()
+rtmp.bind((rtmp_host or "0.0.0.0", rtmp_port))
+rtmp.listen(8)
+
+sd = state_dir(rtmp_port)
+shutil.rmtree(sd, ignore_errors=True)
+os.makedirs(sd)
+start = time.monotonic()
+
+# OBS / vMix "streaming": fake-obs.json in the data folder, {"paths": {"live/main": {"until": 8}}}
+# (until: seconds after this started; none = all along)
+try:
+    with open(os.path.join(cwd, "fake-obs.json"), encoding="utf-8") as f:
+        obs = json.load(f).get("paths") or {}
+except (OSError, ValueError):
+    obs = {}
+
+
+def current():
+    t = time.monotonic() - start
+    paths = {p: 0 for p, o in obs.items() if (o or {}).get("from", 0) <= t < (o or {}).get("until", 1e9)}
+    paths.update(published(rtmp_port))
+    return paths
+
+
+def cleanup():
+    shutil.rmtree(sd, ignore_errors=True)
+
+
+die_with_parent(cleanup)
+# OBS paths are files too, so a fake FFmpeg can read from them
+def obs_files():
+    from _fake import publish, unpublish
+    while True:
+        t = time.monotonic() - start
+        for p, o in obs.items():
+            o = o or {}
+            if o.get("from", 0) <= t < o.get("until", 1e9):
+                publish(rtmp_port, p)
+            else:
+                unpublish(rtmp_port, p)
+        time.sleep(0.1)
+
+
+threading.Thread(target=obs_files, daemon=True).start()
+
+
+class Api(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        if not self.path.startswith("/v3/paths/list"):
+            self.send_response(404)
+            self.end_headers()
+            return
+        items = [{"name": p, "ready": True, "tracks": ["H264", "MPEG-4 Audio"], "bytesReceived": 0}
+                 for p in sorted(current())]
+        body = json.dumps({"itemCount": len(items), "pageCount": 1, "items": items}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+api = ThreadingHTTPServer((api_host, api_port), Api)
+threading.Thread(target=api.serve_forever, daemon=True).start()
+say(sys.stdout, f"{now_stamp()} INF MediaMTX v1.9.3 (fake)")
+say(sys.stdout, f"{now_stamp()} INF [RTMP] listener opened on {rtmp_host}:{rtmp_port}")
+say(sys.stdout, f"{now_stamp()} WAR this is the fake MediaMTX of the tests")
+seen = set()
+while True:
+    paths = set(current())
+    for p in sorted(paths - seen):
+        say(sys.stdout, f"{now_stamp()} INF [RTMP] [conn 127.0.0.1:50000] is publishing to path '{p}', 2 tracks (H264, MPEG-4 Audio)")
+    seen = paths
+    time.sleep(0.2)

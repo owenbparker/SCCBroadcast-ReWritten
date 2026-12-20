@@ -1,0 +1,30 @@
+[package]
+name = "scc-core"
+description = "What every part of the Rust SCC Broadcast Engine shares: paths, Python-compatible JSON, safe files, settings stores, the log, and the HTTP server every part answers on"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+tokio = { workspace = true }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+http-body-util = { workspace = true }
+bytes = { workspace = true }
+chrono = { workspace = true }
+percent-encoding = { workspace = true }
+form_urlencoded = { workspace = true }
+anyhow = { workspace = true }
+tokio-rustls = { workspace = true }
+rustls-pemfile = { workspace = true }
+futures-util = { workspace = true }
+socket2 = { workspace = true }
+
+[dev-dependencies]
+ureq = { workspace = true }
+tempfile = { workspace = true }

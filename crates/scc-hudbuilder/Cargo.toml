@@ -1,0 +1,25 @@
+[package]
+name = "scc-hudbuilder"
+description = "HUD Builder: HUDs made in the browser (store, editor's server, control panels, design import), and the Custom design / Game HUDs library the game HUDs embed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+scc-gfximport = { path = "../scc-gfximport" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+anyhow = "1"
+rand = "0.9"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+ureq = { version = "3", default-features = false, features = ["json"] }
+sha1 = "0.10"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"

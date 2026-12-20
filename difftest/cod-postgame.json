@@ -1,0 +1,138 @@
+{
+  "part": "cod",
+  "port": 8780,
+  "why_ignored": "data_dir: each app's temporary data folder; update.current: 'dev' in the Python app; gfx_engine.hud_id: random; *.age, *.at, postgame.status: the clock; scanner.status/fps: the scanner's own timing; the bad-picture error: Python's text has the BytesIO object's address. (Not tested: ?width= / ?x= / ?after= that aren't numbers: the Python handler dies (ValueError outside its try), the Rust one answers an error.)",
+  "ignore": [
+    "data_dir",
+    "update.current",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "*.age",
+    "*.at",
+    "scanner.fps",
+    "scanner.status",
+    "scanner.postgame.status"
+  ],
+  "files": {
+    "codhud/config.json": {
+      "match": {
+        "left": {
+          "name": "OpTic Texas",
+          "tricode": "OPTX"
+        },
+        "right": {
+          "name": "Atlanta FaZe",
+          "tricode": "ATL"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/postgame/read",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/screenshot",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/screenshot",
+      "body": {
+        "data": "data:text/plain;base64,aGk="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/screenshot",
+      "body": {
+        "data": "data:image/png;base64,aGk="
+      },
+      "ignore": [
+        "error"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/screenshot",
+      "body": {
+        "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8wcXFgA0wYRUdtBIAse4A7AgtPbsAAAAASUVORK5CYII="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/screenshot",
+      "body_file": "difftest/fixtures/cod/postgame-shot.json",
+      "timeout": 60
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/swap",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/swap",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/screenshot",
+      "body_file": "difftest/fixtures/cod/postgame-shot.json",
+      "timeout": 60
+    },
+    {
+      "method": "POST",
+      "path": "/api/match",
+      "body": {
+        "changes": {
+          "left": {
+            "name": "LA Thieves"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/gameflow/start",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/gameflow/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/postgame/clear",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/frame.jpg"
+    },
+    {
+      "method": "GET",
+      "path": "/api/pixel?x=1&y=1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log?after=999999"
+    }
+  ],
+  "files_after": [
+    "codhud/config.json"
+  ]
+}

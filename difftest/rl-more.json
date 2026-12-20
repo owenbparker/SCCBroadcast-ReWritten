@@ -1,0 +1,136 @@
+{
+  "part": "rl",
+  "port": 8781,
+  "why_ignored": "app.data_dir, app.csv.folder/default: each app's own temporary data folder; hud_id: random; app.update.current: 'dev' vs the Rust version; updated / *.time / now / *.age / *.at: the clock; the demo match is random (status only); app.stats.error/at right after turning the reader on: whether its first try has failed yet",
+  "ignore": [
+    "app.data_dir",
+    "app.csv.folder",
+    "app.csv.default",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "app.update.current",
+    "game.updated",
+    "updated",
+    "*.time",
+    "now",
+    "*.age",
+    "age",
+    "*.at",
+    "game"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/stinger/upload?name=x.gif",
+      "body": "GIF89a"
+    },
+    {
+      "method": "POST",
+      "path": "/api/stinger/upload?name=SCC%20Replay!.webm",
+      "body_file": "difftest/fixtures/rl/fake.webm"
+    },
+    {
+      "method": "GET",
+      "path": "/stingers/SCC%20Replay.webm",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "replay_stinger": {
+          "cut": 600
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/stinger/remove",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/stinger/upload",
+      "body_file": "difftest/fixtures/rl/fake.webm"
+    },
+    {
+      "method": "POST",
+      "path": "/api/csv/open",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/custom-design",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/reader",
+      "body": {
+        "enabled": true
+      },
+      "ignore": [
+        "app.stats.error",
+        "app.stats.at"
+      ]
+    },
+    {
+      "sleep": 3.0
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "stats_api": {
+          "port": 1,
+          "web_port": 0
+        }
+      }
+    },
+    {
+      "sleep": 3.0
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reader",
+      "body": {
+        "enabled": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/demo",
+      "body": {
+        "on": true
+      },
+      "compare": "status"
+    },
+    {
+      "sleep": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/api/demo",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/find",
+      "compare": "status",
+      "timeout": 60
+    }
+  ],
+  "files_after": [
+    "rlhud/config.json"
+  ]
+}

@@ -1,0 +1,261 @@
+{
+ "part": "ow",
+ "port": 8785,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id"
+ ],
+ "files": {
+  "owhud/heroes/d-mon.png": "PNG D.Mon",
+  "owhud/heroes/d-va.png": "PNG D.Va",
+  "owhud/heroes/domina.png": "PNG Domina",
+  "owhud/heroes/doomfist.png": "PNG Doomfist",
+  "owhud/heroes/hazard.png": "PNG Hazard",
+  "owhud/heroes/junker-queen.png": "PNG Junker Queen",
+  "owhud/heroes/mauga.png": "PNG Mauga",
+  "owhud/heroes/orisa.png": "PNG Orisa",
+  "owhud/heroes/ramattra.png": "PNG Ramattra",
+  "owhud/heroes/reinhardt.png": "PNG Reinhardt",
+  "owhud/heroes/roadhog.png": "PNG Roadhog",
+  "owhud/heroes/sigma.png": "PNG Sigma",
+  "owhud/heroes/winston.png": "PNG Winston",
+  "owhud/heroes/wrecking-ball.png": "PNG Wrecking Ball",
+  "owhud/heroes/zarya.png": "PNG Zarya",
+  "owhud/heroes/anran.png": "PNG Anran",
+  "owhud/heroes/ashe.png": "PNG Ashe",
+  "owhud/heroes/bastion.png": "PNG Bastion",
+  "owhud/heroes/cassidy.png": "PNG Cassidy",
+  "owhud/heroes/echo.png": "PNG Echo",
+  "owhud/heroes/emre.png": "PNG Emre",
+  "owhud/heroes/freja.png": "PNG Freja",
+  "owhud/heroes/genji.png": "PNG Genji",
+  "owhud/heroes/hanzo.png": "PNG Hanzo",
+  "owhud/heroes/junkrat.png": "PNG Junkrat",
+  "owhud/heroes/mei.png": "PNG Mei",
+  "owhud/heroes/pharah.png": "PNG Pharah",
+  "owhud/heroes/reaper.png": "PNG Reaper",
+  "owhud/heroes/shion.png": "PNG Shion",
+  "owhud/heroes/sierra.png": "PNG Sierra",
+  "owhud/heroes/sojourn.png": "PNG Sojourn",
+  "owhud/heroes/soldier-76.png": "PNG Soldier: 76",
+  "owhud/heroes/symmetra.png": "PNG Symmetra",
+  "owhud/heroes/torbjorn.png": "PNG Torbjörn",
+  "owhud/heroes/tracer.png": "PNG Tracer",
+  "owhud/heroes/vendetta.png": "PNG Vendetta",
+  "owhud/heroes/venture.png": "PNG Venture",
+  "owhud/heroes/widowmaker.png": "PNG Widowmaker",
+  "owhud/heroes/ana.png": "PNG Ana",
+  "owhud/heroes/baptiste.png": "PNG Baptiste",
+  "owhud/heroes/brigitte.png": "PNG Brigitte",
+  "owhud/heroes/doctrine.png": "PNG Doctrine",
+  "owhud/heroes/illari.png": "PNG Illari",
+  "owhud/heroes/jetpack-cat.png": "PNG Jetpack Cat",
+  "owhud/heroes/juno.png": "PNG Juno",
+  "owhud/heroes/kiriko.png": "PNG Kiriko",
+  "owhud/heroes/lifeweaver.png": "PNG Lifeweaver",
+  "owhud/heroes/lucio.png": "PNG Lúcio",
+  "owhud/heroes/mercy.png": "PNG Mercy",
+  "owhud/heroes/mizuki.png": "PNG Mizuki",
+  "owhud/heroes/moira.png": "PNG Moira",
+  "owhud/heroes/sombra.png": "PNG Sombra",
+  "owhud/heroes/wuyang.png": "PNG Wuyang",
+  "owhud/heroes/zenyatta.png": "PNG Zenyatta"
+ },
+ "steps": [
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "side": "left",
+    "players": [
+     {
+      "name": "  Saint1 ",
+      "hero": "soldier 76",
+      "kills": "22",
+      "deaths": 6.7,
+      "assists": true,
+      "damage": "11234.9",
+      "healing": "x"
+     },
+     {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "hero": "lucio",
+      "healing": -4
+     },
+     "junk",
+     {
+      "hero": null
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "side": "right",
+    "players": [
+     {
+      "name": "Hound2",
+      "hero": "dva"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "side": "middle",
+    "players": []
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "side": "left",
+    "players": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "swap": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "swap": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "clear": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "clear": true,
+    "names": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats",
+   "body": {
+    "side": "right",
+    "players": [
+     {
+      "name": "Hound2"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/screenshot",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/screenshot",
+   "body": {
+    "data": "data:text/plain;base64,aGk="
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/screenshot",
+   "body": {
+    "data": "data:image/png;base64,aGk"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {},
+   "compare": "status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {
+    "folder": "  "
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {
+    "text": "hello",
+    "name": "a.txt"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {
+    "text": "hello"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {
+    "text": "[00:00:00] ,match_start,0,Busan,Control,Team 1,Team 2\n[00:00:01] ,round_start,0,1,0,0,0,0",
+    "name": "b.txt"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {
+    "text": "[00:00:00] ,match_start,0,Busan,Control,Team 1,Team 2"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/workshop",
+   "body": {
+    "text": "﻿[00:00:00] ,match_start,0,Ilios,Control,Team 1,Team 2\r\n[00:10:00] ,player_stat,400,2,Team 1,Saint1,Ana,3,0,2,1000.5,0,1000.5,5000,0,0,0,0,3,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,150\r\n[00:10:00] ,player_stat,400,2,Team 1,Saint1,Kiriko,4,0,1,****,7,2000.5,4000.5,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,250\r\n[00:10:00] ,player_stat,400,2,Team 2,Hound2,Genji,7,0,5,8000,0,8000,0,0,0,0,0,0,3\r\n[00:13:00] ,round_end,400,2,0,1,0\r\n",
+    "name": "c.txt"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  }
+ ],
+ "files_after": [
+  "owhud/config.json"
+ ]
+}

@@ -1,0 +1,345 @@
+{
+  "part": "eafc",
+  "port": 8789,
+  "why_ignored": "now: the time; app.data_dir: each app has its own temporary data folder; gfx_engine.hud_id: a random ID made at the first start; lines.*.time: the clock",
+  "ignore": [
+    "now",
+    "app.data_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "lines.*.time"
+  ],
+  "files": {
+    "eafchud/config.json": {
+      "left": {
+        "name": "St. Clair Saints",
+        "short": "SCS",
+        "logo": "",
+        "color": "#ff0000",
+        "player": "Hyper"
+      },
+      "right": {
+        "name": "",
+        "short": "FUEL",
+        "logo": "",
+        "color": "#0000ff",
+        "player": ""
+      }
+    }
+  },
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "  Max   Power  "
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "right",
+        "name": "Kai"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "middle",
+        "name": "Kai"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "name": "Kai"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/hide",
+      "body": {
+        "side": "left",
+        "hidden": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/hide",
+      "body": {
+        "side": "left",
+        "hidden": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/hide",
+      "body": {
+        "side": "right",
+        "hidden": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/hide",
+      "body": {
+        "hidden": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c1",
+        "team": "St. Clair Saints",
+        "wait": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/hide",
+      "body": {
+        "side": "left",
+        "hidden": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c1",
+        "team": "St. Clair Saints",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams",
+      "body": {
+        "on": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/half",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/half",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/half",
+      "body": {
+        "on": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/half",
+      "body": {
+        "on": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/half",
+      "body": "nope"
+    },
+    {
+      "method": "POST",
+      "path": "/api/half",
+      "body": {},
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "Lan"
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams",
+      "body": {
+        "on": false
+      },
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/disconnect",
+      "body": {},
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nothing",
+      "body": {},
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/appearance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "look": "glass",
+        "other": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "accent": "#FF9F0A"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "accent": "red",
+        "look": "neon"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "look": "daylight"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": [
+        1,
+        2
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": "x"
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "look": "graphite"
+      },
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/appearance",
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "sleep": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan",
+      "compare": "status_only"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "on": true
+      }
+    },
+    {
+      "sleep": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/check",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/name",
+      "body": {
+        "side": "left",
+        "name": "Bo"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/log"
+    }
+  ],
+  "files_after": [
+    "eafchud/config.json",
+    "eafchud/appearance.json"
+  ]
+}

@@ -1,0 +1,355 @@
+{
+  "part": "cod",
+  "port": 8780,
+  "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age: the clock; scanner.status/fps: the scanner's own timing; map_bans.art / *.art: a picture's ?v= is its file's time. (Not tested: a body that's a list, and match changes that aren't an object: the Python handler dies on them (AttributeError, the connection dropped), the Rust one answers 400.)",
+  "ignore": [
+    "data_dir",
+    "update.current",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "*.age",
+    "scanner.fps",
+    "scanner.status"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "path": "overlay.cam",
+        "value": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "changes": {
+          "overlay": {
+            "colour": "#ff0000",
+            "plates": false
+          },
+          "extra_key": {
+            "kept": 1
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "path": "overlay.layout.cover_x",
+        "value": 700
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "path": "match"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/match",
+      "body": {
+        "changes": {
+          "left": {
+            "wins": 2,
+            "name": "OpTic Texas"
+          },
+          "best_of": 7
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/match",
+      "body": {
+        "changes": {
+          "right": {
+            "wins": "3"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/swap",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reset",
+      "body": {
+        "section": "overlay.layout"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/reset",
+      "body": {
+        "section": "overlay.colour"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/reset",
+      "body": {
+        "section": "nothing"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/reset",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/reset",
+      "body": {
+        "section": "overlay"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams/assign",
+      "body": {
+        "name": "Shotzzy",
+        "cam": "Cam 1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams/assign",
+      "body": {
+        "name": "Dashy",
+        "cam": "Cam 2"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams/assign",
+      "body": {
+        "name": "Shotzzy",
+        "cam": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-bans/custom",
+      "body": {
+        "add": "  Nuketown   84 "
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-bans/custom",
+      "body": {
+        "add": "Raid"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-bans/custom",
+      "body": {
+        "add": "   "
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-bans/custom",
+      "body": {
+        "add": "nuketown 84"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/map-bans?bo=5"
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-bans/custom",
+      "body": {
+        "remove": "Raid"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-art",
+      "body": {
+        "map": "Nuketown 84",
+        "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8wcXFgA0wYRUdtBIAse4A7AgtPbsAAAAASUVORK5CYII="
+      },
+      "ignore": [
+        "config.map_bans.art.*",
+        "map_bans.art.*"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/map-bans",
+      "ignore": [
+        "*.art"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/map-art/nuketown-84",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-art",
+      "body": {
+        "map": "Nuketown 84",
+        "data": "data:text/plain;base64,aGk="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-art",
+      "body": {
+        "map": "Nuketown 84",
+        "data": "nonsense"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/map-art",
+      "body": {
+        "map": "Nuketown 84",
+        "data": ""
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/map-art/nuketown-84"
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "name": "My Team.png",
+        "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8wcXFgA0wYRUdtBIAse4A7AgtPbsAAAAASUVORK5CYII=",
+        "team": "left"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "name": "x.exe",
+        "data": "data:image/png;base64,iVBORw0KGgo="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "name": "y.png",
+        "data": "garbage"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/api/logos"
+    },
+    {
+      "method": "GET",
+      "path": "/logos/My-Team.png",
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/demo",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/overlay-window",
+      "body": {
+        "open": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "observer"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "gfx"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "nonsense"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": ""
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/names/clear",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/check",
+      "body": {},
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "path": "overlay.cam",
+        "value": true
+      },
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "codhud/config.json"
+  ]
+}

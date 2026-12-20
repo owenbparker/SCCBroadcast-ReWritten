@@ -12,17 +12,30 @@ jobs:
   linux:
     name: Linux (cargo test + matching parity)
     runs-on: ubuntu-latest
+    env:
+      # (the app's tests read the Python app's pages and pictures: its repository at SCCBE_REF)
+      SCCBE_RESOURCES: ${{ github.workspace }}/sccbe-src
     steps:
       - uses: actions/checkout@v4
+      - name: Read the Python app's commit (the resources)
+        run: echo "SCCBE_REF=$(tr -d '[:space:]' < SCCBE_REF)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          repository: owenbparker/SCCBroadcastEngine
+          ref: ${{ env.SCCBE_REF }}
+          path: sccbe-src
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Rust toolchain
         run: rustup show && rustup target add x86_64-pc-windows-msvc
       - name: cargo test (pure Rust crates)
-        run: cargo test --workspace --exclude scc-native-py
+        run: cargo test --workspace --exclude scc-native-py --no-fail-fast
       - name: cargo check the Windows code
-        run: cargo check --workspace --exclude scc-native-py --target x86_64-pc-windows-msvc
+        run: |
+          sudo apt-get install -y clang-18 llvm-18 >/dev/null
+          which clang-cl-18 || sudo ln -s "$(command -v clang-18)" /usr/local/bin/clang-cl-18
+          tools/wincheck.sh --workspace --exclude scc-native-py
       - name: Build the wheel
         run: |
           python -m pip install --upgrade pip
@@ -38,15 +51,27 @@ jobs:
   windows:
     name: Windows (wheel, parity, OCR, capture)
     runs-on: windows-latest
+    env:
+      SCCBE_RESOURCES: ${{ github.workspace }}\sccbe-src
     steps:
       - uses: actions/checkout@v4
+      - name: Read the Python app's commit (the resources)
+        shell: pwsh
+        run: |
+          $ref = (Get-Content SCCBE_REF -Raw).Trim()
+          "SCCBE_REF=$ref" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - uses: actions/checkout@v4
+        with:
+          repository: owenbparker/SCCBroadcastEngine
+          ref: ${{ env.SCCBE_REF }}
+          path: sccbe-src
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Rust toolchain
         run: rustup show
       - name: cargo test (pure Rust crates)
-        run: cargo test --workspace --exclude scc-native-py
+        run: cargo test --workspace --exclude scc-native-py --no-fail-fast
       - name: Build the wheel (CPython 3.12+ abi3, win_amd64)
         shell: bash
         run: |

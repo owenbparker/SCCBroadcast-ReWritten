@@ -1,0 +1,172 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f0"
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir"
+  ],
+  "why_ignored": "times, ages and the data folder differ from run to run; the updater is the app's own (scc_shared)",
+  "steps": [
+    {
+      "sleep": 1.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/f1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/f2"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/f3"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/f4"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/swapped"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/loading"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/bad"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "api_url": "http://127.0.0.1:18799/frame/f2"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/hud.json"
+    },
+    {
+      "method": "GET",
+      "path": "/hud.csv",
+      "compare": "text"
+    },
+    {
+      "method": "GET",
+      "path": "/hud.xml",
+      "compare": "text"
+    }
+  ],
+  "files_after": [
+    "lolhud/output/hud.json",
+    "lolhud/config.json"
+  ]
+}

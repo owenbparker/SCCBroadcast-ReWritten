@@ -160,3 +160,31 @@ wheel from this public repo at a pinned commit:
 >= 3.12 on win_amd64; PyInstaller picks up `scc_native.pyd` like any other
 installed extension. Every push here also uploads the wheel as the
 `scc_native-wheel-win_amd64` artifact of the `build` workflow.
+
+## The Rust app's Windows release (SCC Broadcast Engine RS)
+
+`.github/workflows/release-windows.yml` builds `SCCBroadcastEngine.exe`
+(crate `sccbe`) on `windows-latest` and publishes release **v3.0.N** with
+`SCCBroadcastEngine-windows.zip` (what the app's updater downloads) and
+`SCC-Broadcast-Engine-RS-Setup.exe`:
+
+* a push to this repository's default branch makes a normal release
+  (**Stable**, what installed apps update to); any other branch (`claude/**`,
+  `main`, `master` trigger it) a pre-release (**Nightly**: only apps set to
+  Nightly in Settings > Updates, i.e. with `test-channel.txt` beside the exe,
+  update to it). `[no release]` in the commit message builds and tests only.
+* The pages, pictures and other runtime resources come from the Python app's
+  repository at the commit in `SCCBE_REF` (bump it to ship newer pages):
+  `tools/collect_resources.py --sccbe <checkout> --out dist/SCCBroadcastEngine`
+  copies `web/` and each part's `apps/<part>/{web,starter,bin}` into
+  `_internal/` (never `.py`), lays `overrides/` over them, and puts FFmpeg
+  beside the exe (MediaMTX and FFmpeg also in `apps/multistream/bin`).
+* The installer (`installer/SCC-Broadcast-Engine-RS.iss`) carries the app,
+  installs to `C:\SCC Broadcast Engine RS` by default (the folder can be
+  changed and is remembered), needs no admin rights there, keeps `data\` when
+  run over an install, and closes only the app in its own folder (the Python
+  app's exe has the same name). It sits beside the Python app: on its first
+  start the Rust app copies the Python app's data in (`C:\SCC Broadcast
+  Engine\data` or wherever Windows says it's installed), after a dated backup
+  of its own data folder; the Python app's folder is only read.
+* The `build` workflow's tests get the same resources (`SCCBE_RESOURCES`).

@@ -1,0 +1,17 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {"PATH": "{here}/difftest/fakes/multistream"},
+  "helper": {"cmd": ["{python}", "-m", "http.server", "1935", "--bind", "127.0.0.1"], "port": 1935},
+  "settle": 0.5,
+  "stop_wait": 1.0,
+  "why_ignored": "time: the clock",
+  "ignore": ["lines.*.time"],
+  "files": {"multistream/config.json": {"destinations": [{"id": "twitch", "platform": "twitch", "enabled": true, "key": "live_1"}]}},
+  "steps": [
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/restart"},
+    {"method": "GET", "path": "/api/log", "ignore": ["lines.2.message", "lines.3.message"]}
+  ],
+  "files_after": ["multistream/mediamtx.yml"]
+}

@@ -1,0 +1,27 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {"PATH": "{here}/difftest/fakes/multistream"},
+  "settle": 0.5,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since / live_since: the clock; kbps: measured at whatever moment",
+  "ignore": ["lines.*.time", "relay.ingest.since", "relay.outputs.*.live_since", "*.kbps", "relay.upload_kbps"],
+  "files": {
+    "multistream/fake-obs.json": {"paths": {"live/main": {}}},
+    "multistream/config.json": {"destinations": [
+      {"id": "twitch", "platform": "twitch", "enabled": true, "key": "live_1"},
+      {"id": "kick", "platform": "custom", "name": "Kick", "enabled": true, "server": "rtmps://k.example/app", "key": "sk", "video": "encode", "bitrate": "abc"},
+      {"id": "x", "platform": "x", "enabled": true, "server": "rtmp://x.example/app", "key": "k"}
+    ], "encoder": "libx264"}
+  },
+  "steps": [
+    {"sleep": 2.5},
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/destination", "body": {"id": "twitch", "enabled": false}},
+    {"method": "POST", "path": "/api/destination", "body": {"id": "kick", "bitrate": "abc"}},
+    {"method": "POST", "path": "/api/destination", "body": {"id": "kick", "bitrate": "3000"}},
+    {"sleep": 1.5},
+    {"method": "GET", "path": "/api/state"}
+  ],
+  "files_after": ["multistream/config.json"]
+}

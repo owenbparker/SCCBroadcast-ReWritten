@@ -1,0 +1,419 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id",
+    "LOGO LEFT",
+    "LOGO RIGHT"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f2"
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.2
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "left": {
+          "name": "Saints",
+          "tricode": "SCS",
+          "wins": 1
+        },
+        "gold_decimals": 2,
+        "decimal_separator": ","
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "unknown_key": {
+          "kept": true
+        },
+        "poll_interval": 0.5
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "not json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsor",
+      "body": {
+        "filename": "a b.png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsor",
+      "body": {
+        "filename": "a b.png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsor",
+      "body": {
+        "filename": "x.exe",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsor",
+      "body": {
+        "filename": "x.png"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsor",
+      "body": {
+        "filename": "y.png",
+        "data": "!!!"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsors",
+      "body": {
+        "sponsors": [
+          "sponsors/a_b.png",
+          "sponsors/nope.png",
+          "sponsors/a_b-2.png"
+        ],
+        "seconds": 90
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsors",
+      "body": {
+        "sponsors": [],
+        "seconds": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsors",
+      "body": {
+        "sponsors": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "side": "left",
+        "filename": "../evil logo.png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "side": "right",
+        "filename": "x.gif",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "filename": "x.png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/logos"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/logos/evil_logo.png",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live",
+        "speed": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {
+        "folder": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/open",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/animation/preview",
+      "ignore": [
+        "preview.id"
+      ],
+      "body": {
+        "name": "first_blood",
+        "side": "left"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/animation/preview",
+      "body": {
+        "name": "nope",
+        "side": "left"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "gfx"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/role",
+      "body": {
+        "role": "gfx"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/swap",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/check",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/overlay-window",
+      "body": {
+        "open": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/screen-gold/test",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams/test",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/nope",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "client": "lan",
+      "body": {
+        "x": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/media?filename=loop.mp4",
+      "body": "0123456789"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media?filename=loop.mp4&for=draft",
+      "body": "abcdef"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media?filename=loop.exe",
+      "body": "0123456789"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media?filename=empty.mp4",
+      "body": ""
+    },
+    {
+      "method": "GET",
+      "path": "/media/loop.mp4",
+      "compare": "bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/delete",
+      "body": {
+        "id": "scc-2026"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/delete",
+      "body": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/delete",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/font",
+      "body": {
+        "id": "nope",
+        "filename": "x.ttf",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/import",
+      "ignore": [
+        "report.id",
+        "config.profile",
+        "profiles_version"
+      ],
+      "body": {
+        "name": "Red",
+        "filename": "red.psd",
+        "data": "OEJQUwABAAAAAAAAAAQAAADIAAABkAAIAAMAAAAAAAAAXjhCSU0EIQAAAAAAUQAAAAEBAAAAEABwAHMAZAAtAHQAbwBvAGwAcwAgADEALgAyADgALgAwAAAAEABwAHMAZAAtAHQAbwBvAGwAcwAgADEALgAyADgALgAwAAAAAQAAAAAAAAEACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIgf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4EAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgQCBAIEA8QCBAIEAgQDxAIEAgQCBAPEAgf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/4H/gf+B//H/gf+B/4H/8f+B/4H/gf/x/w=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/import",
+      "body": {
+        "name": "Bad",
+        "filename": "bad.psd",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/profiles/import",
+      "body": {
+        "name": "Bad",
+        "filename": "bad.txt",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4DwAAAQEABRjYTgAAAABJRU5ErkJggg=="
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/profiles",
+      "ignore": [
+        "*.id"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "enabled": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "enabled": false
+      }
+    }
+  ],
+  "files_after": [
+    "lolhud/config.json",
+    "lolhud/sponsors/a_b.png",
+    "lolhud/sponsors/a_b-2.png",
+    "lolhud/logos/evil_logo.png",
+    "lolhud/media/loop.mp4",
+    "lolhud/output/hud.json"
+  ]
+}

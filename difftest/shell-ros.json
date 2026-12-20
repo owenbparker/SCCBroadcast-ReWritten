@@ -1,0 +1,466 @@
+{
+ "part": "shell",
+ "why_ignored": "as shell-basics; ids made by the app (new templates, show segments) are random; times (built, real start/end, timeline seconds, export time) depend on the clock; from/self: this PC's name",
+ "ignore": [
+  "app.app_dir",
+  "app.data_dir",
+  "update",
+  "engine.error",
+  "imported.when",
+  "browser.code",
+  "templates.*.blocks.*.id",
+  "templates.*.blocks.*.segments.*.id",
+  "show.segments.*.id",
+  "show.built",
+  "show.times",
+  "show.timeline.*.start",
+  "show.timeline.*.end",
+  "show.match.date",
+  "exported",
+  "from",
+  "received.t",
+  "templates.*.id",
+  "template.id",
+  "template.blocks.*.id",
+  "template.blocks.*.segments.*.id"
+ ],
+ "files": {
+  "shell/run-of-show.json": {
+   "templates": [
+    {
+     "id": "t1",
+     "name": "Val night",
+     "game": "val",
+     "best_of": 3,
+     "blocks": [
+      {
+       "id": "b1",
+       "name": "Pre",
+       "color": "#bf5af2",
+       "repeat": false,
+       "segments": [
+        {
+         "id": "s1",
+         "title": "Countdown",
+         "notes": "{{Match.TeamA}} vs {{Match.TeamB}}",
+         "color": "#ffd60a",
+         "mins": 15,
+         "game": false,
+         "skip_last": false,
+         "graphics": [
+          "Countdown bug"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b2",
+       "name": "Maps",
+       "color": "#64d2ff",
+       "repeat": true,
+       "segments": [
+        {
+         "id": "s2",
+         "title": "Map {{Map.N}}",
+         "notes": "",
+         "color": "#30d158",
+         "mins": 40,
+         "game": true,
+         "skip_last": false,
+         "graphics": [
+          "Scorebug"
+         ]
+        },
+        {
+         "id": "s3",
+         "title": "Break",
+         "notes": "",
+         "color": "#ff9f0a",
+         "mins": 5,
+         "game": false,
+         "skip_last": true,
+         "graphics": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "t9",
+     "name": "Anything",
+     "game": "any",
+     "best_of": 1,
+     "blocks": [],
+     "extra": 1
+    }
+   ],
+   "show": null,
+   "auto": true,
+   "unknown_key": [
+    1
+   ]
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/ros"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/next",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/go",
+   "body": {
+    "index": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/bogus",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template",
+   "body": {
+    "template": {
+     "id": "t2",
+     "name": "  League  ",
+     "game": "lol",
+     "best_of": 12,
+     "blocks": [
+      {
+       "id": "x",
+       "name": "",
+       "color": "red",
+       "segments": [
+        {
+         "title": "",
+         "mins": "abc",
+         "graphics": [
+          "a",
+          "",
+          3
+         ]
+        },
+        5
+       ]
+      },
+      "no"
+     ]
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template",
+   "body": {
+    "template": {
+     "id": "t2",
+     "name": "League",
+     "game": "nope",
+     "best_of": "x",
+     "blocks": []
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template",
+   "body": {
+    "template": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template/new",
+   "body": {
+    "game": "rl",
+    "best_of": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template/new",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template/new",
+   "body": {
+    "best_of": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template/delete",
+   "body": {
+    "id": "t2"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/template/delete",
+   "body": {
+    "id": "nope"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros/export?ids=t1",
+   "compare_headers": [
+    "Content-Disposition",
+    "Content-Type"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros/export?ids=nope"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/apply",
+   "body": {
+    "template_id": "t1",
+    "match": {
+     "team1": "Alpha",
+     "team2": "Bravo",
+     "game": "VALORANT",
+     "date": "2031-02-03",
+     "time": "19:30",
+     "tournament": "Cup"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/apply",
+   "body": {
+    "match": {
+     "team1": "Alpha",
+     "game": "Rocket League"
+    },
+    "best_of": 2
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/apply",
+   "body": {
+    "template_id": "t1",
+    "match": {
+     "team1": "Alpha",
+     "team2": "Bravo",
+     "game": "VALORANT",
+     "date": "2031-02-03",
+     "time": "19:30"
+    },
+    "best_of": 3
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/go",
+   "body": {
+    "index": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/go",
+   "body": {
+    "index": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/next",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/next",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/go",
+   "body": {
+    "index": 99
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/go",
+   "body": {
+    "index": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/go",
+   "body": {
+    "index": -5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/reset",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/show",
+   "body": {
+    "segments": [
+     {
+      "title": "Only one",
+      "mins": 3,
+      "color": "#123456",
+      "graphics": [
+       "G"
+      ]
+     },
+     {
+      "title": "",
+      "mins": -4,
+      "game": 1
+     }
+    ],
+    "start": "18:05"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/show",
+   "body": {
+    "start": "not a time"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/auto",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/auto",
+   "body": {
+    "on": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "text": "not json"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "text": "{\"format\": \"scc-ros\", \"version\": 7, \"templates\": []}"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "text": "{\"format\": \"scc-ros\", \"version\": 1, \"templates\": []}"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "text": "{\"a\": 1}"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "text": "{\"format\": \"scc-ros\", \"version\": 1, \"templates\": [{\"id\": \"t1\", \"name\": \"val NIGHT\", \"game\": \"val\", \"blocks\": []}, {\"id\": \"n2\", \"name\": \"Fresh\", \"blocks\": []}]}"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "mode": "bogus",
+    "text": "{\"id\": \"n3\", \"name\": \"Val night\", \"blocks\": []}"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "mode": "keep",
+    "text": "[{\"id\": \"t1\", \"name\": \"Val night\", \"blocks\": []}, {\"id\": \"n4\", \"name\": \"Val night 2\", \"blocks\": []}]"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/import",
+   "body": {
+    "mode": "replace",
+    "text": "{\"id\": \"zz\", \"name\": \"anything\", \"game\": \"ow\", \"blocks\": [{\"name\": \"B\", \"segments\": [{\"title\": \"S\"}]}]}"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/send",
+   "body": {
+    "ids": [
+     "nope"
+    ],
+    "to": "127.0.0.1"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros/export",
+   "compare_headers": [
+    "Content-Disposition"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros/export?ids=t9,,t1",
+   "compare_headers": [
+    "Content-Disposition"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros",
+   "headers": {
+    "X-SCCBE-Remote": "http://192.168.2.40:8782"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/ros/auto",
+   "body": {
+    "on": true
+   },
+   "headers": {
+    "X-SCCBE-Remote": "http://pc:8782"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/ros"
+  }
+ ],
+ "files_after": [
+  "shell/run-of-show.json"
+ ]
+}

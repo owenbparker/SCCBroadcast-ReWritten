@@ -1,0 +1,141 @@
+{
+  "part": "val",
+  "port": 8778,
+  "why_ignored": "updated_at, *.age, riot.received: the clock; app.data_dir, output_dir, recorder.folder: each app's own temporary data folder; gfx_engine.hud_id: random; app.update.current: 'dev' in the Python app; game.match.timer / agent_select.timer: the clock",
+  "ignore": [
+    "updated_at",
+    "app.data_dir",
+    "output_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "app.update.current",
+    "*.time",
+    "app.feed.age",
+    "app.riot.received",
+    "app.reader.age",
+    "app.recorder.folder",
+    "app.feed.sources.*",
+    "agent_select.timer"
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/appearance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "theme": "dark"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/appearance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/perf/frame",
+      "body": {
+        "fps": 59.5,
+        "page": "overlay"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/perf/frame",
+      "body": "{bad"
+    },
+    {
+      "method": "POST",
+      "path": "/api/start",
+      "body": {
+        "pick": "x"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/start"
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "enabled": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {
+        "enabled": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/network",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "bogus"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/ping"
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/edits"
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/copies"
+    },
+    {
+      "method": "POST",
+      "path": "/hudedit/save",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/history"
+    },
+    {
+      "method": "POST",
+      "path": "/api/logo",
+      "body": {
+        "side": "left",
+        "filename": "good.png",
+        "data": "iVBORw0KGgo="
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/logos"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "valhud/config.json",
+    "valhud/logos/good.png",
+    "valhud/start.json"
+  ]
+}

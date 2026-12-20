@@ -1,0 +1,47 @@
+{
+ "part": "r6",
+ "port": 8786,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, *.at: the clock; scanner.status/fps, reader.status: the scanner's own timing",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "scanner.fps",
+  "scanner.status",
+  "reader.status",
+  "*.at"
+ ],
+ "files": {
+  "r6hud/config.json": {
+   "$copy": "difftest/fixtures/r6/broken.json"
+  },
+  "r6hud/stats.json": {
+   "$copy": "difftest/fixtures/r6/broken-list.json"
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/summary"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "path": "event",
+    "value": "Major"
+   }
+  }
+ ],
+ "files_after": [
+  "r6hud/config.json",
+  "r6hud/config.json.unreadable",
+  "r6hud/stats.json"
+ ]
+}

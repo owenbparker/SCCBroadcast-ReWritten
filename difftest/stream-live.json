@@ -1,0 +1,43 @@
+{
+  "part": "stream",
+  "port": 8775,
+  "env": {"PATH": "{here}/difftest/fakes/multistream"},
+  "settle": 1.0,
+  "stop_wait": 1.0,
+  "why_ignored": "time / since / live_since / finished: the clock; kbps: measured from the fake FFmpeg's progress lines at whatever moment the sample falls; retry_in: whole seconds left, read at slightly different moments",
+  "ignore": ["lines.*.time", "relay.ingest.since", "test.finished", "relay.outputs.*.live_since", "*.kbps", "relay.upload_kbps",
+             "relay.outputs.*.retry_in"],
+  "files": {
+    "multistream/fake-obs.json": {"paths": {"live/main": {}, "live/vertical": {"from": 0}}},
+    "multistream/config.json": {
+      "destinations": [
+        {"id": "twitch", "platform": "twitch", "enabled": true, "key": "live_1"},
+        {"id": "youtube", "platform": "youtube", "enabled": true, "key": "yt", "video": "encode", "bitrate": 3000},
+        {"id": "tiktok", "platform": "tiktok", "enabled": true, "server": "rtmp://t.example/game", "key": "k", "video": "vertical"},
+        {"id": "x", "platform": "x", "enabled": true, "server": "rtmp://refused.example/app", "key": "k"},
+        {"id": "bad", "platform": "custom", "name": "Bad key", "enabled": true, "server": "rtmp://ok.example/app", "key": "badkey_abcd"},
+        {"id": "crop", "platform": "custom", "name": "Cropped", "enabled": true, "server": "rtmp://c.example/app/", "key": "c1", "video": "crop", "bitrate": 2500},
+        {"id": "facebook", "platform": "facebook", "enabled": true}
+      ]
+    }
+  },
+  "steps": [
+    {"method": "GET", "path": "/api/state", "ignore": ["relay"]},
+    {"sleep": 4},
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/destination", "body": {"id": "twitch", "enabled": false}},
+    {"method": "POST", "path": "/api/destination", "body": {"id": "youtube", "bitrate": 2000}},
+    {"sleep": 1.5},
+    {"method": "GET", "path": "/api/state"},
+    {"method": "POST", "path": "/api/destination", "body": {"id": "tiktok", "video": "copy"}},
+    {"sleep": 1.5},
+    {"method": "GET", "path": "/api/state"}
+  ],
+  "files_after": ["multistream/config.json",
+                  "multistream/fake-ffmpeg-rtmp_live_twitch_tv_app_live_1.json",
+                  "multistream/fake-ffmpeg-rtmp_a_rtmp_youtube_com_live2_yt.json",
+                  "multistream/fake-ffmpeg-rtmp_t_example_game_k.json",
+                  "multistream/fake-ffmpeg-rtmp_c_example_app_c1.json",
+                  "multistream/fake-ffmpeg-rtmp_refused_example_app_k.json",
+                  "multistream/fake-ffmpeg-rtmp_ok_example_app_badkey_abcd.json"]
+}
