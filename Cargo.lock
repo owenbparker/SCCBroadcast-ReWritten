@@ -2939,14 +2939,18 @@ dependencies = [
  "chrono",
  "parking_lot",
  "rand",
- "rcgen 0.13.2",
+ "rcgen 0.14.12",
  "regex",
  "scc-core",
+ "scc-gfxengine",
+ "scc-hudbuilder",
  "scc-rlcsv",
  "scc-shared",
  "serde_json",
+ "sha1_smol",
  "sysinfo",
  "tempfile",
+ "time",
  "unicode-normalization",
  "ureq",
  "zip 2.6.1",
@@ -3051,6 +3055,7 @@ dependencies = [
  "scc-gfxengine",
  "scc-hudbuilder",
  "scc-lolhud",
+ "scc-rlhud",
  "scc-shared",
  "scc-valhud",
  "serde_json",
@@ -3168,6 +3173,12 @@ dependencies = [
  "cpufeatures 0.2.17",
  "digest 0.10.7",
 ]
+
+[[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
 
 [[package]]
 name = "sha2"

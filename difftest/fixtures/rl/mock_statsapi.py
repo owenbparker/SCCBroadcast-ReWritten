@@ -4,13 +4,15 @@ plays one made-up 3v3 match to whoever connects, in three parts with
 pauses between them (so a scenario's steps can look at the HUD mid-match),
 then stays connected, quiet.
 
-    mock_statsapi.py PORT tcp|ws [APP_PORT]
+    mock_statsapi.py PORT tcp|ws [APP_PORT] [DELAY]
 
 tcp: the game's plain TCP feed (talks at once); ws: its WebSocket (waits
 for the handshake). With APP_PORT, the HUD's CSV files (in its data
 folder, from its /api/state) are copied every half second into
 <data>/csv-normalised/ with the dates and times taken out, so the two apps'
 files can be compared (their clocks differ by the seconds between runs).
+DELAY: seconds before the match starts (a TCP feed says a blank line at
+once, so the HUD knows it's the TCP feed).
 """
 
 import base64
@@ -28,6 +30,7 @@ import urllib.request
 PORT = int(sys.argv[1])
 MODE = sys.argv[2] if len(sys.argv) > 2 else "tcp"
 APP_PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+DELAY = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
 GAP = 4.0      # seconds between the match's parts
 STEP = 0.04    # seconds between messages
 
@@ -169,6 +172,10 @@ def serve(conn):
             conn.sendall(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                           f"Sec-WebSocket-Accept: {accept}\r\n\r\n").encode())
             conn.sendall(bytes([0x89, 0]))   # (a ping: answered with a pong)
+        if DELAY:
+            if MODE != "ws":
+                conn.sendall(b"\n")
+            time.sleep(DELAY)
         parts = match()
         for n, part in enumerate(parts):
             if n:
