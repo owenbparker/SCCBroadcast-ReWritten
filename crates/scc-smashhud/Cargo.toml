@@ -1,0 +1,33 @@
+[package]
+name = "scc-smashhud"
+description = "The Super Smash Bros. Ultimate crews HUD: each crew's pool of stocks (read off the game's picture, or by hand), the crews scoreboard, the GFX Engine link"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+scc-hudbuilder = { path = "../scc-hudbuilder" }
+scc-capture = { path = "../scc-capture" }
+scc-valreader = { path = "../scc-valreader" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+anyhow = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"

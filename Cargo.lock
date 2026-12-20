@@ -3031,6 +3031,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-smashhud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "image",
+ "parking_lot",
+ "regex",
+ "scc-capture",
+ "scc-core",
+ "scc-hudbuilder",
+ "scc-shared",
+ "scc-valreader",
+ "serde_json",
+ "tempfile",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "scc-valhud"
 version = "0.1.0"
 dependencies = [
