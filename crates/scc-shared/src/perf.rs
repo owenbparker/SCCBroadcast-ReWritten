@@ -10,7 +10,7 @@
 //! * [`frame_report`] / [`frames`]: the overlay pages' own frame reports
 //!   (POST /api/perf/frame).
 //! * [`threads`]: this process's threads with their CPU time (Linux: from
-//!   /proc; elsewhere none are listed).
+//!   /proc, Windows from a ToolHelp snapshot; elsewhere none are listed).
 //! * [`report`]: the answer to GET /api/perf (and a part's `perf()`).
 
 use parking_lot::Mutex;
@@ -292,10 +292,57 @@ pub fn threads() -> Vec<Value> {
         }
         out
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        win_threads()
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         Vec::new()
     }
+}
+
+/// Windows: every thread of this process (ToolHelp snapshot), its name
+/// (SetThreadDescription, which Rust's thread names set) and CPU time.
+#[cfg(windows)]
+fn win_threads() -> Vec<Value> {
+    use windows::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD, THREADENTRY32,
+    };
+    use windows::Win32::System::Threading::{
+        GetThreadDescription, GetThreadTimes, OpenThread, THREAD_QUERY_LIMITED_INFORMATION,
+    };
+    let mut out = Vec::new();
+    let pid = std::process::id();
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) else { return out };
+        let mut e = THREADENTRY32 { dwSize: std::mem::size_of::<THREADENTRY32>() as u32, ..Default::default() };
+        let mut ok = Thread32First(snap, &mut e).is_ok();
+        while ok {
+            if e.th32OwnerProcessID == pid {
+                let id = e.th32ThreadID;
+                let (mut name, mut cpu) = (String::new(), None);
+                if let Ok(h) = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, false, id) {
+                    if let Ok(p) = GetThreadDescription(h) {
+                        name = p.to_string().unwrap_or_default();
+                        let _ = windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(p.0 as _)));
+                    }
+                    let (mut c, mut x, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+                    if GetThreadTimes(h, &mut c, &mut x, &mut k, &mut u).is_ok() {
+                        let t = |f: FILETIME| ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64) as f64 / 1e7;
+                        cpu = Some(((t(k) + t(u)) * 1000.0).round() / 1000.0);
+                    }
+                    let _ = CloseHandle(h);
+                }
+                out.push(json!({"id": id, "name": name, "cpu_s": cpu}));
+            }
+            ok = Thread32Next(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    out.sort_by_key(|t| t["id"].as_u64().unwrap_or(0));
+    out
 }
 
 /// What this process says about itself (GET /api/perf). `looking`: someone
