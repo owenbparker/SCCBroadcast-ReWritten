@@ -1097,7 +1097,14 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
     #[cfg(not(windows))]
     {
         let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        std::process::Command::new(opener).arg(path).spawn().map_err(|e| py_err(&e))?;
+        std::process::Command::new(opener).arg(path).spawn().map_err(|e| {
+            // (Popen's FileNotFoundError names the program)
+            if e.kind() == std::io::ErrorKind::NotFound {
+                format!("{}: '{}'", py_err(&e), opener)
+            } else {
+                py_err(&e)
+            }
+        })?;
     }
     Ok(())
 }
