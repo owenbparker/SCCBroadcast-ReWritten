@@ -40,6 +40,7 @@ scc-lolhud = { path = "../scc-lolhud" }
 scc-rlhud = { path = "../scc-rlhud" }
 scc-gfxengine = { path = "../scc-gfxengine" }
 scc-hudbuilder = { path = "../scc-hudbuilder" }
+scc-owhud = { path = "../scc-owhud" }
 
 [target.'cfg(windows)'.dependencies]
 tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
