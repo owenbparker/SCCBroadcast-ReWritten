@@ -179,7 +179,7 @@ impl StockReader {
         let source = {
             let mut src = self.source.lock();
             if src.is_none() {
-                let spec = get(get(&self.config.get(), "reader"), "source").clone();
+                let spec = get(&self.config.key("reader"), "source").clone();
                 *src = Some(Arc::new(Source::new(&spec, Some(self.log.clone()))));
             }
             src.clone().unwrap()
@@ -213,7 +213,7 @@ impl StockReader {
 
     /// `read(image, now)`: counts the stocks in one picture and feeds the crews' tracker.
     pub fn read(&self, image: &RgbImage, now: Option<f64>) -> Result<Vec<Event>, String> {
-        let boxes = get(get(&self.config.get(), "reader"), "boxes").clone();
+        let boxes = get(&self.config.key("reader"), "boxes").clone();
         let bx = [box_of(get(&boxes, "left"))?, box_of(get(&boxes, "right"))?];
         let (counts, events) = {
             let mut game = self.game.lock();
@@ -250,7 +250,7 @@ impl StockReader {
                 self.log.info("Stock reader: getting the picture again");
             }
             failed = None;
-            let boxes = get(get(&self.config.get(), "reader"), "boxes").clone();
+            let boxes = get(&self.config.key("reader"), "boxes").clone();
             if !(truthy(get(&boxes, "left")) && truthy(get(&boxes, "right"))) {
                 *self.error.lock() = Some("draw the boxes around both crews' stocks (Stock reader page)".into());
             } else if let Err(e) = self.read(&image, None) {
