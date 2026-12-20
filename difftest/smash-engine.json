@@ -1,0 +1,281 @@
+{
+ "part": "smash",
+ "port": 8784,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, frame_age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "app.reader.frame_age",
+  "reader.frame_age"
+ ],
+ "files": {},
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:1"
+   },
+   "timeout": 30
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:18806"
+   },
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "sleep": 2.0
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/global",
+   "body": {
+    "global": {
+     "left": {
+      "name": "St. Clair Saints",
+      "short": "SAINTSLONGNAME",
+      "color": "#112233",
+      "score": 1
+     },
+     "right": {
+      "name": "Hounds",
+      "short": "HND",
+      "color": "red",
+      "score": "x"
+     },
+     "best_of": 5,
+     "stage": "Losers Final",
+     "event": "SCC Smash"
+    }
+   },
+   "port": 18806
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace",
+    "engine.name"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "delta": -2
+   },
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace",
+    "engine.name"
+   ]
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "POST",
+   "path": "/api/global",
+   "body": {
+    "global": {
+     "left": {
+      "name": "Hounds",
+      "short": "HND",
+      "color": "red",
+      "score": "x"
+     },
+     "right": {
+      "name": "St. Clair Saints",
+      "short": "SAINTSLONGNAME",
+      "color": "#112233",
+      "score": 1
+     }
+    }
+   },
+   "port": 18806
+  },
+  {
+   "sleep": 2.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace",
+    "engine.name"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/global",
+   "port": 18806,
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace",
+    "global.custom",
+    "global.tournament_logo*"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/disconnect",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/nope",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  }
+ ],
+ "files_after": [
+  "smashhud/config.json"
+ ],
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{py_app}/SCCBroadcastEngine.py",
+   "--part",
+   "engine"
+  ],
+  "port": 18806,
+  "files": {
+   "gfxengine/settings.json": {
+    "http_port": 18806,
+    "allow_network": false,
+    "require_key": false
+   }
+  }
+ }
+}

@@ -1,0 +1,300 @@
+{
+ "part": "smash",
+ "port": 8784,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, frame_age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "app.reader.frame_age",
+  "reader.frame_age"
+ ],
+ "files": {},
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/stream",
+   "compare": "text",
+   "max_bytes": 413
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/",
+   "redirect": false,
+   "compare": "status",
+   "compare_headers": [
+    "Location"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/start",
+   "redirect": false,
+   "compare": "status",
+   "compare_headers": [
+    "Location"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/control",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/scoreboard",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/overlay",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/shell.js",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/enginelink.js",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/update.js",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/appearance.css",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/fonts/Anton-Regular.ttf",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/assets/logo.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/assets/scoreboard_bg.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/control.html",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/nope.html"
+  },
+  {
+   "method": "GET",
+   "path": "/../config.json"
+  },
+  {
+   "method": "GET",
+   "path": "/logos/x.png"
+  },
+  {
+   "method": "GET",
+   "path": "/sponsors/x.png"
+  },
+  {
+   "method": "GET",
+   "path": "/api/nope"
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/state",
+   "compare": "status"
+  },
+  {
+   "method": "GET",
+   "path": "/api/log"
+  },
+  {
+   "method": "GET",
+   "path": "/api/log?after=3"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "GET",
+   "path": "/api/appearance"
+  },
+  {
+   "method": "POST",
+   "path": "/api/appearance",
+   "body": {
+    "look": "glass",
+    "accent": "#FF9F0A"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/appearance",
+   "body": {
+    "look": "nope",
+    "accent": "red"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/appearance"
+  },
+  {
+   "method": "POST",
+   "path": "/api/appearance",
+   "body": {
+    "look": "daylight"
+   },
+   "client": "lan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "match": "Top 8"
+   },
+   "client": "lan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": "{nope",
+   "headers": {
+    "Content-Type": "application/json"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "side": "middle"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "side": 3
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/nope",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/nope",
+   "body": {
+    "side": "left"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/check",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/install",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/rollback",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/notice/clear",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/demo",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/demo",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "sleep": 0.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "sleep": 0.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/hudedit",
+   "compare": "status"
+  },
+  {
+   "method": "GET",
+   "path": "/api/stream",
+   "compare": "status",
+   "max_bytes": 6
+  },
+  {
+   "method": "GET",
+   "path": "/api/log"
+  }
+ ],
+ "files_after": [
+  "smashhud/config.json",
+  "smashhud/appearance.json"
+ ]
+}

@@ -2949,6 +2949,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-owhud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "image",
+ "parking_lot",
+ "regex",
+ "rustls",
+ "scc-capture",
+ "scc-core",
+ "scc-hudbuilder",
+ "scc-shared",
+ "serde_json",
+ "tempfile",
+ "unicode-normalization",
+ "ureq",
+]
+
+[[package]]
 name = "scc-r6hud"
 version = "0.1.0"
 dependencies = [
@@ -3036,6 +3056,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-smashhud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "image",
+ "parking_lot",
+ "rand",
+ "regex",
+ "scc-capture",
+ "scc-core",
+ "scc-hudbuilder",
+ "scc-shared",
+ "scc-valreader",
+ "serde_json",
+ "tempfile",
+ "ureq",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "scc-valhud"
 version = "0.1.0"
 dependencies = [
@@ -3110,9 +3151,11 @@ dependencies = [
  "scc-gfxengine",
  "scc-hudbuilder",
  "scc-lolhud",
+ "scc-owhud",
  "scc-r6hud",
  "scc-rlhud",
  "scc-shared",
+ "scc-smashhud",
  "scc-valhud",
  "serde_json",
  "sha2 0.10.9",

@@ -1,0 +1,323 @@
+{
+ "part": "ow",
+ "port": 8785,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID; at: the clock",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "at",
+  "*.at"
+ ],
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{py_app}/SCCBroadcastEngine.py",
+   "--part",
+   "engine"
+  ],
+  "port": 18805,
+  "files": {
+   "gfxengine/settings.json": {
+    "http_port": 18805,
+    "allow_network": false,
+    "require_key": false
+   }
+  }
+ },
+ "files": {
+  "owhud/heroes/d-mon.png": "PNG D.Mon",
+  "owhud/heroes/d-va.png": "PNG D.Va",
+  "owhud/heroes/domina.png": "PNG Domina",
+  "owhud/heroes/doomfist.png": "PNG Doomfist",
+  "owhud/heroes/hazard.png": "PNG Hazard",
+  "owhud/heroes/junker-queen.png": "PNG Junker Queen",
+  "owhud/heroes/mauga.png": "PNG Mauga",
+  "owhud/heroes/orisa.png": "PNG Orisa",
+  "owhud/heroes/ramattra.png": "PNG Ramattra",
+  "owhud/heroes/reinhardt.png": "PNG Reinhardt",
+  "owhud/heroes/roadhog.png": "PNG Roadhog",
+  "owhud/heroes/sigma.png": "PNG Sigma",
+  "owhud/heroes/winston.png": "PNG Winston",
+  "owhud/heroes/wrecking-ball.png": "PNG Wrecking Ball",
+  "owhud/heroes/zarya.png": "PNG Zarya",
+  "owhud/heroes/anran.png": "PNG Anran",
+  "owhud/heroes/ashe.png": "PNG Ashe",
+  "owhud/heroes/bastion.png": "PNG Bastion",
+  "owhud/heroes/cassidy.png": "PNG Cassidy",
+  "owhud/heroes/echo.png": "PNG Echo",
+  "owhud/heroes/emre.png": "PNG Emre",
+  "owhud/heroes/freja.png": "PNG Freja",
+  "owhud/heroes/genji.png": "PNG Genji",
+  "owhud/heroes/hanzo.png": "PNG Hanzo",
+  "owhud/heroes/junkrat.png": "PNG Junkrat",
+  "owhud/heroes/mei.png": "PNG Mei",
+  "owhud/heroes/pharah.png": "PNG Pharah",
+  "owhud/heroes/reaper.png": "PNG Reaper",
+  "owhud/heroes/shion.png": "PNG Shion",
+  "owhud/heroes/sierra.png": "PNG Sierra",
+  "owhud/heroes/sojourn.png": "PNG Sojourn",
+  "owhud/heroes/soldier-76.png": "PNG Soldier: 76",
+  "owhud/heroes/symmetra.png": "PNG Symmetra",
+  "owhud/heroes/torbjorn.png": "PNG Torbjörn",
+  "owhud/heroes/tracer.png": "PNG Tracer",
+  "owhud/heroes/vendetta.png": "PNG Vendetta",
+  "owhud/heroes/venture.png": "PNG Venture",
+  "owhud/heroes/widowmaker.png": "PNG Widowmaker",
+  "owhud/heroes/ana.png": "PNG Ana",
+  "owhud/heroes/baptiste.png": "PNG Baptiste",
+  "owhud/heroes/brigitte.png": "PNG Brigitte",
+  "owhud/heroes/doctrine.png": "PNG Doctrine",
+  "owhud/heroes/illari.png": "PNG Illari",
+  "owhud/heroes/jetpack-cat.png": "PNG Jetpack Cat",
+  "owhud/heroes/juno.png": "PNG Juno",
+  "owhud/heroes/kiriko.png": "PNG Kiriko",
+  "owhud/heroes/lifeweaver.png": "PNG Lifeweaver",
+  "owhud/heroes/lucio.png": "PNG Lúcio",
+  "owhud/heroes/mercy.png": "PNG Mercy",
+  "owhud/heroes/mizuki.png": "PNG Mizuki",
+  "owhud/heroes/moira.png": "PNG Moira",
+  "owhud/heroes/sombra.png": "PNG Sombra",
+  "owhud/heroes/wuyang.png": "PNG Wuyang",
+  "owhud/heroes/zenyatta.png": "PNG Zenyatta"
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:1"
+   },
+   "timeout": 30
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:18805"
+   },
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "sleep": 2.0
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/global",
+   "port": 18805,
+   "body": {
+    "global": {
+     "left": {
+      "name": "St. Clair Saints",
+      "short": "SAINTSLONGNAME",
+      "color": "#112233"
+     },
+     "right": {
+      "name": "Hounds",
+      "short": "HND",
+      "color": "red"
+     },
+     "best_of": 5,
+     "event": "SCC",
+     "stage": "Finals"
+    }
+   },
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace",
+    "global"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state",
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/global",
+   "port": 18805,
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace",
+    "global.custom",
+    "global.tournament_logo*"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/disconnect",
+   "body": {},
+   "ignore": [
+    "engine_id",
+    "*.engine_id",
+    "name",
+    "*.name",
+    "last_sent",
+    "*.last_sent",
+    "config.gfx_engine",
+    "id",
+    "*.id",
+    "workspace"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/nope",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  }
+ ],
+ "files_after": [
+  "owhud/config.json"
+ ]
+}

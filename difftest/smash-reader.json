@@ -1,0 +1,350 @@
+{
+ "part": "smash",
+ "port": 8784,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, frame_age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "app.reader.frame_age",
+  "reader.frame_age"
+ ],
+ "files": {},
+ "steps": [
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     0.5,
+     0.9,
+     0.3,
+     0.95
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "right",
+    "box": [
+     0.61354166,
+     0.924074074,
+     0.672916666,
+     0.959259259
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "right",
+    "box": [
+     -1,
+     2,
+     0.5,
+     0.1
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     0.5,
+     0.9,
+     0.501,
+     0.95
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     0.5,
+     0.9
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     0.1,
+     0.2,
+     0.3,
+     "x"
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     "0.1",
+     "0.2",
+     "0.3",
+     "0.4"
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": null
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "box": [
+     0.1,
+     0.2,
+     0.3,
+     0.4
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/sources",
+   "timeout": 60
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame?fresh=0"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "source": {
+      "kind": "window",
+      "window": ""
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "source": {
+      "kind": "window",
+      "window": "  OBS  "
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "source": {
+      "kind": "screen",
+      "screen": 1
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "source": {
+      "kind": "nope"
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "source": {
+      "kind": "device",
+      "index": "abc"
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "source": {
+      "kind": "device",
+      "index": 2
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader/box",
+   "body": {
+    "side": "left",
+    "box": [
+     0.29,
+     0.92,
+     0.35,
+     0.96
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/reader/frame"
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/per-game",
+   "body": {
+    "value": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/reader",
+   "body": {
+    "on": 1
+   }
+  },
+  {
+   "sleep": 0.5
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "reader": {
+     "on": false
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/log"
+  }
+ ],
+ "files_after": [
+  "smashhud/config.json"
+ ]
+}
