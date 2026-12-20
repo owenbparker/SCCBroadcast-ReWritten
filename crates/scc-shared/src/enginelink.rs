@@ -112,9 +112,10 @@ pub fn py_oserror(e: &std::io::Error) -> String {
 
 fn from_ureq(e: ureq::Error) -> NetErr {
     match e {
-        ureq::Error::Io(io) => NetErr::Io(py_oserror(&io)),
+        // (a name that doesn't resolve comes as an Io error from the resolver)
+        ureq::Error::Io(io) if !io.to_string().starts_with("failed to lookup address information") => NetErr::Io(py_oserror(&io)),
         ureq::Error::Timeout(_) => NetErr::Io("timed out".into()),
-        ureq::Error::HostNotFound => NetErr::Io(if cfg!(windows) {
+        ureq::Error::HostNotFound | ureq::Error::Io(_) => NetErr::Io(if cfg!(windows) {
             "[Errno 11001] getaddrinfo failed".into()
         } else {
             "[Errno -2] Name or service not known".into()

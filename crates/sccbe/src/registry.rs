@@ -32,7 +32,7 @@ pub static PARTS: &[PartDef] = &[
     part!("lol", "League of Legends", "game", "lolhud", "/start", 8777, "lol.svg", true, Some(scc_lolhud::start)),
     part!("val", "VALORANT", "game", "valhud", "/start", 8778, "valorant.svg", true, Some(scc_valhud::start)),
     part!("cod", "Call of Duty", "game", "codhud", "/start", 8780, "cod.png", true, None),
-    part!("rl", "Rocket League", "game", "rlhud", "/start", 8781, "rocketleague.png", true, None),
+    part!("rl", "Rocket League", "game", "rlhud", "/start", 8781, "rocketleague.png", true, Some(scc_rlhud::start)),
     part!("smash", "Smash Ultimate", "game", "smashhud", "/control", 8784, "smash.png", false, None),
     part!("ow", "Overwatch", "game", "owhud", "/start", 8785, "overwatch.png", true, None),
     part!("r6", "Rainbow Six Siege", "game", "r6hud", "/start", 8786, "r6.png", true, None),

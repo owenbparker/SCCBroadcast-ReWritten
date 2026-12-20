@@ -462,6 +462,8 @@ pub fn login(req: &Req, what: &str, action: &str, default_next: &str) -> Resp {
 /// - Anything else from another PC: as before when "Let other PCs on the
 ///   network read the HUD" is on, refused when it's off.
 pub fn handle(req: &mut Req, allow_network: bool) -> Option<Resp> {
+    // (only this code says a request came from another device: never the request itself)
+    req.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("x-scc-remote-ip"));
     let ip = req.client.clone();
     if is_local(&ip) {
         return None;

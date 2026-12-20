@@ -1,0 +1,104 @@
+{
+ "part": "rl",
+ "port": 8781,
+ "why_ignored": "app.data_dir, app.csv.folder/default: each app's own temporary data folder; hud_id: random; app.update.current: 'dev' vs the Rust version; updated / *.time / now / *.age / *.at: the clock; lines.*.time: when; the first log line names the app's version",
+ "ignore": [
+  "app.data_dir",
+  "app.csv.folder",
+  "app.csv.default",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "app.update.current",
+  "game.updated",
+  "updated",
+  "*.time",
+  "now",
+  "*.age",
+  "age",
+  "*.at",
+  "lines.*.time",
+  "lines.*.t",
+  "lines.0",
+  "app.csv.last_written",
+  "app.csv.match",
+  "lines.*.message"
+ ],
+ "files": {
+  "rlhud/config.json": {
+   "observer_url": "127.0.0.1:1",
+   "stats_api": {
+    "read": true,
+    "host": "127.0.0.1",
+    "port": 18726,
+    "web_port": 0
+   }
+  }
+ },
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{here}/difftest/fixtures/rl/mock_statsapi.py",
+   "18726",
+   "tcp",
+   "0",
+   "1.5"
+  ],
+  "port": 18726,
+  "settle": 0.2
+ },
+ "steps": [
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": "observer"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=127.0.0.1:8781"
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=http://localhost:8781/overlay"
+  },
+  {
+   "sleep": 3.0
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/log"
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": "gfx"
+   },
+   "headers": {
+    "X-SCC-Remote-IP": "10.0.0.9"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": "gfx"
+   }
+  },
+  {
+   "sleep": 12.0
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  }
+ ],
+ "files_after": [
+  "rlhud/config.json"
+ ]
+}

@@ -1,0 +1,404 @@
+{
+ "part": "rl",
+ "port": 8781,
+ "why_ignored": "app.data_dir, app.csv.folder/default: each app's own temporary data folder; hud_id: random; app.update.current: 'dev' vs the Rust version; updated / *.time / now / *.age / *.at: the clock; app.lan_url / https_url: this PC's address",
+ "ignore": [
+  "app.data_dir",
+  "app.csv.folder",
+  "app.csv.default",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "app.update.current",
+  "game.updated",
+  "updated",
+  "*.time",
+  "now",
+  "*.age",
+  "age",
+  "*.at",
+  "app.lan_url",
+  "app.https_url"
+ ],
+ "files": {
+  "rlhud/config.json": {
+   "csv_export": {
+    "on": false
+   }
+  }
+ },
+ "steps": [
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": [
+     [
+      "UpdateState",
+      {
+       "MatchGuid": "X",
+       "Players": [
+        {
+         "Name": "ATOMIC",
+         "PrimaryId": "Steam|2|0",
+         "Shortcut": 4,
+         "TeamNum": 1,
+         "Goals": 1,
+         "Shots": 2,
+         "Assists": 0,
+         "Saves": 1,
+         "Demos": 0,
+         "Boost": 45
+        },
+        {
+         "Name": "DRALII",
+         "PrimaryId": "Epic|1|0",
+         "Shortcut": 1,
+         "TeamNum": 0,
+         "Goals": 0,
+         "Shots": 1,
+         "Assists": 1,
+         "Saves": 0,
+         "Demos": 2,
+         "Boost": 100
+        },
+        {
+         "Name": "Zen ",
+         "PrimaryId": "Epic|3|0",
+         "Shortcut": 2,
+         "TeamNum": 0,
+         "Goals": 0,
+         "Shots": 0,
+         "Assists": 0,
+         "Saves": 0,
+         "Demos": 0,
+         "Boost": 10
+        }
+       ],
+       "Game": {
+        "Teams": [
+         {
+          "Name": "BLUE",
+          "TeamNum": 0,
+          "Score": 4
+         },
+         {
+          "Name": "ORANGE",
+          "TeamNum": 1,
+          "Score": 1
+         }
+        ],
+        "TimeSeconds": 74,
+        "bOvertime": false,
+        "bReplay": false,
+        "bHasTarget": true,
+        "Target": {
+         "Name": "ATOMIC",
+         "Shortcut": 4,
+         "TeamNum": 1
+        },
+        "Ball": {
+         "Speed": 1000
+        },
+        "Arena": "Stadium_P"
+       }
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "camA",
+    "riot_id": "atomic",
+    "label": "Cam A",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "camB",
+    "riot_id": "someone",
+    "account": "Epic|3|0",
+    "label": "Cam B",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "camC",
+    "riot_id": "   ",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "",
+    "riot_id": "x",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "a b c !",
+    "riot_id": "x",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "ovl1",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/send",
+   "body": {
+    "to": "camA",
+    "from": "ovl1",
+    "data": {
+     "sdp": "offer"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/send",
+   "body": {
+    "to": "nobody",
+    "from": "ovl1",
+    "data": {
+     "sdp": "offer"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/send",
+   "body": {
+    "to": "camA",
+    "from": "ovl1"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "camA",
+    "riot_id": "atomic",
+    "label": "Cam A",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": {
+    "id": "camA",
+    "riot_id": "atomic",
+    "label": "Cam A",
+    "wait": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/list",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/poll",
+   "body": "nope"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/nothing",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/list",
+   "body": {},
+   "client": "lan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "links": [
+     {
+      "name": "DRALII",
+      "link": "vdo.ninja/?view=dralii"
+     },
+     {
+      "name": "Zen",
+      "link": "https://vdo.ninja/?view=zen&x=1"
+     },
+     {
+      "name": "ghost",
+      "link": "https://x.test/"
+     }
+    ],
+    "hidden": [
+     "atomic"
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "hidden": []
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ingest",
+   "body": {
+    "messages": [
+     [
+      "UpdateState",
+      {
+       "MatchGuid": "X",
+       "Players": [
+        {
+         "Name": "ATOMIC",
+         "PrimaryId": "Steam|2|0",
+         "Shortcut": 4,
+         "TeamNum": 1,
+         "Goals": 1,
+         "Shots": 2,
+         "Assists": 0,
+         "Saves": 1,
+         "Demos": 0,
+         "Boost": 45
+        },
+        {
+         "Name": "DRALII",
+         "PrimaryId": "Epic|1|0",
+         "Shortcut": 1,
+         "TeamNum": 0,
+         "Goals": 0,
+         "Shots": 1,
+         "Assists": 1,
+         "Saves": 0,
+         "Demos": 2,
+         "Boost": 100
+        },
+        {
+         "Name": "Zen ",
+         "PrimaryId": "Epic|3|0",
+         "Shortcut": 2,
+         "TeamNum": 0,
+         "Goals": 0,
+         "Shots": 0,
+         "Assists": 0,
+         "Saves": 0,
+         "Demos": 0,
+         "Boost": 10
+        }
+       ],
+       "Game": {
+        "Teams": [
+         {
+          "Name": "BLUE",
+          "TeamNum": 0,
+          "Score": 4
+         },
+         {
+          "Name": "ORANGE",
+          "TeamNum": 1,
+          "Score": 1
+         }
+        ],
+        "TimeSeconds": 74,
+        "bOvertime": false,
+        "bReplay": false,
+        "bHasTarget": true,
+        "Target": {
+         "Name": "DRALII",
+         "Shortcut": 1,
+         "TeamNum": 0
+        },
+        "Ball": {
+         "Speed": 1000
+        },
+        "Arena": "Stadium_P"
+       }
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cams",
+   "body": {
+    "on": false
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/cam/list",
+   "body": {},
+   "client": "lan",
+   "ignore": [
+    "app.lan_url",
+    "app.https_url"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "x": 1
+   },
+   "client": "lan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/network",
+   "body": {
+    "on": false
+   }
+  }
+ ],
+ "files_after": [
+  "rlhud/config.json"
+ ]
+}
