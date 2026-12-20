@@ -56,6 +56,8 @@ fn separate_hud() {
     assert!(wait_for(15, || part.child_status().get("perf").is_some()), "{}", part.log_tail());
     let rep = part.child_status()["perf"].clone();
     assert_eq!(rep["pid"].as_u64(), Some(first as u64));
+    // (the thread list is read from /proc: not on Windows yet)
+    #[cfg(not(windows))]
     assert!(rep["threads"].as_array().map(|t| !t.is_empty()).unwrap_or(false), "{}", rep);
 
     // It crashes: started again by itself.

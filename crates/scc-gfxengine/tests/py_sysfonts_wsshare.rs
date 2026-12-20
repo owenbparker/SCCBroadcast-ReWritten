@@ -90,7 +90,14 @@ fn a_font_installed_later_is_found() {
     std::fs::copy(&src, fonts_dir.join("New.ttf")).unwrap();
     // (the folder's time changes when a font is installed)
     // (Windows can't open a folder as a file; its time changes by itself there)
-    if let Ok(f) = std::fs::File::open(&fonts_dir) {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        opts.write(true).custom_flags(0x0200_0000); // FILE_FLAG_BACKUP_SEMANTICS: a folder
+    }
+    if let Ok(f) = opts.open(&fonts_dir) {
     f.set_times(std::fs::FileTimes::new().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1)).set_accessed(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1))).ok();
     }
     assert_eq!(sf.fonts().len(), 1);
