@@ -765,7 +765,7 @@ impl HudApp {
             }
             if truthy(get(&t, "logo_url")) {
                 let r = fetch(&py_str(&t["logo_url"]))
-                    .and_then(|blob| enginelink::save_logo_bytes(&logos, &format!("engine-{}", side), &blob).map_err(|e| io(e)));
+                    .and_then(|blob| enginelink::save_logo_bytes(&logos, &format!("engine-{}", side), &blob).map_err(io));
                 match r {
                     Ok(name) => {
                         team.insert("logo".into(), json!(format!("logos/{}", name)));

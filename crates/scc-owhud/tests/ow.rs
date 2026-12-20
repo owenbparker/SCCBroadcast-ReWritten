@@ -96,7 +96,7 @@ fn bans_then_the_last_map_is_picked() {
 #[test]
 fn tiebreakers_come_with_draws() {
     let s = maps::steps(&cfg("nace", &[], &["left", "draw", "right", "left", "right"], 3, "left"));
-    let last = s.iter().filter(|x| !x["map_no"].is_null()).last().unwrap();
+    let last = s.iter().rfind(|x| !x["map_no"].is_null()).unwrap();
     assert_eq!((last["action"].as_str(), last["mode"].as_str(), last["map_no"].as_i64()), (Some("decider"), Some("control"), Some(6)));
 }
 
@@ -301,7 +301,7 @@ fn stat(t: &str, rnd: i64, team: &str, name: &str, hero: &str, e: &str, d: &str,
     vals.extend(["0", "0", "0", "0"].iter().map(|s| s.to_string()));
     vals.push(dfn.into());
     vals.push(off.into());
-    vals.extend(std::iter::repeat_n("0".to_string(), 19));
+    vals.extend(std::iter::repeat("0".to_string()).take(19));
     vals.push(played.into());
     format!("[00:10:00] ,player_stat,{}", vals.join(","))
 }
@@ -558,7 +558,7 @@ fn screen_read_quick_look_first() {
         Ok(json!({"teams": [[1], [2]]}))
     };
     let one = vec![("Saint1", vec![I(22), I(5)])];
-    let quick1 = |_: &image::GrayImage| Ok(std_board(&[one.clone()]));
+    let quick1 = |_: &image::GrayImage| Ok(std_board(std::slice::from_ref(&one)));
     assert_eq!(scoreboard::read_screen_with(&pic, &quick1, &read).unwrap(), json!({"teams": [[], []]}));
     assert_eq!(*calls.lock().unwrap(), 0);
     let fb = std_board(&full);

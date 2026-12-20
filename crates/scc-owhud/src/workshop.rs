@@ -86,7 +86,7 @@ pub fn latest(dir: &str) -> Option<PathBuf> {
         }
         let p = e.path();
         let Some(t) = mtime(&p) else { continue };
-        if best.as_ref().is_none_or(|(bt, _)| t > *bt) {
+        if best.as_ref().map_or(true, |(bt, _)| t > *bt) {
             best = Some((t, p));
         }
     }
