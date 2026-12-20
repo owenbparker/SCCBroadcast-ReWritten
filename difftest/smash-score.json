@@ -1,0 +1,451 @@
+{
+ "part": "smash",
+ "port": 8784,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, frame_age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "app.reader.frame_age",
+  "reader.frame_age"
+ ],
+ "files": {},
+ "steps": [
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "left": {
+     "name": "Reds",
+     "players": [
+      "Alpha",
+      "Bravo",
+      " ",
+      "Charlie"
+     ]
+    },
+    "right": {
+     "name": "Blues",
+     "short": "BLU",
+     "players": [
+      "Xi"
+     ]
+    },
+    "crews": {
+     "stocks": 99
+    },
+    "best_of": 5,
+    "match": "Winners Final"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "reset": true,
+    "total": 15
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "reset": true,
+    "total": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "reset": true,
+    "total": 500
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "reset": true,
+    "total": "8"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "reset": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "reset": true,
+    "total": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "delta": -1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "delta": -3
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "delta": 2
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "right",
+    "delta": -100
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "right",
+    "delta": 100
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "right",
+    "delta": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "right",
+    "delta": "abc"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "right",
+    "delta": 1.7
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "value": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "value": -5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "value": "7"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "value": null
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "value": "z"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "delta": -1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "value": 4
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "left"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "left",
+    "delta": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "left",
+    "delta": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "left",
+    "delta": -1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "left",
+    "delta": -9
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "right",
+    "delta": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {
+    "side": "left",
+    "delta": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/player",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {
+    "side": "left",
+    "delta": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {
+    "side": "left",
+    "delta": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {
+    "side": "left",
+    "delta": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {
+    "side": "left",
+    "delta": -1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {
+    "side": "right",
+    "delta": -1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {
+    "side": "right"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/wins",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/per-game",
+   "body": {
+    "value": 2
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/per-game",
+   "body": {
+    "value": 9
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/per-game",
+   "body": {
+    "value": 0
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/per-game",
+   "body": {
+    "value": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/per-game",
+   "body": {
+    "value": 4
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {
+    "side": "right"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "left": {
+     "players": []
+    },
+    "tournament_logo_kinds": {
+     "scoreboard": "wide"
+    },
+    "logo_size": 80,
+    "show": {
+     "sponsors": false
+    },
+    "sponsor_seconds": 5,
+    "extra": {
+     "kept": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "best_of": "x"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stocks",
+   "body": {
+    "side": "left",
+    "delta": -1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "best_of": 3
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/config",
+   "body": {
+    "right": {
+     "on_stage": -1,
+     "players": [
+      "One",
+      "Two"
+     ]
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/stream",
+   "compare": "status",
+   "max_bytes": 6
+  }
+ ],
+ "files_after": [
+  "smashhud/config.json"
+ ]
+}
