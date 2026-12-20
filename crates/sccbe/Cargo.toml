@@ -35,6 +35,7 @@ ctrlc = { version = "3.4", features = ["termination"] }
 # (each part crate is added here and in src/registry.rs)
 scc-eafchud = { path = "../scc-eafchud" }
 scc-valhud = { path = "../scc-valhud" }
+scc-lolhud = { path = "../scc-lolhud" }
 scc-gfxengine = { path = "../scc-gfxengine" }
 scc-hudbuilder = { path = "../scc-hudbuilder" }
 

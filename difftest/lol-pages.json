@@ -1,0 +1,309 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f2",
+      "allow_network": true
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/control",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/overlay",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/start",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/observer",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/cam",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/draft",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/draft/",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/draft?layout=lec",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/draft?layout=scc27",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/draft?layout=nope",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/shell.css",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/hud_base.png",
+      "compare": "bytes",
+      "compare_headers": [
+        "Content-Type"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/draft/saira-condensed.woff2",
+      "compare": "bytes",
+      "compare_headers": [
+        "Content-Type"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/draft/amarurgt.ttf",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Type",
+        "Content-Length"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/profiles/scc-2026/bg_loop.mp4",
+      "compare": "status",
+      "compare_headers": [
+        "Content-Type",
+        "Content-Length",
+        "Accept-Ranges"
+      ],
+      "max_bytes": 1000
+    },
+    {
+      "method": "GET",
+      "path": "/profiles/scc-2026/bg_loop.mp4",
+      "headers": {
+        "Range": "bytes=100-199"
+      },
+      "compare": "bytes",
+      "compare_headers": [
+        "Content-Range",
+        "Content-Length"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/profiles/scc-2026/bg_loop.mp4",
+      "headers": {
+        "Range": "bytes=-50"
+      },
+      "compare": "bytes",
+      "compare_headers": [
+        "Content-Range",
+        "Content-Length"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/assets/hud_base.png",
+      "headers": {
+        "Range": "bytes=10-20"
+      },
+      "compare": "bytes",
+      "compare_headers": [
+        "Content-Range"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/assets/hud_base.png",
+      "headers": {
+        "Range": "bytes=999999999-"
+      },
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/nope.html"
+    },
+    {
+      "method": "GET",
+      "path": "/../config.json"
+    },
+    {
+      "method": "GET",
+      "path": "/%2e%2e/lolhud/config.json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine"
+    },
+    {
+      "method": "GET",
+      "path": "/api/log?after=999999"
+    },
+    {
+      "method": "GET",
+      "path": "/hud.json"
+    },
+    {
+      "method": "GET",
+      "path": "/hud.csv",
+      "compare": "text"
+    },
+    {
+      "method": "GET",
+      "path": "/hud.xml",
+      "compare": "text"
+    },
+    {
+      "method": "GET",
+      "path": "/api/logos"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profiles"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profile"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profile?id=scc-2026-static"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profile?id=nope"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sync",
+      "ignore": [
+        "now"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/draft"
+    },
+    {
+      "method": "GET",
+      "path": "/api/companion",
+      "ignore": [
+        "variables.game_time"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/companion/describe"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url="
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=127.0.0.1:1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=http://127.0.0.1:8777"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=x",
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/find",
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/cam/poll",
+      "compare": "status",
+      "compare_headers": [
+        "Access-Control-Allow-Origin",
+        "Access-Control-Allow-Methods",
+        "Access-Control-Allow-Headers",
+        "Access-Control-Allow-Private-Network"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/appearance"
+    },
+    {
+      "method": "GET",
+      "path": "/api/start-pick"
+    }
+  ]
+}

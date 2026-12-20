@@ -1,0 +1,191 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f2",
+      "allow_network": true
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.5
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "camA",
+        "seat": "left-1",
+        "claim": true,
+        "label": "Cam A",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "camB",
+        "riot_id": "DSG Aelune#NA1",
+        "label": "Cam B",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "camC",
+        "seat": "left-9",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "ov1",
+        "wait": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "client": "lan",
+      "body": {
+        "id": "ov1",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/send",
+      "body": {
+        "to": "camA",
+        "from": "ov1",
+        "data": {
+          "sdp": "x"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "ignore": [
+        "messages.*.ip"
+      ],
+      "body": {
+        "id": "camA",
+        "seat": "left-1",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/list",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/cams/focus",
+      "body": {
+        "focus": {
+          "left": 2,
+          "right": 9
+        },
+        "seen": [
+          {
+            "side": "left",
+            "slot": 2
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "cams.director.age"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/teams/swap",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/list",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": [
+        1
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/send",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": "x"
+    },
+    {
+      "method": "POST",
+      "path": "/api/config",
+      "body": {
+        "cams": {
+          "pin": {
+            "left": 3
+          },
+          "auto": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "ignore": [
+        "cams.director.age"
+      ]
+    }
+  ]
+}
