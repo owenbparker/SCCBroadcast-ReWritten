@@ -371,7 +371,7 @@ pub fn latest_match(folder: &str) -> Option<PathBuf> {
     let mut best: Option<(f64, PathBuf)> = None;
     for s in subs {
         let t = mtime_f(&s);
-        if best.as_ref().is_none_or(|b| t > b.0) {
+        if best.as_ref().map_or(true, |b| t > b.0) {
             best = Some((t, s));
         }
     }
@@ -646,10 +646,12 @@ pub fn assign_sides(total: &[(Value, Value)], rosters: &Value) -> Value {
     for (u, p) in total {
         let us = if truthy(u) { py_str(u) } else { String::new() };
         let t = team_no(&p["team"]);
-        let mut bump = |d: i64| match t {
-            Some(x) if x == 0.0 => s0 += d,
-            Some(x) if x == 1.0 => s1 += d,
-            _ => {}
+        let mut bump = |d: i64| {
+            if t == Some(0.0) {
+                s0 += d;
+            } else if t == Some(1.0) {
+                s1 += d;
+            }
         };
         if ln.iter().any(|n| same_player(&us, n)) {
             bump(1);

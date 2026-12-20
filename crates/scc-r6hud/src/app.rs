@@ -110,7 +110,7 @@ pub fn op_icon(dirs: &Dirs, name: &Value) -> String {
     static R: OnceLock<Regex> = OnceLock::new();
     let r = R.get_or_init(|| Regex::new(r"[^a-z0-9]").unwrap());
     let t = if truthy(name) { py_str(name) } else { String::new() };
-    let t = t.to_lowercase().replace('ä', "a").replace('ã', "a");
+    let t = t.to_lowercase().replace(['ä', 'ã'], "a");
     let s = r.replace_all(&t, "").into_owned();
     if !s.is_empty() && dirs.web.join("ops").join(format!("{s}.png")).is_file() {
         format!("ops/{s}.png")
@@ -910,7 +910,7 @@ impl HudApp {
             for (i, p) in total[side].as_array().unwrap().iter().enumerate() {
                 if truthy(get(p, "name")) {
                     if let Some(e) = p["eps_value"].as_i64() {
-                        if best.is_none_or(|b| e > b.0) {
+                        if best.map_or(true, |b| e > b.0) {
                             best = Some((e, side, i));
                         }
                     }

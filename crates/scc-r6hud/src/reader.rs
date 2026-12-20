@@ -84,7 +84,7 @@ pub fn map_over(left: &Value, right: &Value, win: &Value) -> Result<bool, PyErr>
     let (left, right, win) = (int_or(left, 0)?, int_or(right, 0)?, int_or(win, WIN)?);
     let (hi, lo) = (left.max(right), left.min(right));
     // (overtime: first to 8, 3 rounds at most)
-    Ok(if lo < win - 1 { hi >= win } else { hi >= win + 1 })
+    Ok(if lo < win - 1 { hi >= win } else { hi > win })
 }
 
 /// `map_over` with plain numbers.
