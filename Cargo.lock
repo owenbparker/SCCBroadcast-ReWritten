@@ -2755,6 +2755,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-codhud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "image",
+ "parking_lot",
+ "rand",
+ "rcgen 0.13.2",
+ "regex",
+ "rustls",
+ "scc-capture",
+ "scc-core",
+ "scc-hudbuilder",
+ "scc-ocr",
+ "scc-shared",
+ "scc-valreader",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "time",
+ "ttf-parser",
+ "unicode-normalization",
+ "ureq",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "scc-core"
 version = "0.1.0"
 dependencies = [
@@ -3021,6 +3050,7 @@ dependencies = [
  "rand",
  "regex",
  "rustls",
+ "scc-codhud",
  "scc-core",
  "scc-eafchud",
  "scc-gfxengine",
