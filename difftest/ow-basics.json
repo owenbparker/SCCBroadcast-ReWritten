@@ -1,0 +1,425 @@
+{
+ "part": "ow",
+ "port": 8785,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, last_sent, sent_at, lines.*.time: the clock; engine_id: the helper GFX Engine's random ID",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "lines.*.time",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "custom-design.url"
+ ],
+ "files": {
+  "owhud/heroes/d-mon.png": "PNG D.Mon",
+  "owhud/heroes/d-va.png": "PNG D.Va",
+  "owhud/heroes/domina.png": "PNG Domina",
+  "owhud/heroes/doomfist.png": "PNG Doomfist",
+  "owhud/heroes/hazard.png": "PNG Hazard",
+  "owhud/heroes/junker-queen.png": "PNG Junker Queen",
+  "owhud/heroes/mauga.png": "PNG Mauga",
+  "owhud/heroes/orisa.png": "PNG Orisa",
+  "owhud/heroes/ramattra.png": "PNG Ramattra",
+  "owhud/heroes/reinhardt.png": "PNG Reinhardt",
+  "owhud/heroes/roadhog.png": "PNG Roadhog",
+  "owhud/heroes/sigma.png": "PNG Sigma",
+  "owhud/heroes/winston.png": "PNG Winston",
+  "owhud/heroes/wrecking-ball.png": "PNG Wrecking Ball",
+  "owhud/heroes/zarya.png": "PNG Zarya",
+  "owhud/heroes/anran.png": "PNG Anran",
+  "owhud/heroes/ashe.png": "PNG Ashe",
+  "owhud/heroes/bastion.png": "PNG Bastion",
+  "owhud/heroes/cassidy.png": "PNG Cassidy",
+  "owhud/heroes/echo.png": "PNG Echo",
+  "owhud/heroes/emre.png": "PNG Emre",
+  "owhud/heroes/freja.png": "PNG Freja",
+  "owhud/heroes/genji.png": "PNG Genji",
+  "owhud/heroes/hanzo.png": "PNG Hanzo",
+  "owhud/heroes/junkrat.png": "PNG Junkrat",
+  "owhud/heroes/mei.png": "PNG Mei",
+  "owhud/heroes/pharah.png": "PNG Pharah",
+  "owhud/heroes/reaper.png": "PNG Reaper",
+  "owhud/heroes/shion.png": "PNG Shion",
+  "owhud/heroes/sierra.png": "PNG Sierra",
+  "owhud/heroes/sojourn.png": "PNG Sojourn",
+  "owhud/heroes/soldier-76.png": "PNG Soldier: 76",
+  "owhud/heroes/symmetra.png": "PNG Symmetra",
+  "owhud/heroes/torbjorn.png": "PNG Torbjörn",
+  "owhud/heroes/tracer.png": "PNG Tracer",
+  "owhud/heroes/vendetta.png": "PNG Vendetta",
+  "owhud/heroes/venture.png": "PNG Venture",
+  "owhud/heroes/widowmaker.png": "PNG Widowmaker",
+  "owhud/heroes/ana.png": "PNG Ana",
+  "owhud/heroes/baptiste.png": "PNG Baptiste",
+  "owhud/heroes/brigitte.png": "PNG Brigitte",
+  "owhud/heroes/doctrine.png": "PNG Doctrine",
+  "owhud/heroes/illari.png": "PNG Illari",
+  "owhud/heroes/jetpack-cat.png": "PNG Jetpack Cat",
+  "owhud/heroes/juno.png": "PNG Juno",
+  "owhud/heroes/kiriko.png": "PNG Kiriko",
+  "owhud/heroes/lifeweaver.png": "PNG Lifeweaver",
+  "owhud/heroes/lucio.png": "PNG Lúcio",
+  "owhud/heroes/mercy.png": "PNG Mercy",
+  "owhud/heroes/mizuki.png": "PNG Mizuki",
+  "owhud/heroes/moira.png": "PNG Moira",
+  "owhud/heroes/sombra.png": "PNG Sombra",
+  "owhud/heroes/wuyang.png": "PNG Wuyang",
+  "owhud/heroes/zenyatta.png": "PNG Zenyatta"
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "GET",
+   "path": "/api/overlay"
+  },
+  {
+   "method": "GET",
+   "path": "/api/map-bans"
+  },
+  {
+   "method": "GET",
+   "path": "/api/map-bans?bg=0"
+  },
+  {
+   "method": "GET",
+   "path": "/",
+   "redirect": false,
+   "compare_headers": [
+    "Location"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/start",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/start?pick=1",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/control",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/observer",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/overlay",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/scoreboard",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/map-bans",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/mapbans",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/mapbans.html",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/shell.js",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/enginelink.js",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/mapbans/topbar.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/assets/overlay/bar_left.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/fonts/Inter.ttf",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/maps/busan.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/map-art/busan",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/map-art/Esperan%C3%A7a",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/map-art/kings-row",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/map-art/nowhere"
+  },
+  {
+   "method": "GET",
+   "path": "/map-art/"
+  },
+  {
+   "method": "GET",
+   "path": "/map-art/antarctic-peninsula"
+  },
+  {
+   "method": "GET",
+   "path": "/heroes/soldier-76",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/heroes/Soldier%2076.png",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/heroes/lucio.webp",
+   "compare": "bytes"
+  },
+  {
+   "method": "GET",
+   "path": "/heroes/nobody"
+  },
+  {
+   "method": "GET",
+   "path": "/heroes/"
+  },
+  {
+   "method": "GET",
+   "path": "/nope.html"
+  },
+  {
+   "method": "GET",
+   "path": "/../config.json"
+  },
+  {
+   "method": "GET",
+   "path": "/logos/none.png"
+  },
+  {
+   "method": "GET",
+   "path": "/%2e%2e/config.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/log?after=3"
+  },
+  {
+   "method": "GET",
+   "path": "/api/log?after=1000"
+  },
+  {
+   "method": "GET",
+   "path": "/api/start"
+  },
+  {
+   "method": "POST",
+   "path": "/api/start",
+   "body": {
+    "last": "gfx",
+    "auto": true
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/start",
+   "redirect": false,
+   "compare_headers": [
+    "Location"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/start?pick=1",
+   "compare": "status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/start",
+   "body": {
+    "auto": false,
+    "last": "bogus"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/start",
+   "body": "x"
+  },
+  {
+   "method": "GET",
+   "path": "/api/appearance"
+  },
+  {
+   "method": "POST",
+   "path": "/api/appearance",
+   "body": {
+    "look": "glass",
+    "accent": "#FF9F0A"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/appearance",
+   "body": {
+    "look": "nope"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url="
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=ftp://x"
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=127.0.0.1:8785"
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=http://127.0.0.1:1/overlay"
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/state",
+   "compare": "status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/nothing",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/nothing",
+   "body": "x",
+   "compare": "status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/check",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/install",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/update/rollback",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/overlay-window",
+   "body": {
+    "open": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/custom-design",
+   "body": {},
+   "compare": "status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": "gfx"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=127.0.0.1:8785"
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": "banana"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": "observer"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/observer/check?url=127.0.0.1:8785"
+  },
+  {
+   "method": "POST",
+   "path": "/api/role",
+   "body": {
+    "role": null
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  }
+ ],
+ "files_after": [
+  "owhud/config.json",
+  "owhud/start.json",
+  "owhud/appearance.json"
+ ]
+}

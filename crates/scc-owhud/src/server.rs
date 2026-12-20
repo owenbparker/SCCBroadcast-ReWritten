@@ -76,6 +76,27 @@ fn is_local(addr: &str) -> bool {
     addr == "127.0.0.1" || addr == "::1" || addr.starts_with("127.")
 }
 
+/// `_file(full)`: the file with its type (`mimetypes.guess_type`; .js is
+/// application/javascript, as hudbuilder's import sets it in the Python app).
+pub fn file(path: &std::path::Path) -> Resp {
+    let ctype = if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("js")) {
+        "application/javascript".to_string()
+    } else {
+        http::mime_for(path)
+    };
+    match std::fs::read(path) {
+        Ok(b) => Resp::send(b, &ctype, 200),
+        Err(_) => Resp::not_found(),
+    }
+}
+
+fn json_or_500(v: Result<Value, String>) -> Resp {
+    match v {
+        Ok(v) => Resp::json(&v),
+        Err(e) => Resp::error(e, 500),
+    }
+}
+
 fn err400(e: impl std::fmt::Display) -> Resp {
     Resp::error(e.to_string(), 400)
 }
@@ -186,9 +207,10 @@ impl HudApp {
             path = format!("/{}", target);
         }
         match path.as_str() {
-            "/api/state" => return Resp::json(&self.snapshot()),
-            "/api/overlay" => return Resp::json(&self.overlay()),
-            "/api/map-bans" => return Resp::json(&self.map_bans()),
+            // (a broken series: Python's handler fails without answering; here a 500)
+            "/api/state" => return json_or_500(self.snapshot()),
+            "/api/overlay" => return json_or_500(self.overlay()),
+            "/api/map-bans" => return json_or_500(self.map_bans()),
             "/api/stream" => return self.stream(q("what").unwrap_or_else(|| "overlay".into()) == "map-bans"),
             "/api/engine" => return Resp::json(&self.engine.status()),
             "/api/log" => {
@@ -209,19 +231,19 @@ impl HudApp {
             let hero = heroes::find(stem);
             let full = heroes::picture(&self.dirs.heroes(), if hero.is_empty() { "-" } else { hero });
             return match full {
-                Some(f) => Resp::file(&f),
+                Some(f) => file(&f),
                 None => Resp::error("no picture of that hero", 404),
             };
         }
         if let Some(rest) = path.strip_prefix("/map-art/") {
             let full = maps::find(&unquote(rest)).and_then(|n| maps::art(&self.dirs, n).0);
             return match full {
-                Some(f) => Resp::file(&f),
+                Some(f) => file(&f),
                 None => Resp::error("no picture of that map", 404),
             };
         }
         match web_file(&self.dirs, &unquote(&path)) {
-            Some(f) => Resp::file(&f),
+            Some(f) => file(&f),
             None => Resp::not_found(),
         }
     }
@@ -243,7 +265,7 @@ impl HudApp {
                 if Some(key) != last || t - sent >= 5.0 {
                     last = Some(key);
                     sent = t;
-                    let data = if map_bans { app.map_bans() } else { app.overlay() };
+                    let Ok(data) = (if map_bans { app.map_bans() } else { app.overlay() }) else { return };
                     if !tx.event(&data) {
                         return;
                     }
@@ -296,7 +318,10 @@ impl HudApp {
         }
         match self.post_route(req, path, body) {
             Ok(Some(resp)) => resp,
-            Ok(None) => Resp::json(&self.snapshot()),
+            Ok(None) => match self.snapshot() {
+                Ok(v) => Resp::json(&v),
+                Err(e) => err400(e),
+            },
             Err(e) => err400(e),
         }
     }
@@ -340,14 +365,14 @@ impl HudApp {
             }
             "/api/stats/screenshot" => {
                 let info = self.read_screenshot(g(&body, "data"))?;
-                return Ok(Some(Resp::json(&with_read(self.snapshot(), info))));
+                return Ok(Some(Resp::json(&with_read(self.snapshot()?, info))));
             }
             "/api/stats/workshop" => {
                 if body.get("folder").is_some() {
                     let f = crate::workshop::py_strip(&text(&body["folder"])).to_string();
                     self.config.update(&json!({"workshop_dir": f})).map_err(|e| scc_shared::enginelink::py_oserror(&e))?;
                     self.changed();
-                    return Ok(Some(Resp::json(&self.snapshot())));
+                    return Ok(Some(Resp::json(&self.snapshot()?)));
                 }
                 let t = match g(&body, "text") {
                     Value::Null => None,
@@ -355,7 +380,7 @@ impl HudApp {
                     other => return Err(format!("'{}' object has no attribute 'splitlines'", crate::py::type_name(other))),
                 };
                 let info = self.read_workshop_log(t.as_deref(), &text(g(&body, "name")))?;
-                return Ok(Some(Resp::json(&with_read(self.snapshot(), info))));
+                return Ok(Some(Resp::json(&with_read(self.snapshot()?, info))));
             }
             "/api/stats" => {
                 if truthy(g(&body, "swap")) {
@@ -484,7 +509,7 @@ pub fn start(app: &Arc<HudApp>) -> std::io::Result<u16> {
         game: "overwatch".into(),
         title: "Overwatch HUD".into(),
         snapshot: Arc::new(move || match wb.upgrade() {
-            Some(a) => Ok(a.builder_snapshot()),
+            Some(a) => a.builder_snapshot(),
             None => Err("the HUD stopped".into()),
         }),
         data_dir: app.dirs.data.clone(),

@@ -224,6 +224,17 @@ pub fn pool_json(pool: &Pool) -> Value {
     Value::Object(m)
 }
 
+/// `int(cfg.get("first_to") or 3)`'s error, if any (Python raises it from
+/// every view of the series: the HUD answers it as an error).
+pub fn first_to_error(cfg: &Value) -> Option<String> {
+    let v = cfg.get("first_to").cloned().unwrap_or(Value::Null);
+    if truthy(&v) {
+        crate::py::to_int(&v).err().map(|e| e.to_string())
+    } else {
+        None
+    }
+}
+
 /// `first_to(cfg)`: 2, 3 or 4.
 pub fn first_to(cfg: &Value) -> i64 {
     let v = cfg.get("first_to").cloned().unwrap_or(Value::Null);

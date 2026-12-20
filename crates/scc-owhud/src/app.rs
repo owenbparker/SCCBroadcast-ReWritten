@@ -127,7 +127,7 @@ impl HudApp {
                 source: SOURCE.into(),
                 game: "overwatch".into(),
                 snapshot: Box::new(move || match w_snap.upgrade() {
-                    Some(a) => Ok(a.engine_snapshot()),
+                    Some(a) => a.try_engine_snapshot(),
                     None => Err("the HUD stopped".into()),
                 }),
                 apply_global: Box::new(move |g, fetch| match w_apply.upgrade() {
@@ -193,6 +193,7 @@ impl HudApp {
     /// team's last map.
     pub fn map_result(&self, side: &str, delta: i64) -> Result<(), String> {
         let cfg = self.cfg();
+        ok_series(&cfg)?;
         let before = maps::series(&cfg);
         let results = maps::set_result(&cfg, side, delta);
         self.update(json!({"map_bans": {"results": results}}))?;
@@ -523,8 +524,9 @@ impl HudApp {
                "data_dir": self.dirs.data.to_string_lossy()})
     }
 
-    pub fn snapshot(&self) -> Value {
+    pub fn snapshot(&self) -> Result<Value, String> {
         let cfg = self.cfg();
+        ok_series(&cfg)?;
         let (rules, team_a, pool) = maps::settings(&cfg);
         let mut art = Map::new();
         for m in maps::every_map() {
@@ -539,13 +541,13 @@ impl HudApp {
             styles.insert(k.to_string(), json!(v));
         }
         let board = self.board.lock().clone();
-        json!({"config": cfg, "app": self.info(), "overlay": self.overlay_of(&cfg), "styles": styles,
+        Ok(json!({"config": cfg, "app": self.info(), "overlay": self.overlay_of(&cfg), "styles": styles,
                "map_bans": {"rules": rules, "rules_names": maps::rules_json(), "team_a": team_a, "pool": maps::pool_json(&pool),
                             "all_maps": maps::all_maps_json(), "current_pool": maps::current_pool_json(), "modes": maps::mode_names(),
                             "steps": maps::steps(&cfg), "art": art},
                "stats": stats_of(&cfg), "workshop": self.workshop_info(&cfg),
                "screen_read": board.map(|b| b.info()).unwrap_or(json!({"status": "Off", "taken_at": 0})),
-               "heroes": {"roles": heroes::roles_json(), "pictures": pics}})
+               "heroes": {"roles": heroes::roles_json(), "pictures": pics}}))
     }
 
     fn workshop_info(&self, cfg: &Value) -> Value {
@@ -559,8 +561,10 @@ impl HudApp {
     }
 
     /// `overlay()`: what the overlay and the map bans graphic show (besides the maps).
-    pub fn overlay(&self) -> Value {
-        self.overlay_of(&self.cfg())
+    pub fn overlay(&self) -> Result<Value, String> {
+        let cfg = self.cfg();
+        ok_series(&cfg)?;
+        Ok(self.overlay_of(&cfg))
     }
 
     fn overlay_of(&self, cfg: &Value) -> Value {
@@ -604,8 +608,9 @@ impl HudApp {
     }
 
     /// `map_bans()`.
-    pub fn map_bans(&self) -> Value {
+    pub fn map_bans(&self) -> Result<Value, String> {
         let cfg = self.cfg();
+        ok_series(&cfg)?;
         let mut v = maps::view(&self.dirs, &cfg);
         if let (Some(o), Value::Object(ov)) = (v.as_object_mut(), self.overlay_of(&cfg)) {
             for (k, x) in ov {
@@ -613,7 +618,7 @@ impl HudApp {
             }
             o.insert("bg".into(), cfg["map_bans"].get("bg").cloned().unwrap_or(json!(true)));
         }
-        v
+        Ok(v)
     }
 
     // --- the SCC GFX Engine ---------------------------------------------------
@@ -621,7 +626,13 @@ impl HudApp {
     /// `_engine_snapshot()`: what the GFX Engine gets: the teams and the
     /// series as flat fields, and the HUD's pages.
     pub fn engine_snapshot(&self) -> Value {
+        self.try_engine_snapshot().unwrap_or_else(|e| json!({"error": e}))
+    }
+
+    /// `_engine_snapshot()`, with the error Python raises on a broken series.
+    pub fn try_engine_snapshot(&self) -> Result<Value, String> {
         let cfg = self.cfg();
+        ok_series(&cfg)?;
         let ser = maps::series(&cfg);
         let maps_l = ser["maps"].as_array().cloned().unwrap_or_default();
         let cur = maps_l.iter().find(|m| m["no"] == ser["current"]);
@@ -684,7 +695,7 @@ impl HudApp {
         let hud = json!({"port": self.port(), "network": truthy(get(&cfg, "allow_network")),
                          "graphics": [{"id": "overlay", "name": "Overlay", "path": "/overlay", "kind": "overlay"},
                                       {"id": "map-bans", "name": "Map bans", "path": "/map-bans?bg=0", "kind": "board", "backdrop": true}]});
-        json!({"fields": f, "series": series, "hud": hud})
+        Ok(json!({"fields": f, "series": series, "hud": hud}))
     }
 
     /// `_engine_apply_global(g, fetch)`: the GFX Engine's teams (names, short
@@ -812,11 +823,11 @@ impl HudApp {
 
     /// `_builder_snapshot()`: what Custom design reads: what the GFX Engine
     /// gets, with the teams' logos.
-    pub fn builder_snapshot(&self) -> Value {
-        let mut snap = self.engine_snapshot();
+    pub fn builder_snapshot(&self) -> Result<Value, String> {
+        let mut snap = self.try_engine_snapshot()?;
         let cfg = self.cfg();
         builder_series(&mut snap, &cfg);
-        snap
+        Ok(snap)
     }
 
     pub fn stop(&self) {
@@ -844,6 +855,14 @@ impl HudApp {
         } else {
             text(get(&cfg, "http_host"))
         }
+    }
+}
+
+/// The series' settings can be read (else Python's error).
+fn ok_series(cfg: &Value) -> Result<(), String> {
+    match maps::first_to_error(cfg) {
+        Some(e) => Err(e),
+        None => Ok(()),
     }
 }
 

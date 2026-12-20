@@ -30,7 +30,9 @@ fresh data folder made from the scenario's "files", one app after the other
                                             # a redirect itself (not followed), and headers compared
         {"method": "POST", "path": "/api/upload", "body_file": "difftest/fixtures/x.png"},
                                             # raw bytes from a file (relative to this repo)
-        {"sleep": 0.5}
+        {"sleep": 0.5},
+        {"method": "POST", "path": "/api/global", "body": {...}, "port": 18792}
+                                            # "port": sent elsewhere (e.g. to the helper)
       ],                                    # ("{lan}" in a header value: this PC's LAN address)
       "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
     }
@@ -255,7 +257,7 @@ def _run_app(name, cmd, cwd, scenario, keep, env_extra=None):
                 replies.append(None)
                 continue
             host = lan if step.get("client") == "lan" else "127.0.0.1"
-            replies.append(request(port, step, host))
+            replies.append(request(step.get("port", port), step, host))   # ("port": e.g. the helper's)
         for rel in scenario.get("files_after", []):
             p = os.path.join(data, *rel.split("/"))
             try:
