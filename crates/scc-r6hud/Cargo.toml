@@ -1,0 +1,37 @@
+[package]
+name = "scc-r6hud"
+description = "The Rainbow Six Siege HUD: Siege's spectator HUD read off the game (round score, timer, who's spectated), the top bar overlay, map bans, post-game stats (scoreboard on screen, match replays, typed in), series summary, control panel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+scc-hudbuilder = { path = "../scc-hudbuilder" }
+scc-valreader = { path = "../scc-valreader" }
+scc-codhud = { path = "../scc-codhud" }
+scc-capture = { path = "../scc-capture" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"] }
+time = "0.3"
+rand = "0.9"
+ab_glyph = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+sha1 = "0.10"
