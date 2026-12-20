@@ -315,7 +315,10 @@ fn saved_as_python_writes_it() {
     let (_d, path) = tmp();
     let s = Settings::new(&path).unwrap();
     s.update_destination(&obj(json!({"id": "youtube", "name": "Tést"}))).unwrap();
-    let text = std::fs::read_to_string(&path).unwrap();
+    let raw = std::fs::read_to_string(&path).unwrap();
+    // Python's text mode writes CRLF on Windows.
+    assert_eq!(raw.contains("\r\n"), cfg!(windows));
+    let text = raw.replace("\r\n", "\n");
     assert!(text.starts_with("{\n  \"destinations\": [\n    {\n      \"id\": \"youtube\","));
     assert!(text.contains("\"name\": \"T\\u00e9st\""));
     assert!(!Path::new(&format!("{}.tmp", path.display())).exists());
