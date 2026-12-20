@@ -607,7 +607,7 @@ impl Shared {
         }
         let mut here = BTreeSet::new();
         for p in &state.players {
-            let team = match p.get("team").and_then(|t| py_int_strict(t)) {
+            let team = match p.get("team").and_then(py_int_strict) {
                 Some(t @ (0 | 1)) => t as usize,
                 _ => continue,
             };
@@ -670,7 +670,7 @@ impl Shared {
         let upd = m.get("updated").filter(|u| truthy(u)).and_then(Value::as_f64).unwrap_or_else(|| (self.now)());
         let updated = strftime_at("%H:%M:%S", upd);
         let status = py_str(&m["status"]);
-        let winner = m.get("winner").and_then(|w| py_int_strict(w)).filter(|w| *w == 0 || *w == 1);
+        let winner = m.get("winner").and_then(py_int_strict).filter(|w| *w == 0 || *w == 1);
         let result = |side: &str| -> &str {
             match winner {
                 Some(w) if status == "Final" => {
@@ -797,7 +797,7 @@ impl Shared {
                 ("Start time", m["time"].clone()),
                 ("End time", json!(strftime_at("%H:%M:%S", now))),
                 ("Status", json!(status)),
-                ("Winner", winner.map(|w| head.get(&format!("{} team", SIDES[w as usize])).cloned().unwrap_or(Value::Null)).unwrap_or(json!(""))),
+                ("Winner", winner.map(|w| head.get(format!("{} team", SIDES[w as usize])).cloned().unwrap_or(Value::Null)).unwrap_or(json!(""))),
             ] {
                 match_row.insert(k.into(), v);
             }
