@@ -15,7 +15,7 @@
 //! | `hudbuilder.embed`, `hudbuilder.hudedit` (Custom design) | `scc_hudbuilder` |
 //! | `gui.py` (its own window) | the app's (crates/sccbe) |
 
-#![allow(clippy::type_complexity, clippy::too_many_arguments)]
+#![allow(clippy::type_complexity, clippy::too_many_arguments, clippy::needless_range_loop)]
 
 pub mod app;
 pub mod capture;

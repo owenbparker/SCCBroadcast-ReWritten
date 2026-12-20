@@ -201,7 +201,10 @@ impl StockReader {
     /// `snapshot_jpeg(fresh)`.
     pub fn snapshot_jpeg(&self, fresh: bool) -> Option<Vec<u8>> {
         let last = self.frame.lock().0.clone();
-        let image = if fresh || last.is_none() { self.grab()? } else { last.unwrap() };
+        let image = match last {
+            Some(img) if !fresh => img,
+            _ => self.grab()?,
+        };
         let mut out = Vec::new();
         let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82);
         enc.write_image(&image.rgb, image.width as u32, image.height as u32, image::ExtendedColorType::Rgb8).ok()?;
