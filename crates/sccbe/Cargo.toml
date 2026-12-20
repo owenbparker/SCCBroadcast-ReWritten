@@ -36,6 +36,7 @@ ctrlc = { version = "3.4", features = ["termination"] }
 scc-eafchud = { path = "../scc-eafchud" }
 scc-valhud = { path = "../scc-valhud" }
 scc-codhud = { path = "../scc-codhud" }
+scc-r6hud = { path = "../scc-r6hud" }
 scc-lolhud = { path = "../scc-lolhud" }
 scc-rlhud = { path = "../scc-rlhud" }
 scc-gfxengine = { path = "../scc-gfxengine" }

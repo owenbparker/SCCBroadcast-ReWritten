@@ -72,7 +72,31 @@ pub fn debug_take() -> Vec<String> {
     std::mem::take(&mut *debug_list().lock())
 }
 
-fn debug(s: String) {
+/// Python's `repr(text)` (the debug lines are Python's f-strings with `!r`).
+pub fn py_repr(text: &str) -> String {
+    let q = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push(q);
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == q => {
+                out.push('\\');
+                out.push(c);
+            }
+            c if (c as u32) < 0x20 || c as u32 == 0x7f => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push(q);
+    out
+}
+
+/// A line for `debug_take()` (`ocrtable.debug.append`).
+pub fn debug(s: String) {
     let mut d = debug_list().lock();
     d.push(s);
     if d.len() > 5000 {
@@ -188,7 +212,25 @@ fn paste(dst: &mut GrayImage, src: &GrayImage, x0: i64, y0: i64) {
 
 // --- the text recognition -----------------------------------------------------------
 
-fn ocr(img: &GrayImage) -> Result<Vec<W>, String> {
+/// What reads a picture instead of Windows' text recognition (tests and
+/// parity harnesses: answers kept from the Python side).
+pub type Recogniser = std::sync::Arc<dyn Fn(&GrayImage) -> Result<Vec<W>, String> + Send + Sync>;
+
+fn recogniser() -> &'static RwLock<Option<Recogniser>> {
+    static R: OnceLock<RwLock<Option<Recogniser>>> = OnceLock::new();
+    R.get_or_init(|| RwLock::new(None))
+}
+
+/// Every picture read by `f` from now on (None: Windows' text recognition again).
+pub fn set_recogniser(f: Option<Recogniser>) {
+    *recogniser().write() = f;
+}
+
+/// One picture's words (`_ocr.words(image)`): (text, x, y, width, height).
+pub fn ocr(img: &GrayImage) -> Result<Vec<W>, String> {
+    if let Some(f) = recogniser().read().clone() {
+        return f(img);
+    }
     scc_ocr::word_boxes(img.as_raw(), img.width() as usize, img.height() as usize, 1, img.width() as usize).map_err(|e| e.to_string())
 }
 
@@ -339,7 +381,7 @@ pub fn tokens(words: &[W]) -> Vec<W> {
 
 /// Not part of a name: a number (the ultimate charge), or one or two stray
 /// letters (the recognition reading an icon; BattleTags have 3+).
-fn junk(t: &W) -> bool {
+pub fn junk(t: &W) -> bool {
     number(&t.0).is_some() || t.0.trim().chars().count() <= 2
 }
 
@@ -652,7 +694,7 @@ pub fn image_rows(image: &GrayImage, words: &[W]) -> Result<Vec<Row>, String> {
     });
     for c in order {
         if used.iter().any(|(y, x)| ((x - c.x).abs() < 400.0 || c.numbers_only) && (c.y - y).abs() < c.h * 1.2) {
-            debug(format!("skip {:?}@{:.0}: a row already read there", c.name, c.y));
+            debug(format!("skip {}@{:.0}: a row already read there", py_repr(&c.name), c.y));
             continue;
         }
         let mut c = c;
@@ -678,7 +720,7 @@ pub fn image_rows(image: &GrayImage, words: &[W]) -> Result<Vec<Row>, String> {
             }
         }
         if spans.len() < 4 {
-            debug(format!("skip {:?}@{:.0}: {} pieces", c.name, c.y, spans.len()));
+            debug(format!("skip {}@{:.0}: {} pieces", py_repr(&c.name), c.y, spans.len()));
             continue;
         }
         let mut values = Vec::new();
@@ -691,7 +733,7 @@ pub fn image_rows(image: &GrayImage, words: &[W]) -> Result<Vec<Row>, String> {
                 }
                 let ws = ocr(&compose(&p, Some(repeat)))?;
                 value = read_number(&ws, repeat);
-                debug(format!("{}: {:?} -> {:?}", c.name, ws.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" "), value));
+                debug(format!("{}: {} -> {}", c.name, py_repr(&ws.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ")), value.map_or("None".to_string(), |v| v.to_string())));
                 if value.is_some() {
                     break;
                 }

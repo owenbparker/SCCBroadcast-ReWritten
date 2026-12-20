@@ -1,0 +1,196 @@
+{
+ "part": "r6",
+ "port": 8786,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age, *.at: the clock; scanner.status/fps, reader.status: the scanner's own timing",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "scanner.fps",
+  "scanner.status",
+  "reader.status",
+  "*.at"
+ ],
+ "files": {
+  "r6hud/config.json": {
+   "overlay": {
+    "layout": {
+     "cam_x": 812,
+     "cam_y": 856,
+     "cam_w": 296,
+     "cam_h": 166
+    }
+   },
+   "reader": {
+    "score_left": {
+     "x": 812,
+     "y": 14,
+     "w": 70,
+     "h": 52,
+     "enabled": false
+    },
+    "timer": {
+     "x": 892,
+     "y": 14,
+     "w": 136,
+     "h": 50
+    }
+   },
+   "unknown_top": {
+    "a": 1
+   },
+   "match": {
+    "left": {
+     "name": "Team BDS",
+     "extra": "kept"
+    }
+   },
+   "best_of": 3
+  },
+  "r6hud/stats.json": {
+   "maps": {
+    "1": {
+     "left": [
+      {
+       "name": "Rexen",
+       "kills": 9,
+       "deaths": 4,
+       "assists": 2,
+       "entry_kills": 2,
+       "entry_deaths": 1,
+       "kost_rounds": 8,
+       "rounds": 12,
+       "plants": 1,
+       "score": 2900,
+       "hs": 4,
+       "ops": [
+        [
+         "Ash",
+         5
+        ],
+        [
+         "Zofia",
+         7
+        ]
+       ],
+       "eps": "",
+       "kost_known": true
+      },
+      {
+       "name": "Spoit",
+       "kills": 3,
+       "rounds": 12
+      }
+     ],
+     "right": [
+      {
+       "name": "Nesk",
+       "kills": 5,
+       "deaths": 9,
+       "rounds": 12,
+       "eps": 130,
+       "ops": [
+        "Mira",
+        "Mira"
+       ]
+      }
+     ],
+     "source": "match replay",
+     "at": 5,
+     "map": "Bank",
+     "match": "x"
+    },
+    "3": {
+     "left": [],
+     "right": [
+      {
+       "name": "nesk",
+       "kills": 1
+      }
+     ],
+     "source": "typed in by hand",
+     "at": 1,
+     "map": "",
+     "match": ""
+    }
+   },
+   "extra": 1
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "GET",
+   "path": "/api/summary"
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 3,
+    "side": "left",
+    "i": 0,
+    "changes": {
+     "name": "Rexen",
+     "kills": 2,
+     "rounds": 3,
+     "ops": "Ash,  , Thatcher",
+     "eps": "88.9"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 3,
+    "side": "left",
+    "i": 1,
+    "changes": {
+     "eps": " "
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 3,
+    "side": "left",
+    "i": 2,
+    "changes": {
+     "kills": "lots"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 3,
+    "side": "left",
+    "i": 2,
+    "changes": {
+     "kost_rounds": 2
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/summary"
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  }
+ ],
+ "files_after": [
+  "r6hud/config.json",
+  "r6hud/stats.json"
+ ]
+}

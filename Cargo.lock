@@ -2949,6 +2949,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-r6hud"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph",
+ "anyhow",
+ "image",
+ "parking_lot",
+ "rand",
+ "rcgen 0.13.2",
+ "regex",
+ "scc-capture",
+ "scc-codhud",
+ "scc-core",
+ "scc-hudbuilder",
+ "scc-shared",
+ "scc-valreader",
+ "serde_json",
+ "sha1",
+ "tempfile",
+ "time",
+ "ureq",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "scc-rlcsv"
 version = "0.1.0"
 dependencies = [
@@ -3085,6 +3110,7 @@ dependencies = [
  "scc-gfxengine",
  "scc-hudbuilder",
  "scc-lolhud",
+ "scc-r6hud",
  "scc-rlhud",
  "scc-shared",
  "scc-valhud",

@@ -1,0 +1,201 @@
+{
+ "part": "r6",
+ "port": 8786,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: the Python app says 'dev', the Rust app its version; gfx_engine.hud_id: random; *.age: the clock; scanner.status/fps, reader.status: the scanner's own timing; *.at, *.updated, saved_at: the clock. (Not tested: /api/stats/replays reading real .rec files: it runs r6-dissect, a Windows program not in the resource folder here.)",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "scanner.fps",
+  "scanner.status",
+  "reader.status",
+  "*.updated",
+  "updated",
+  "*.saved_at",
+  "*.at"
+ ],
+ "files": {
+  "r6hud/config.json": {
+   "match": {
+    "left": {
+     "name": "Team BDS",
+     "short": "BDS"
+    },
+    "right": {
+     "name": "w7m esports",
+     "short": "W7M"
+    },
+    "best_of": 3
+   }
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 1,
+    "side": "left",
+    "i": 0,
+    "changes": {
+     "name": "Rexen",
+     "kills": 9,
+     "deaths": 4,
+     "assists": 2,
+     "ops": [
+      "Ash",
+      "Thermite"
+     ]
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 1,
+    "side": "left",
+    "i": 1,
+    "changes": {
+     "name": "Spoit",
+     "kills": "5",
+     "deaths": 6,
+     "entry_kills": 2,
+     "entry_deaths": 1,
+     "kost": 70
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 1,
+    "side": "right",
+    "i": 0,
+    "changes": {
+     "name": "Nesk",
+     "kills": 7,
+     "deaths": 8
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 2,
+    "side": "right",
+    "i": 4,
+    "changes": {
+     "name": "Jv92",
+     "kills": 12,
+     "deaths": 3,
+     "score": 3100
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": "x",
+    "side": "left",
+    "i": 0,
+    "changes": {}
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 1,
+    "side": "middle",
+    "i": 0,
+    "changes": {
+     "kills": 1
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 1,
+    "side": "left",
+    "i": 9,
+    "changes": {
+     "kills": 1
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/summary"
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/swap",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/clear",
+   "body": {
+    "map": 2
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/replays",
+   "body": {
+    "folder": "/nonexistent/replays"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/replays",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/clear",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/summary"
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  }
+ ],
+ "files_after": [
+  "r6hud/config.json",
+  "r6hud/stats.json"
+ ]
+}
