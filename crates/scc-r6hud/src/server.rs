@@ -8,7 +8,8 @@ use crate::config::{defaults, Dirs};
 use crate::py::{self, PyErr};
 use crate::{fonts, mapbans, py_iter, startpick, stats};
 use scc_core::http::{self, Req, Resp, Server};
-use scc_core::pyjson::{py_str, truthy};
+use crate::py_str;
+use scc_core::pyjson::truthy;
 use scc_core::util::{get, s, unquote};
 use scc_hudbuilder::{embed as hud_builder, hudedit};
 use scc_shared::boardwatch::BoardWatch;
@@ -114,11 +115,17 @@ fn err400(e: impl std::fmt::Display) -> Resp {
     Resp::json_status(&json!({"error": e.to_string()}), 400)
 }
 
-/// `_file(rel, path)`: the file with its type, or 404.
+/// `_file(rel, path)`: the file with its type, or 404. (.js is
+/// "application/javascript": the HUD Builder, which the Python app loads,
+/// sets that for the whole program with `mimetypes.add_type`.)
 fn file(path: Option<PathBuf>) -> Resp {
     let Some(path) = path else { return not_found() };
     match std::fs::read(&path) {
-        Ok(b) => Resp::send(b, &http::mime_for(&path), 200),
+        Ok(b) => {
+            let is_js = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("js"));
+            let ctype = if is_js { "application/javascript".to_string() } else { http::mime_for(&path) };
+            Resp::send(b, &ctype, 200)
+        }
         Err(_) => not_found(),
     }
 }
@@ -365,7 +372,7 @@ impl HudApp {
                 version = Some(new);
                 let mut s2 = msg.clone();
                 if let Some(o) = s2.as_object_mut() {
-                    o.remove("look");
+                    o.shift_remove("look");
                 }
                 sent = Some(s2);
                 quiet = 0;
@@ -537,7 +544,7 @@ impl HudApp {
                 if truthy(cam) {
                     assign.insert(name, json!(py_str(cam)));
                 } else {
-                    assign.remove(&name);
+                    assign.shift_remove(&name);
                 }
                 self.config.set("cams.assign", Value::Object(assign)).map_err(PyErr::value)?;
                 self.changed_config();

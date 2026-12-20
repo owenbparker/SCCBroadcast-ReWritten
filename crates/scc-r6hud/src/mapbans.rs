@@ -23,7 +23,8 @@
 use crate::config::Dirs;
 use crate::py::PyErr;
 use regex::Regex;
-use scc_core::pyjson::{py_str, truthy};
+use crate::py_str;
+use scc_core::pyjson::truthy;
 use scc_core::util::get;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};

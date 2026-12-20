@@ -56,6 +56,26 @@ pub use scc_codhud::{net, py};
 use serde_json::Value;
 use std::sync::Arc;
 
+/// Python's `str(x)` of a JSON value: a list or dict as Python writes it
+/// (`['Ash', 'Thermite']`), not as JSON.
+pub fn py_str(v: &serde_json::Value) -> String {
+    match v {
+        serde_json::Value::Array(_) | serde_json::Value::Object(_) => py_repr(v),
+        other => scc_core::pyjson::py_str(other),
+    }
+}
+
+/// Python's `repr(x)` of a JSON value.
+pub fn py_repr(v: &serde_json::Value) -> String {
+    use serde_json::Value;
+    match v {
+        Value::String(s) => py::repr_str(s),
+        Value::Array(a) => format!("[{}]", a.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
+        Value::Object(o) => format!("{{{}}}", o.iter().map(|(k, x)| format!("{}: {}", py::repr_str(k), py_repr(x))).collect::<Vec<_>>().join(", ")),
+        other => scc_core::pyjson::py_str(other),
+    }
+}
+
 /// Python's `round(x, 1)`.
 pub fn py_round1(x: f64) -> f64 {
     scc_codhud::py_round1(x)

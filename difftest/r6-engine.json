@@ -1,0 +1,169 @@
+{
+ "part": "r6",
+ "port": 8786,
+ "why_ignored": "data_dir: each app's temporary data folder; update.current: 'dev' in the Python app; gfx_engine.hud_id: random; *.age, last_sent, sent_at: the clock; scanner.status/fps: the scanner's own timing; engine_id: the helper GFX Engine's random ID; reader.status: the reader's own timing",
+ "ignore": [
+  "data_dir",
+  "update.current",
+  "config.gfx_engine.hud_id",
+  "gfx_engine.hud_id",
+  "*.age",
+  "age",
+  "scanner.fps",
+  "scanner.status",
+  "engine.last_sent",
+  "last_sent",
+  "*.sent_at",
+  "engine_id",
+  "config.gfx_engine.engine_id",
+  "gfx_engine.engine_id",
+  "*.at",
+  "scanner.postgame.status",
+  "reader.status"
+ ],
+ "helper": {
+  "cmd": [
+   "{python}",
+   "{py_app}/SCCBroadcastEngine.py",
+   "--part",
+   "engine"
+  ],
+  "port": 18796,
+  "files": {
+   "gfxengine/settings.json": {
+    "http_port": 18796,
+    "allow_network": false,
+    "require_key": false
+   }
+  }
+ },
+ "files": {
+  "r6hud/config.json": {
+   "match": {
+    "left": {
+     "name": "Team BDS",
+     "short": "BDS"
+    },
+    "right": {
+     "name": "w7m esports",
+     "short": "W7M"
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/roster",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:1"
+   },
+   "timeout": 30
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/connect",
+   "body": {
+    "url": "http://127.0.0.1:18796"
+   }
+  },
+  {
+   "sleep": 1.5
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/roster",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/use-global",
+   "body": {}
+  },
+  {
+   "sleep": 1.0
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  },
+  {
+   "method": "POST",
+   "path": "/api/rounds",
+   "body": {
+    "left": 2,
+    "right": 1
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/player",
+   "body": {
+    "map": 1,
+    "side": "left",
+    "i": 0,
+    "changes": {
+     "name": "Rexen",
+     "kills": 3
+    }
+   }
+  },
+  {
+   "sleep": 1.0
+  },
+  {
+   "method": "POST",
+   "path": "/api/swap",
+   "body": {}
+  },
+  {
+   "sleep": 1.0
+  },
+  {
+   "method": "POST",
+   "path": "/api/stats/clear",
+   "body": {}
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/key",
+   "body": {
+    "key": "abc"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/nothing",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/state"
+  },
+  {
+   "method": "POST",
+   "path": "/api/engine/disconnect",
+   "body": {}
+  },
+  {
+   "method": "GET",
+   "path": "/api/engine"
+  }
+ ],
+ "files_after": [
+  "r6hud/config.json"
+ ]
+}

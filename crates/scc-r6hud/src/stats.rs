@@ -26,7 +26,8 @@ use crate::names::same_player;
 use crate::py::{self, PyErr};
 use parking_lot::Mutex;
 use scc_core::log::Log;
-use scc_core::pyjson::{dumps_indent, py_str, truthy};
+use crate::py_str;
+use scc_core::pyjson::{dumps_indent, truthy};
 use scc_core::util::{get, now};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -239,7 +240,9 @@ pub fn series(data: &Value) -> Result<Value, PyErr> {
                 let pos = match rows.iter().position(|r| r.0 == key) {
                     Some(i) => i,
                     None => {
-                        rows.push((key, blank_player(p["name"].clone()).as_object().cloned().unwrap(), 0));
+                        let mut t = blank_player(p["name"].clone()).as_object().cloned().unwrap();
+                        t.insert("_eps".into(), json!(0));
+                        rows.push((key, t, 0));
                         rows.len() - 1
                     }
                 };
@@ -258,7 +261,14 @@ pub fn series(data: &Value) -> Result<Value, PyErr> {
         let mut list: Vec<Value> = Vec::new();
         for (_, mut t, e) in rows {
             let r = t["rounds"].as_i64().unwrap_or(0);
-            let v = if r != 0 { json!(py_round(e as f64 / r as f64)) } else { json!("") };
+            // (Python pops "_eps" only when there are rounds: else it stays, 0)
+            let v = if r != 0 {
+                t.shift_remove("_eps");
+                json!(py_round(e as f64 / r as f64))
+            } else {
+                t.insert("_eps".into(), json!(e));
+                json!("")
+            };
             t.insert("eps".into(), v);
             list.push(Value::Object(t));
         }

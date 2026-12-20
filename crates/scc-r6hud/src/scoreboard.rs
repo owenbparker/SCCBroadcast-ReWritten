@@ -16,7 +16,8 @@
 //! read them).
 
 use crate::names::same_player;
-use scc_core::pyjson::{py_str, truthy};
+use crate::py_str;
+use scc_core::pyjson::truthy;
 use scc_core::util::get;
 use scc_shared::ocrtable::{self, median, Row, W};
 use serde_json::{json, Map, Value};
