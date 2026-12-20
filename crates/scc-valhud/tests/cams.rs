@@ -139,3 +139,17 @@ fn installed_fonts_listed_and_served() {
     assert!(get(port, "/fonts/local/..%2F..%2Fetc%2Fpasswd").status >= 400);
     assert_eq!(t.app.config.get()["cams"]["name_size"], 18);
 }
+
+/// /api/reader/save with no VALORANT window: 400 with the reader's reason and
+/// nothing saved (the Python's ValueError path; the Python can't run this
+/// route off Windows, ctypes.windll, so it isn't in the difftest).
+#[test]
+fn reader_save_without_the_game() {
+    let (t, port, _) = server(json!({}));
+    let r = request(port, "POST", "/api/reader/save", Some(b"{}"));
+    assert_eq!(r.status, 400);
+    assert!(r.json()["error"].as_str().unwrap().contains("VALORANT window not found"));
+    assert!(!t.dir.path().join("frames").join("frame").exists());
+    let saved: Vec<_> = std::fs::read_dir(t.dir.path().join("frames")).map(|d| d.flatten().collect()).unwrap_or_default();
+    assert!(saved.iter().all(|e| !e.file_name().to_string_lossy().starts_with("frame-")));
+}

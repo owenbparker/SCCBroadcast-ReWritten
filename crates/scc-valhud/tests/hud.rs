@@ -1,8 +1,8 @@
 //! Port of apps/valhud/tests/test_hud.py: game.merge, the demo match, the
 //! server (ingest, state, swap, recolouring, HUD designs), the GFX Engine
 //! link, colours, the observed player, 2v2 round history, files. The
-//! reader's tests in that file (read_frame, Frame, BuyBanner, player_name)
-//! are scc-valreader's.
+//! reader's tests in that file (ReaderTests, test_two_a_side_top_bar /
+//! _scoreboard) are in tests/hud_reader.rs.
 mod common;
 
 use common::*;
