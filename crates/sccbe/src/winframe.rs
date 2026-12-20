@@ -311,7 +311,7 @@ pub mod win {
     use std::collections::HashMap;
     use std::sync::OnceLock;
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+    use windows::Win32::Graphics::Gdi::{RedrawWindow, RDW_ALLCHILDREN, RDW_INVALIDATE, RDW_UPDATENOW, GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
     use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
     use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -421,6 +421,18 @@ pub mod win {
         (w.left, w.top, w.right - w.left, w.bottom - w.top)
     }
 
+    /// Tell the page the window is somewhere new (WebView2's
+    /// NotifyParentWindowPositionChanged, which the web view library does on
+    /// WM_MOVE): without it, after a restore, clicks land in the wrong place.
+    pub fn moved(h: isize) {
+        let mut r = RECT::default();
+        unsafe {
+            let _ = GetWindowRect(hw(h), &mut r);
+            let _ = SendMessageW(hw(h), WM_MOVE, Some(WPARAM(0)), Some(LPARAM(points_lparam(r.left, r.top))));
+            let _ = RedrawWindow(Some(hw(h)), None, None, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        }
+    }
+
     pub fn place(h: isize, x: i32, y: i32, w: i32, hh: i32, size: bool) {
         unsafe {
             let _ = SetWindowPos(
@@ -456,6 +468,7 @@ pub mod win {
         (0, 0, 0, 0)
     }
     pub fn place(_h: isize, _x: i32, _y: i32, _w: i32, _hh: i32, _size: bool) {}
+    pub fn moved(_h: isize) {}
 }
 
 #[cfg(test)]
