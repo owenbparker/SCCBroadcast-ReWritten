@@ -3047,6 +3047,7 @@ dependencies = [
  "scc-valreader",
  "serde_json",
  "tempfile",
+ "ureq",
  "windows 0.62.2",
 ]
 
