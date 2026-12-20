@@ -72,6 +72,29 @@ pub fn debug_take() -> Vec<String> {
     std::mem::take(&mut *debug_list().lock())
 }
 
+/// Python's `repr(text)` (the debug lines are Python's f-strings with `!r`).
+pub fn py_repr(text: &str) -> String {
+    let q = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push(q);
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == q => {
+                out.push('\\');
+                out.push(c);
+            }
+            c if (c as u32) < 0x20 || c as u32 == 0x7f => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push(q);
+    out
+}
+
 /// A line for `debug_take()` (`ocrtable.debug.append`).
 pub fn debug(s: String) {
     let mut d = debug_list().lock();
@@ -671,7 +694,7 @@ pub fn image_rows(image: &GrayImage, words: &[W]) -> Result<Vec<Row>, String> {
     });
     for c in order {
         if used.iter().any(|(y, x)| ((x - c.x).abs() < 400.0 || c.numbers_only) && (c.y - y).abs() < c.h * 1.2) {
-            debug(format!("skip {:?}@{:.0}: a row already read there", c.name, c.y));
+            debug(format!("skip {}@{:.0}: a row already read there", py_repr(&c.name), c.y));
             continue;
         }
         let mut c = c;
@@ -697,7 +720,7 @@ pub fn image_rows(image: &GrayImage, words: &[W]) -> Result<Vec<Row>, String> {
             }
         }
         if spans.len() < 4 {
-            debug(format!("skip {:?}@{:.0}: {} pieces", c.name, c.y, spans.len()));
+            debug(format!("skip {}@{:.0}: {} pieces", py_repr(&c.name), c.y, spans.len()));
             continue;
         }
         let mut values = Vec::new();
@@ -710,7 +733,7 @@ pub fn image_rows(image: &GrayImage, words: &[W]) -> Result<Vec<Row>, String> {
                 }
                 let ws = ocr(&compose(&p, Some(repeat)))?;
                 value = read_number(&ws, repeat);
-                debug(format!("{}: {:?} -> {:?}", c.name, ws.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" "), value));
+                debug(format!("{}: {} -> {}", c.name, py_repr(&ws.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ")), value.map_or("None".to_string(), |v| v.to_string())));
                 if value.is_some() {
                     break;
                 }

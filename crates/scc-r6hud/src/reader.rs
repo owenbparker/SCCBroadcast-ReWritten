@@ -300,6 +300,13 @@ impl Reader {
             "timer": if fresh { i.timer.as_str() } else { "" }, "spectated": i.spectated, "raw": i.raw, "age": age})
     }
 
+    /// The reader's working state (the parity harness): `_spec_cand`, each
+    /// ScoreKeeper's `[value, _cand]` and `timer` (however old).
+    pub fn working(&self) -> (String, [[Option<i64>; 2]; 2], String) {
+        let i = self.inner.lock();
+        (i.spec_cand.clone(), [[i.left.value, i.left.cand], [i.right.value, i.right.cand]], i.timer.clone())
+    }
+
     /// The scores read now (left, right).
     pub fn scores(&self) -> (Option<i64>, Option<i64>) {
         let i = self.inner.lock();
