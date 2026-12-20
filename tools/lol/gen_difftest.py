@@ -263,3 +263,36 @@ scenario("engine", [
                                                "left": {"name": "Saints", "tricode": "SCS"}}},
    ignore=["LOGO LEFT", "LOGO RIGHT", "engine_id"], files_after=["lolhud/config.json"])
 print("written")
+
+# --- the rest: the draft reader and demo, time control, the demo game, fonts --------
+scenario("more", [
+    {"sleep": 1.2},
+    post("/api/draft/read", {"enabled": True}, ignore=["app.draft.reader"]),
+    {"sleep": 0.5},
+    post("/api/draft/read", {"enabled": False}),
+    post("/api/draft/demo", {"on": True}, compare="status"),
+    {"sleep": 1.5},
+    get("/api/draft", compare="status"),
+    get("/api/companion", ignore=["variables.game_time"]),
+    post("/api/companion", {"action": "run", "id": "draft_demo"}, ignore=["variables.game_time"]),
+    post("/api/draft/demo", {"on": False}),
+    get("/api/draft"),
+    post("/api/match/enable", {}),
+    post("/api/companion", {"action": "run", "id": "enable_time_control"}, ignore=["variables.game_time"]),
+    post("/api/companion", {"action": "run", "id": "sync_all"}, ignore=["variables.game_time"]),
+    post("/api/companion", {"action": "run", "id": "draft_read"}, ignore=["variables.game_time"]),
+    post("/api/companion", {"action": "run", "id": "draft_read"}, ignore=["variables.game_time"]),
+    get("/api/observer/find"),
+    post("/api/profiles/import", {"filename": "red.psd", "data": b64("difftest/fixtures/builder/red.psd")},
+         ignore=["profiles_version"]),
+    post("/api/profiles/font", {"id": "red", "filename": "Saira Condensed.woff2",
+                                "data": b64("difftest/fixtures/lol/font.woff2")}, ignore=["profiles_version"]),
+    post("/api/profiles/font", {"id": "red", "filename": "x.txt", "data": LOGO}),
+    get("/api/profile?id=red"), get("/api/profiles"),
+    post("/api/profiles/delete", {"id": "red"}, ignore=["profiles_version"]),
+    get("/api/profiles"),
+    post("/api/mode", {"mode": "demo", "speed": 4}, compare="status"),
+    get("/api/state", ignore=["fields", "detail", "cams"]),
+    post("/api/mode", {"mode": "live"}),
+], files_after=["lolhud/config.json"])
+print("written more")

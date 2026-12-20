@@ -853,3 +853,69 @@ pub fn add_font(dirs: &Dirs, pid: &str, filename: &str, data: &[u8]) -> Result<V
     profiles::save(dirs, pid, &profile).map_err(|e| e.to_string())?;
     Ok(json!({"matched": m, "missing_fonts": missing}))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dirs(data: &Path) -> Dirs {
+        Dirs::new(data.to_path_buf(), crate::config::web_dir())
+    }
+
+    #[test]
+    fn layer_names() {
+        let d = tempfile::tempdir().unwrap();
+        let fields = live_fields(&dirs(d.path()));
+        assert_eq!(field_for("Kills Left", &fields).as_deref(), Some("KILLS LEFT"));
+        assert_eq!(field_for("TOWERS RIGHT", &fields).as_deref(), Some("TURRETS RIGHT"));
+        assert_eq!(field_for("grubs_left", &fields).as_deref(), Some("VOID GRUB LEFT"));
+        assert_eq!(field_for("Background", &fields), None);
+        let r = role_for("team logo left").unwrap();
+        assert_eq!((r.0, r.1.as_deref()), ("logo", Some("left")));
+        let r = role_for("bo3 2 right WIN").unwrap();
+        assert_eq!((r.0, r.1.as_deref()), ("pip", Some("right")));
+        assert!(matches!(r.2, Extra::Pip(2, true)));
+        let r = role_for("TEAM RIGHT").unwrap();
+        assert_eq!((r.0, r.1.as_deref()), ("team-panel", Some("right")));
+        let r = role_for("Dragons Icon Left").unwrap();
+        assert_eq!((r.0, r.1.as_deref()), ("objective-icon", Some("left")));
+        assert!(matches!(r.2, Extra::Objective("dragons")));
+    }
+
+    #[test]
+    fn not_a_psd() {
+        assert_eq!(header_error(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0").as_deref(), Some("2054 is not a valid ColorMode"));
+        let mut h: Vec<u8> = b"8BPS\0\x01\0\0\0\0\0\0\0\x03\0\0\0\x10\0\0\0\x10\0\x08\0\x03".to_vec();
+        assert_eq!(header_error(&h), None);
+        h[0] = b'X';
+        assert_eq!(header_error(&h).as_deref(), Some("This is not a PSD or PSB file"));
+        let d = tempfile::tempdir().unwrap();
+        assert!(matches!(import_upload(&dirs(d.path()), None, "x.png", b"x"), Err(ImportErr::Value(_))));
+    }
+
+    /// test_import_scc_psd: the SCC 2027 design (apps/lolhud/design) imports
+    /// with every field, both pips, Inter Bold kills.
+    #[test]
+    fn import_scc_psd() {
+        let psd = crate::config::web_dir().join("..").join("design").join("lol-hud-SCC27.psd");
+        if !psd.exists() {
+            eprintln!("(no {}: skipped)", psd.display());
+            return;
+        }
+        let keep = std::env::var_os("LOL_PSD_OUT").map(PathBuf::from);
+        let tmp = tempfile::tempdir().unwrap();
+        let data = keep.clone().unwrap_or_else(|| tmp.path().to_path_buf());
+        let d = dirs(&data);
+        let report = import_psd(&d, &psd, "Test SCC").unwrap();
+        assert_eq!(report["missing_fields"], serde_json::json!([]));
+        assert_eq!(report["pips"], serde_json::json!({"left": 2, "right": 2}));
+        let p = profiles::load(&d, report["id"].as_str().unwrap()).unwrap().unwrap();
+        let els = p["elements"].as_array().unwrap();
+        let kills = els.iter().find(|e| e.get("field") == Some(&serde_json::json!("KILLS LEFT"))).unwrap();
+        assert_eq!((kills["font"].as_str(), kills["weight"].as_i64(), kills["anchor"].as_str()), (Some("Inter"), Some(700), Some("middle")));
+        assert!((kills["size"].as_f64().unwrap() - 40.0).abs() <= 0.5);
+        let tri = els.iter().find(|e| e.get("field") == Some(&serde_json::json!("TRI-CODE LEFT"))).unwrap();
+        assert_eq!(tri.get("case").and_then(|c| c.as_str()), Some("upper"));
+        assert!(els.iter().any(|e| e["type"] == "team-panel"));
+    }
+}
