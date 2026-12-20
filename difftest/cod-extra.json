@@ -1,0 +1,217 @@
+{
+  "part": "cod",
+  "port": 8780,
+  "why_ignored": "data_dir: each app's temporary data folder; update.current: 'dev' in the Python app; gfx_engine.hud_id: random; *.age: the clock; scanner.status/fps: the scanner's own timing",
+  "ignore": [
+    "data_dir",
+    "update.current",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "*.age",
+    "scanner.fps",
+    "scanner.status"
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/api/stream",
+      "compare": "status",
+      "max_bytes": 6
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/find",
+      "compare": "status",
+      "timeout": 60
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/find",
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=127.0.0.1:8780"
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/check?url=http://127.0.0.1:8780/control"
+    },
+    {
+      "method": "GET",
+      "path": "/api/appearance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/appearance",
+      "body": {
+        "theme": "dark"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/appearance"
+    },
+    {
+      "method": "POST",
+      "path": "/api/perf/frame",
+      "body": {
+        "fps": 59.5,
+        "page": "overlay"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/perf/frame",
+      "body": "{bad"
+    },
+    {
+      "method": "GET",
+      "path": "/api/start"
+    },
+    {
+      "method": "POST",
+      "path": "/api/start",
+      "body": {
+        "last": "observer",
+        "auto": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/start",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/start?pick=1",
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/start",
+      "body": {
+        "last": "x"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/start"
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/ping"
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/edits"
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/copies"
+    },
+    {
+      "method": "POST",
+      "path": "/hudedit/save",
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/hudedit/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/fonts",
+      "compare": "status"
+    },
+    {
+      "method": "GET",
+      "path": "/fonts/local/Arial",
+      "compare": "status"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/demo/postgame.png",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/mapbans/index.html",
+      "compare": "bytes"
+    },
+    {
+      "method": "GET",
+      "path": "/map-bans/",
+      "redirect": false,
+      "compare_headers": [
+        "Location"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "client": "lan",
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/demo",
+      "body": {
+        "on": true
+      }
+    },
+    {
+      "sleep": 1.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/frame.jpg",
+      "compare": "status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/frame.jpg?width=4000",
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/demo",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/install",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/rollback",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/custom-design",
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/custom-design",
+      "body": {},
+      "client": "lan"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ],
+  "files_after": [
+    "codhud/config.json",
+    "codhud/start.json",
+    "codhud/appearance.json"
+  ]
+}
