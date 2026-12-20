@@ -212,3 +212,11 @@ pub fn to_num(v: &Value, other: &str) -> Result<f64, PyErr> {
         o => Err(PyErr::type_(format!("'<=' not supported between instances of '{}' and '{}'", other, type_name(o)))),
     }
 }
+
+/// An OSError about a file, as Python's `str(e)` shows it
+/// (`[Errno 13] Permission denied: '/path'`).
+pub fn oserror(e: &std::io::Error, path: &std::path::Path) -> PyErr {
+    let base = scc_shared::enginelink::py_oserror(e);
+    let msg = if e.raw_os_error().is_some() { format!("{}: {}", base, repr_str(&path.to_string_lossy())) } else { base };
+    PyErr::new("OSError", msg)
+}

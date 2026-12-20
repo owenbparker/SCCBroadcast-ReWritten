@@ -736,6 +736,11 @@ impl EngineLink {
     pub fn engine_id(&self) -> String {
         self.st.lock().engine_id.clone()
     }
+    /// The pairing key the engine gave this HUD (`link.key`), for a HUD's own
+    /// posts to engine routes that need it.
+    pub fn key(&self) -> String {
+        self.st.lock().key.clone()
+    }
     pub fn hud_id(&self) -> String {
         self.st.lock().hud_id.clone()
     }

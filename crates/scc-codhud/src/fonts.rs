@@ -1,5 +1,5 @@
-//! Port of apps/valhud/valhud/fonts.py: the fonts installed on this PC, for
-//! the HUD's player cam name and K / D / A.
+//! Port of apps/codhud/codhud/fonts.py: the fonts installed on this PC, for
+//! the title's text.
 //!
 //! Each font file's family and style are read from the file itself (its
 //! name table, as FreeType reads it for Pillow's `getname()`); a family's

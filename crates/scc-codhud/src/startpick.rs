@@ -1,4 +1,4 @@
-//! Port of apps/valhud/valhud/startpick.py: the start screen's memory: which
+//! Port of apps/codhud/codhud/startpick.py: the start screen's memory: which
 //! client this PC last opened (GFX Controller or Observer Client) and
 //! whether to skip the screen and open it again next time. Saved in
 //! start.json next to the app's other settings.

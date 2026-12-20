@@ -1,4 +1,4 @@
-//! Port of apps/valhud/valhud/discover.py: finding the GFX PC's HUD on the
+//! Port of apps/codhud/codhud/discover.py: finding the GFX PC's HUD on the
 //! local network: every address on this PC's own networks is tried on the
 //! HUD's port, and those answering as a HUD (not another observer) are
 //! returned.

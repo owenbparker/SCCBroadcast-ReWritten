@@ -1,35 +1,35 @@
-//! Port of apps/valhud/valhud/overlay_window.py: the HUD in its own window
-//! over the game (desktop app, Windows).
+//! Port of apps/codhud/codhud/overlay_window.py: the HUD in its own window
+//! over the game (desktop app, Windows): "Show HUD on screen".
 //!
-//! The window is borderless and covers one whole screen. Only the HUD is
+//! The window is borderless and covers one whole screen. Only the overlay is
 //! drawn; everything else is see-through, and the mouse passes straight
-//! through it to VALORANT underneath. It stays on top, so run VALORANT in
-//! Windowed Fullscreen or Windowed mode.
+//! through it to Call of Duty underneath. It stays on top, so run the game in
+//! Windowed Fullscreen or Windowed mode. It auto hides with the CoD caster
+//! HUD like the browser source.
 //!
 //! The window itself (cut-out background, click-through, no focus, always on
 //! top, no Mica backdrop, square corners) is the app's window loop's
-//! (`scc_core::window::host()`, crates/sccbe/src/gui.rs: `WindowSpec {
-//! overlay: true }`), which does what the Python's `make_click_through`,
-//! `paint_background`, `no_backdrop` and `place` did; this keeps the rest:
-//! which screen, whose HUD, which parts shown. The build's `self_test` is the
-//! app's (not ported here).
+//! (`scc_core::window::host()`: `WindowSpec { overlay: true }`), which does
+//! what the Python's `make_click_through`, `paint_background`, `no_backdrop`
+//! and `place` did; this keeps the rest: which screen, whose HUD, and
+//! `exclude_from_capture` (kept out of screen captures in whole screen mode,
+//! so the HUD reads the game and not its own overlay). The build's
+//! `self_test` is the app's (not ported here).
 
 use crate::net;
 use parking_lot::Mutex;
 use scc_core::log::Log;
 use scc_core::pyjson::truthy;
-use scc_core::store::JsonStore;
+use crate::config::Config;
 use scc_core::window::{self, Rect, WindowSpec};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-pub const TITLE: &str = "VALORANT HUD - on top of the game";
-pub const WINDOW_ID: &str = "valhud-overlay";
-
-/// Parts of the HUD each observer can turn off in their own window: the
-/// player cams, the side bars (player tabs) and the buy-phase scoreboard.
-pub const PARTS: [&str; 3] = ["cams", "sides", "board"];
+/// ("CoD HUD" in it: the game window finder skips this app's own windows.)
+pub const TITLE: &str = "SCC CoD HUD - on top of the game";
+pub const WINDOW_ID: &str = "codhud-overlay";
+pub const WDA_EXCLUDEFROMCAPTURE: u32 = 0x11;
 
 /// Each screen's (x, y, width, height), the main screen first.
 pub fn monitors() -> Vec<Rect> {
@@ -39,22 +39,12 @@ pub fn monitors() -> Vec<Rect> {
     window::host().map(|h| h.monitors()).unwrap_or_default()
 }
 
-/// The overlay URL option for the parts turned off ("&hide=cams,board").
-pub fn hide_query(shown: &Map<String, Value>) -> String {
-    let off: Vec<&str> = PARTS.iter().copied().filter(|p| !shown.get(*p).map(truthy).unwrap_or(true)).collect();
-    if off.is_empty() {
-        String::new()
-    } else {
-        format!("&hide={}", off.join(","))
-    }
-}
-
 /// The GFX PC's address as http://host:port from whatever was typed:
-/// "192.168.2.40", "192.168.2.40:8778" or "http://192.168.2.40:8778/overlay".
+/// "192.168.2.40", "192.168.2.40:8780" or "http://192.168.2.40:8780/overlay".
 pub fn gfx_base_url(text: &str) -> Result<String, String> {
     let mut text = text.trim().to_string();
     if text.is_empty() {
-        return Err("Enter the GFX PC's address, e.g. http://192.168.2.40:8778/overlay".into());
+        return Err("Enter the GFX PC's address, e.g. http://192.168.2.40:8780/overlay".into());
     }
     if !text.contains("://") {
         text = format!("http://{}", text);
@@ -75,11 +65,11 @@ pub fn gfx_base_url(text: &str) -> Result<String, String> {
         }
     };
     let port: u32 = match port {
-        None | Some("") => 8778,
+        None | Some("") => 8780,
         Some(p) => match p.parse::<u32>() {
             Ok(n) if n <= 65535 && p.chars().all(|c| c.is_ascii_digit()) => {
                 if n == 0 {
-                    8778
+                    8780
                 } else {
                     n
                 }
@@ -114,27 +104,25 @@ pub fn secure_base(base: &str) -> Option<String> {
 }
 
 pub struct OverlayWindow {
-    config: Arc<JsonStore>,
+    config: Arc<Config>,
     pub port: u16,
     pub title: String,
-    /// another PC's HUD (observer client); None for this PC's
+    /// another PC's HUD (Observer Client); None for this PC's
     pub url: Mutex<Option<String>>,
     /// the same over https, when that PC serves it
     pub secure_url: Mutex<Option<String>>,
     pub available: bool,
     open: AtomicBool,
     log: Arc<Log>,
-    /// more URL options
-    pub extra: String,
 }
 
 impl OverlayWindow {
-    pub fn new(config: Arc<JsonStore>, port: u16, log: Arc<Log>) -> Arc<OverlayWindow> {
+    pub fn new(config: Arc<Config>, port: u16, log: Arc<Log>) -> Arc<OverlayWindow> {
         Self::new_with(config, port, log, cfg!(windows) && window::host().is_some())
     }
 
     /// `new`, saying whether the window can open (the tests' `ow.available = True`).
-    pub fn new_with(config: Arc<JsonStore>, port: u16, log: Arc<Log>, available: bool) -> Arc<OverlayWindow> {
+    pub fn new_with(config: Arc<Config>, port: u16, log: Arc<Log>, available: bool) -> Arc<OverlayWindow> {
         Arc::new(OverlayWindow {
             config,
             port,
@@ -144,7 +132,6 @@ impl OverlayWindow {
             available,
             open: AtomicBool::new(false),
             log,
-            extra: String::new(),
         })
     }
 
@@ -162,7 +149,12 @@ impl OverlayWindow {
     }
 
     fn screen_index(&self) -> i64 {
-        scc_core::util::int(&self.config.key("overlay_screen"), 0)
+        let v = self.config.key("overlay_screen");
+        if truthy(&v) {
+            crate::py::to_int(&v).unwrap_or(0)
+        } else {
+            0
+        }
     }
 
     pub fn info(&self) -> Value {
@@ -170,39 +162,26 @@ impl OverlayWindow {
         let names: Vec<String> = screens.iter().enumerate().map(|(i, (_, _, w, h))| format!("Screen {} ({}×{})", i + 1, w, h)).collect();
         let max = (screens.len() as i64 - 1).max(0);
         json!({"available": self.available, "open": self.is_open(), "screens": names,
-               "screen": self.screen_index().min(max), "show": self.shown()})
-    }
-
-    /// Which parts of the HUD this PC's window shows (all, unless this PC's
-    /// observer turned some off).
-    pub fn shown(&self) -> Map<String, Value> {
-        let show = self.config.key("observer_show");
-        PARTS.iter().map(|p| (p.to_string(), json!(show.get(*p) != Some(&json!(false))))).collect()
+               "screen": self.screen_index().min(max)})
     }
 
     /// Open or close the window; url is a GFX PC's address to show its HUD
-    /// instead of this PC's ("" for this PC's); show turns parts of the HUD
-    /// on or off in this window only ({"cams": false}, say).
-    pub fn set(&self, open_it: Option<bool>, screen: Option<&Value>, url: Option<&str>, show: Option<&Value>) -> Result<(), String> {
-        let show = show.filter(|s| truthy(s));
-        if let Some(s) = show {
-            let changes: Map<String, Value> = PARTS.iter().filter_map(|p| s.get(*p).map(|v| (p.to_string(), json!(truthy(v))))).collect();
-            if !changes.is_empty() {
-                let before = self.shown();
-                self.config.update(&json!({"observer_show": changes})).map_err(|e| e.to_string())?;
-                if self.is_open() && self.shown() != before {
-                    self.load();
-                }
-            }
-        }
+    /// instead of this PC's ("" for this PC's).
+    pub fn set(self: &Arc<Self>, open_it: bool, screen: Option<&Value>, url: Option<&Value>) -> Result<(), crate::py::PyErr> {
+        use crate::py::PyErr;
         if !self.available {
-            if show.is_some() && open_it.is_none() {
-                return Ok(()); // (saved: used once the window can open)
-            }
-            return Err("The on-screen HUD window needs the Windows desktop app".into());
+            return Err(PyErr::value("Show HUD on screen needs the Windows desktop app"));
         }
-        if let Some(u) = url {
-            let target = if u.is_empty() { None } else { Some(gfx_base_url(u)?) };
+        if let Some(u) = url.filter(|u| !u.is_null()) {
+            let target = if truthy(u) {
+                let text = match u {
+                    Value::String(t) => t.clone(),
+                    other => return Err(PyErr::new("AttributeError", format!("'{}' object has no attribute 'strip'", crate::py::type_name(other)))),
+                };
+                Some(gfx_base_url(&text).map_err(PyErr::value)?)
+            } else {
+                None
+            };
             if target != *self.url.lock() {
                 *self.secure_url.lock() = target.as_deref().and_then(secure_base);
                 *self.url.lock() = target;
@@ -211,23 +190,17 @@ impl OverlayWindow {
                 }
             }
         }
-        if let Some(sc) = screen {
-            let n = match sc {
-                Value::Number(n) => n.as_i64().unwrap_or_else(|| n.as_f64().unwrap_or(0.0) as i64),
-                Value::String(s) => s.trim().parse::<i64>().map_err(|_| format!("invalid literal for int() with base 10: '{}'", s))?,
-                Value::Bool(b) => *b as i64,
-                _ => return Err("int() argument must be a string, a bytes-like object or a real number, not 'NoneType'".into()),
-            };
-            self.config.update(&json!({"overlay_screen": n})).map_err(|e| e.to_string())?;
+        if let Some(sc) = screen.filter(|s| !s.is_null()) {
+            let n = crate::py::to_int(sc)?;
+            self.config.update(&json!({"overlay_screen": n})).map_err(|e| crate::py::oserror(&e, &self.config.path))?;
             if self.is_open() {
                 self.load(); // (moved to the screen now)
             }
         }
-        match open_it {
-            None => {}
-            Some(true) if !self.is_open() => self.open(),
-            Some(false) if self.is_open() => self.close(),
-            _ => {}
+        if open_it && !self.is_open() {
+            self.open();
+        } else if !open_it && self.is_open() {
+            self.close();
         }
         Ok(())
     }
@@ -242,7 +215,7 @@ impl OverlayWindow {
             *self.secure_url.lock() = url.as_deref().and_then(secure_base);
         }
         let base = self.secure_url.lock().clone().or(url).unwrap_or_else(|| format!("http://127.0.0.1:{}", self.port));
-        format!("{}/overlay?fit=1{}{}", base, self.extra, hide_query(&self.shown()))
+        format!("{}/overlay?fit=1", base)
     }
 
     fn screen_rect(&self) -> Rect {
@@ -250,9 +223,11 @@ impl OverlayWindow {
         if screens.is_empty() {
             screens = vec![(0, 0, 1920, 1080)];
         }
-        let i = self.screen_index().clamp(0, screens.len() as i64 - 1) as usize;
-        let i = if self.screen_index() < 0 { (screens.len() as i64 + self.screen_index()).max(0) as usize } else { i };
-        screens[i]
+        let n = screens.len() as i64;
+        let i = self.screen_index().min(n - 1);
+        // (a Python list index: negative counts from the end)
+        let i = if i < 0 { (n + i).max(0) } else { i };
+        screens[i as usize]
     }
 
     fn spec(&self) -> WindowSpec {
@@ -278,7 +253,7 @@ impl OverlayWindow {
         }
     }
 
-    pub fn open(&self) {
+    pub fn open(self: &Arc<Self>) {
         let Some(h) = window::host() else { return };
         if self.open.swap(true, Ordering::SeqCst) && h.is_open(WINDOW_ID) {
             return;
@@ -286,13 +261,24 @@ impl OverlayWindow {
         let spec = self.spec();
         let rect = spec.rect.unwrap_or((0, 0, 1920, 1080));
         h.open(spec);
-        let url = self.url.lock().clone();
-        self.log.info(format!(
-            "HUD window opened over screen {}{}",
-            self.screen_index() + 1,
-            url.map(|u| format!(", showing the HUD from {}", u)).unwrap_or_default()
-        ));
+        self.log.info(format!("HUD window opened over screen {}", self.screen_index() + 1));
         self.log.info(format!("HUD window ready: {}x{} at {},{}", rect.2, rect.3, rect.0, rect.1));
+        // (`_keep_on_top`'s capture step: in whole screen mode the window is
+        // left out of screen captures)
+        let me = self.clone();
+        let _ = std::thread::Builder::new().name("cod-hud-window".into()).spawn(move || {
+            let mut reported = false;
+            while me.open.load(Ordering::SeqCst) {
+                let exclude = me.url.lock().is_none() && me.config.with(|c| c["capture"]["mode"] == "screen");
+                if let Err(e) = exclude_from_capture(&me.title, exclude) {
+                    if !reported {
+                        reported = true;
+                        me.log.warn(format!("HUD window (capture): {}", e));
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+        });
     }
 
     pub fn close(&self) {
@@ -303,4 +289,23 @@ impl OverlayWindow {
             self.log.info("HUD window closed");
         }
     }
+}
+
+/// `exclude_from_capture(hwnd, exclude)`: leave the window out of screen
+/// captures (Windows 10 2004 or later).
+#[cfg(windows)]
+pub fn exclude_from_capture(title: &str, exclude: bool) -> Result<(), String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetWindowDisplayAffinity, WINDOW_DISPLAY_AFFINITY};
+    let wide: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+    let hwnd = unsafe { FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr())) }.map_err(|e| e.to_string())?;
+    if hwnd.0.is_null() {
+        return Ok(());
+    }
+    unsafe { SetWindowDisplayAffinity(hwnd, WINDOW_DISPLAY_AFFINITY(if exclude { WDA_EXCLUDEFROMCAPTURE } else { 0 })) }.map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+pub fn exclude_from_capture(_title: &str, _exclude: bool) -> Result<(), String> {
+    Ok(())
 }

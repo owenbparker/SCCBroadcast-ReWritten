@@ -1,10 +1,9 @@
-//! Port of apps/valhud/valhud/tls.py: HTTPS for the overlay.
+//! Port of apps/codhud/codhud/tls.py: HTTPS for the overlay.
 //!
 //! VDO.Ninja cam links only play in a page the browser counts as secure:
-//! https, or this PC's own http://localhost. The Observer Client's HUD window
-//! shows the GFX PC's overlay from another PC, so the app also serves itself
-//! over https, with a certificate it makes for itself (the HUD window
-//! accepts it). The same files as the Python app's: certs/hud-cert.pem,
+//! https, or this PC's own http://localhost. vMix or OBS on another PC loads
+//! the overlay from this one, so the app also serves itself over https, with
+//! a certificate it makes for itself. The same files as the Python app's: certs/hud-cert.pem,
 //! hud-key.pem and hud-cert-hosts.txt (made again when the PC's network
 //! address changes), so either app uses the other's certificate.
 
@@ -56,7 +55,7 @@ pub fn make(hosts: &[String]) -> Result<(String, String), String> {
     let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).map_err(|e| e.to_string())?;
     let mut params = CertificateParams::new(Vec::<String>::new()).map_err(|e| e.to_string())?;
     let mut dn = DistinguishedName::new();
-    dn.push(DnType::CommonName, "SCC VALORANT HUD");
+    dn.push(DnType::CommonName, "SCC CoD HUD");
     params.distinguished_name = dn;
     let mut alt = Vec::new();
     for h in hosts {

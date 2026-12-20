@@ -1,7 +1,5 @@
-//! HTTP calls the HUD makes (urllib in the Python): valorant-api.com and
-//! Riot's servers, the Riot Client's own API on 127.0.0.1 (its certificate
-//! is its own: not checked, as the Python's `_create_unverified_context`),
-//! and other PCs' HUDs on the network (never a proxy).
+//! HTTP calls the HUD makes (urllib in the Python): other PCs' HUDs on the
+//! network (never a proxy: `ProxyHandler({})`).
 
 pub use scc_shared::enginelink::NetErr;
 use scc_shared::enginelink::py_oserror;
