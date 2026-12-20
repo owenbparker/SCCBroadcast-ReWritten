@@ -212,3 +212,62 @@ pub fn hud_fonts(dirs: &Dirs, pid: &Value) -> Value {
     *FONTS.lock() = Some((key, out.clone()));
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dirs() -> (tempfile::TempDir, Dirs) {
+        let d = tempfile::tempdir().unwrap();
+        let dirs = Dirs::new(d.path().to_path_buf(), crate::config::web_dir());
+        (d, dirs)
+    }
+
+    fn listed(dirs: &Dirs) -> Map<String, Value> {
+        listing(dirs).into_iter().map(|p| (p["id"].as_str().unwrap().to_string(), p)).collect()
+    }
+
+    // (test_hud.py ProfileTests)
+    #[test]
+    fn builtin_scc_profile() {
+        let (_d, dirs) = dirs();
+        let l = listed(&dirs);
+        assert_eq!(l["scc-2026"]["name"], "SCC 2026");
+        let p = load(&dirs, "scc-2026").unwrap().unwrap();
+        let fields: Vec<&str> =
+            p["elements"].as_array().unwrap().iter().filter(|e| e["type"] == "text").filter_map(|e| e["field"].as_str()).collect();
+        for f in ["KILLS LEFT", "GOLD RIGHT", "TIMER", "DRAGONS LEFT", "HERALDS RIGHT"] {
+            assert!(fields.contains(&f), "{}", f);
+        }
+        // Every image the profile uses exists.
+        for e in p["elements"].as_array().unwrap() {
+            if let Some(src) = e.get("src").and_then(Value::as_str) {
+                assert!(dirs.web_file(src.trim_start_matches('/')).is_some(), "{}", src);
+            }
+        }
+    }
+
+    #[test]
+    fn dynamic_and_static_scc() {
+        let (_d, dirs) = dirs();
+        let l = listed(&dirs);
+        assert_eq!(l["scc-2026"]["name"], "SCC 2026");
+        assert!(truthy(&l["scc-2026"]["background_video"]));
+        assert_eq!(l["scc-2026-static"]["name"], "SCC 2026 - Static");
+        assert!(!truthy(&l["scc-2026-static"]["background_video"]));
+        let p = load(&dirs, "scc-2026").unwrap().unwrap();
+        let dynamic = p["elements"].as_array().unwrap();
+        let kinds: Vec<&str> = dynamic.iter().map(|e| e["type"].as_str().unwrap_or("")).collect();
+        // The video sits above the bar background and below the panels and icons.
+        let at = |k: &str| kinds.iter().position(|x| *x == k).unwrap();
+        assert!(at("video") < at("team-panel"));
+        assert!(dynamic.iter().any(|e| e.get("hideWithVideo").map(truthy).unwrap_or(false)));
+    }
+
+    #[test]
+    fn profile_ids_are_safe() {
+        let (_d, dirs) = dirs();
+        assert!(folder(&dirs, "../../etc").is_none());
+        assert!(folder(&dirs, "SCC 2026").is_none());
+    }
+}

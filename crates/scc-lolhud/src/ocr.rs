@@ -894,3 +894,92 @@ fn run(me: std::sync::Weak<ScreenGold>, stop: Arc<AtomicBool>) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture(name: &str) -> std::path::PathBuf {
+        scc_core::paths::resource_root().join("apps/lolhud/tests/fixtures").join(name)
+    }
+
+    fn sg() -> (tempfile::TempDir, ScreenGold) {
+        let d = tempfile::tempdir().unwrap();
+        let cfg = Arc::new(Config::open(&d.path().join("config.json"), d.path()).unwrap());
+        let s = ScreenGold::with_ocr(cfg, scc_core::log::get("lolhud-test"), d.path(), None, false, String::new());
+        (d, s)
+    }
+
+    // (test_hud.py ScreenGoldTests)
+    #[test]
+    fn finds_counters_moved_up_by_bounties() {
+        let image = Img::open_rgb_file(&fixture("spectator_topbar_bounties.png")).unwrap();
+        let shift = |team: &str, b: &Value| {
+            let placed = scaled_box(box_of(b), image.w as f64, 1079.0);
+            locate(&image, placed, team, 1079.0).1 - placed.1
+        };
+        let cb = counter_boxes();
+        for (name, b) in cb["red"].as_object().unwrap() {
+            let s = shift("red", b);
+            assert!((-11..=-7).contains(&s), "{} {}", name, s); // raised ~9px
+        }
+        for (name, b) in cb["blue"].as_object().unwrap() {
+            let s = shift("blue", b);
+            assert!((-2..=2).contains(&s), "{} {}", name, s); // blue has no bounties
+        }
+        let s = shift("red", &default_boxes()["red"]);
+        assert!((-2..=2).contains(&s), "gold doesn't move: {}", s);
+    }
+
+    #[test]
+    fn parse_count_cases() {
+        for (text, value) in [("3", Some(3)), ("O", Some(0)), ("o", Some(0)), ("l", Some(1)), ("11", Some(11)), ("", None), ("abc", None)] {
+            assert_eq!(parse_count(text), value, "{}", text);
+        }
+    }
+
+    #[test]
+    fn parse_gold_cases() {
+        for (text, value) in [
+            ("8.0k", Some(8000)),
+            ("8,9k", Some(8900)),
+            ("B.Ok", Some(8000)),
+            ("12.4K", Some(12400)),
+            ("100.2k", Some(100200)),
+            ("l2.5k", Some(12500)),
+            ("3", None),
+            ("", None),
+        ] {
+            assert_eq!(parse_gold(text), value, "{}", text);
+        }
+    }
+
+    #[test]
+    fn scaled_box_cases() {
+        assert_eq!(scaled_box([804.0, 16.0, 54.0, 24.0], 1920.0, 1080.0), (804, 16, 858, 40));
+        // 2560x1440: scaled by height, still centred.
+        assert_eq!(scaled_box([804.0, 16.0, 54.0, 24.0], 2560.0, 1440.0), (1072, 21, 1144, 53));
+    }
+
+    #[test]
+    fn one_unreadable_counter_doesnt_drop_the_others() {
+        let (_d, sg) = sg();
+        sg.accept_count("red", "grubs", Some(3));
+        sg.accept_count("red", "towers", None); // this one can't be read
+        let fresh = sg.fresh_counts().unwrap();
+        assert_eq!((fresh["red"]["grubs"].clone(), fresh["red"]["towers"].clone()), (json!(3), Value::Null));
+        // ...and a counter that stops reading goes stale on its own.
+        sg.set_count_at("red", "grubs", now() - 60.0);
+        assert!(sg.fresh_counts().is_none());
+    }
+
+    #[test]
+    fn reader_rejects_glitches() {
+        let (_d, sg) = sg();
+        assert!(sg.accept("blue", Some(8000)));
+        assert!(!sg.accept("blue", Some(800))); // misread: gold never drops
+        assert!(sg.accept("blue", Some(8100)));
+        assert!(!sg.accept("blue", Some(2500))); // new game? wait for a second read
+        assert!(sg.accept("blue", Some(2500)));
+    }
+}

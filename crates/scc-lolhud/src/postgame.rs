@@ -126,3 +126,25 @@ impl PostGameReader {
         self.stop.store(true, Ordering::SeqCst);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // (test_hud.py PostGameTests)
+    #[test]
+    fn end_of_game_stats_on_the_last_game() {
+        let block = json!({"gameId": 7, "teams": [{"players": [
+            {"riotIdGameName": "Faker", "stats": {"TOTAL_DAMAGE_DEALT_TO_CHAMPIONS": 23456, "GOLD_EARNED": 13900,
+                                                   "CHAMPIONS_KILLED": 9, "NUM_DEATHS": 1, "ASSISTS": 7,
+                                                   "MINIONS_KILLED": 250, "NEUTRAL_MINIONS_KILLED": 12}}]}]});
+        let game = parse(Some(&block)).unwrap();
+        let mut fields = json!({"P1 NAME": "Faker", "P1 KDA": "8/1/7", "P2 NAME": "Nobody"}).as_object().unwrap().clone();
+        assert_eq!(apply(&mut fields, &game, &|g| format!("{:.1}K", g / 1000.0)), 1);
+        assert_eq!(fields["P1 DMG"], 23456);
+        assert_eq!(fields["P1 GOLD"], "13.9K");
+        assert_eq!(fields["P1 KDA"], "9/1/7");
+        assert_eq!(fields["P1 CS"], 262);
+        assert!(parse(Some(&json!({"teams": []}))).is_none());
+    }
+}

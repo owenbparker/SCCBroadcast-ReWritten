@@ -101,3 +101,20 @@ impl scc_core::part::PartApp for Part {
         scc_shared::perf::report(Some("lol"), false)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    // (test_hud.py UpdaterTests.test_version_ordering: the League HUD's
+    // updater is scc_shared's.) test_available_needs_the_zip has no Rust
+    // counterpart: the Rust app updates as a whole (the shell's updater),
+    // there is no LeagueHUD-windows.zip asset.
+    #[test]
+    fn version_ordering() {
+        use scc_shared::updater::{is_newer, parse_version};
+        assert_eq!(parse_version("v1.0.12"), vec![1, 0, 12]);
+        assert!(is_newer("v1.0.12", "v1.0.9")); // numeric, not alphabetical
+        assert!(!is_newer("v1.0.9", "v1.0.12"));
+        assert!(!is_newer("v1.0.9", "v1.0.9"));
+        assert!(is_newer("v1.0.1", "dev")); // dev builds are offered releases
+    }
+}

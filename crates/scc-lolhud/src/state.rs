@@ -1041,7 +1041,7 @@ pub mod tests {
         events_without(&mut raw, &["DragonKill", "HordeKill", "HeraldKill"]);
         let mut seen = SeenObjectives::new();
         let c = cfg(json!({}));
-        let mut at = |raw: &mut Value, seen: &mut SeenObjectives, t: f64, red_dragons: i64, blue_grubs: i64| -> Value {
+        let at = |raw: &mut Value, seen: &mut SeenObjectives, t: f64, red_dragons: i64, blue_grubs: i64| -> Value {
             raw["gameData"]["gameTime"] = json!(t);
             let counts = json!({"blue": {"dragons": 0, "heralds": 0, "grubs": blue_grubs, "towers": null},
                                 "red": {"dragons": red_dragons, "heralds": 0, "grubs": 0, "towers": null}});
@@ -1297,5 +1297,18 @@ pub mod tests {
         let counts = json!({"blue": {"dragons": 0, "heralds": 1, "grubs": 0}, "red": {"dragons": 0, "heralds": 0, "grubs": 3}});
         let f = st(Some(&raw), &cfg(json!({})), Extra { screen_counts: Some(&counts), ..Default::default() })["fields"].clone();
         assert_eq!((f["NEXT GRUBS"].clone(), f["NEXT HERALD"].clone()), (json!(""), json!("")));
+    }
+
+    // (test_hud.py DemoTests)
+    #[test]
+    fn demo_estimate_is_close() {
+        use crate::source::Source;
+        let mut demo = crate::source::DemoSource::new(0.0, 1500.0, Some(4));
+        let raw = demo.fetch().unwrap();
+        let f = fields(Some(&raw), &cfg(json!({})));
+        for (side, truth) in [("LEFT", demo.true_gold.0), ("RIGHT", demo.true_gold.1)] {
+            let est = f[format!("GOLD RAW {}", side)].as_f64().unwrap();
+            assert!((est - truth as f64).abs() / (truth as f64) < 0.15, "{} {} {}", side, est, truth);
+        }
     }
 }

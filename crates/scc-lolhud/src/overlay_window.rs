@@ -264,3 +264,20 @@ impl OverlayWindow {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // (test_hud.py ObserverTests)
+    #[test]
+    fn gfx_address_forms() {
+        for typed in ["192.168.2.40", "192.168.2.40:8777", "http://192.168.2.40:8777/overlay", " http://192.168.2.40:8777/overlay?timers=0 "] {
+            assert_eq!(gfx_base_url(typed).unwrap(), "http://192.168.2.40:8777", "{}", typed);
+        }
+        assert_eq!(gfx_base_url("gfx-pc:9000").unwrap(), "http://gfx-pc:9000");
+        for bad in ["", "ftp://x", "http://"] {
+            assert!(gfx_base_url(bad).is_err(), "{}", bad);
+        }
+    }
+}

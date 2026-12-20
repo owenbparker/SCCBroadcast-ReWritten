@@ -798,3 +798,18 @@ pub fn start(app: &Arc<HudApp>) -> std::io::Result<()> {
     app.log.info(format!("vMix data source: http://localhost:{}/hud.csv  - file: {}", port, app.config.output_dir().to_string_lossy()));
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // (test_hud.py ProfileTests.test_byte_ranges)
+    #[test]
+    fn byte_ranges() {
+        assert_eq!(parse_range(Some("bytes=0-"), 1000), Some((0, 999)));
+        assert_eq!(parse_range(Some("bytes=100-199"), 1000), Some((100, 199)));
+        assert_eq!(parse_range(Some("bytes=-50"), 1000), Some((950, 999)));
+        assert_eq!(parse_range(Some("bytes=2000-"), 1000), None);
+        assert_eq!(parse_range(None, 1000), None);
+    }
+}
