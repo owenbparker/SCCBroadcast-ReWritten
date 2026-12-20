@@ -178,7 +178,7 @@ impl ReplayStinger {
 
     pub fn check_now(&self) {
         self.woken.store(true, Ordering::SeqCst);
-        self.wake.notify();
+        self.wake.bump();
     }
 
     pub fn stop(&self) {

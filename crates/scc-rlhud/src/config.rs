@@ -289,7 +289,7 @@ mod tests {
     fn colours_and_merge() {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("old.json");
-        std::fs::write(&p, r#"{"left": {"color": "#d1892b"}, "right": {"color": "#1d5fd6"}}"#).unwrap();
+        std::fs::write(&p, r##"{"left": {"color": "#d1892b"}, "right": {"color": "#1d5fd6"}}"##).unwrap();
         let c = Config::open(&p).get();
         assert_eq!((c["left"]["color"].as_str(), c["right"]["color"].as_str()), (Some("#1BA9F5"), Some("#F26522")));
         std::fs::write(&p, r##"{"left": {"color": "#ff0000"}, "right": {"color": ""}}"##).unwrap();

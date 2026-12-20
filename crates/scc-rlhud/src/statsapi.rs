@@ -255,7 +255,7 @@ impl StatsClient {
 
     pub fn stop(&self) {
         self.stop.store(true, Ordering::SeqCst);
-        self.wake.notify();
+        self.wake.bump();
         self.close();
     }
 

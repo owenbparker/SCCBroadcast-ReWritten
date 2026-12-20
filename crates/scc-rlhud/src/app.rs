@@ -114,6 +114,8 @@ pub struct HudApp {
     pub series: SeriesWatch,
     pub csv: CsvExport,
     pub browser_watch: Mutex<Option<WatchStop>>,
+    /// the app itself (for callbacks made after `new`)
+    me: Weak<HudApp>,
 }
 
 impl HudApp {
@@ -229,6 +231,7 @@ impl HudApp {
                 series,
                 csv,
                 browser_watch: Mutex::new(None),
+                me: me.clone(),
                 config,
                 dirs,
                 log,
@@ -370,7 +373,7 @@ impl HudApp {
             self.log.info("Reading Rocket League (Stats API) on this PC");
         } else if !read && r.started {
             r.client.stop();
-            let w = Arc::downgrade(&self.reading_owner());
+            let w = self.me.clone();
             let on_stats: statsapi::OnMessage = Arc::new(move |e, d| match w.upgrade() {
                 Some(a) => a.on_stats(e, d),
                 None => Ok(()),
@@ -381,26 +384,13 @@ impl HudApp {
         }
     }
 
-    /// The app itself as an Arc (for a new Stats API client's callback).
-    fn reading_owner(&self) -> Arc<HudApp> {
-        SELF.with(|s| s.borrow().as_ref().and_then(Weak::upgrade)).unwrap_or_else(|| self.me())
-    }
-
-    fn me(&self) -> Arc<HudApp> {
-        self.me_weak().upgrade().expect("the app")
-    }
-
-    fn me_weak(&self) -> Weak<HudApp> {
-        ME.lock().iter().find(|w| w.upgrade().map(|a| std::ptr::eq(Arc::as_ptr(&a), self)).unwrap_or(false)).cloned().unwrap_or_default()
-    }
-
     pub fn set_demo(&self, on: bool) {
         if let Some(d) = self.demo.lock().take() {
             d.stop();
         }
         self.state.reset();
         if on {
-            let w = self.me_weak();
+            let w = self.me.clone();
             let d = DemoMatch::start(
                 Box::new(move |e, data| {
                     if let Some(a) = w.upgrade() {
@@ -980,7 +970,7 @@ impl HudApp {
 
     pub fn stop(&self) {
         if let Some(w) = self.browser_watch.lock().take() {
-            w.stop(); // (browser control: stop watching its switch)
+            w.set(); // (browser control: stop watching its switch)
         }
         if let Some(b) = self.builder.lock().take() {
             b.stop();
@@ -1033,20 +1023,6 @@ impl HudApp {
         *self.preview.lock() = json!({"at": fnum(now()), "team": if py::py_eq(team, &json!(1)) { 1 } else { 0 }});
         self.changed();
     }
-}
-
-/// The apps made (for a callback that needs the app as an Arc after `new`).
-static ME: Mutex<Vec<Weak<HudApp>>> = Mutex::new(Vec::new());
-
-thread_local! {
-    static SELF: std::cell::RefCell<Option<Weak<HudApp>>> = const { std::cell::RefCell::new(None) };
-}
-
-/// Remembers an app so its methods can hand out `Weak`s of it.
-pub fn register(app: &Arc<HudApp>) {
-    let mut m = ME.lock();
-    m.retain(|w| w.strong_count() > 0);
-    m.push(Arc::downgrade(app));
 }
 
 /// `str(OSError)`.

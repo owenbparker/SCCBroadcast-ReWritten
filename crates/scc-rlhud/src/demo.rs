@@ -78,7 +78,7 @@ impl DemoMatch {
 
     pub fn stop(&self) {
         self.stop.store(true, Ordering::SeqCst);
-        self.wake.notify();
+        self.wake.bump();
     }
 
     pub fn running(&self) -> bool {
