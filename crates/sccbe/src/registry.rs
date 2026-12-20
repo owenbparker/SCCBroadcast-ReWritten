@@ -38,7 +38,7 @@ pub static PARTS: &[PartDef] = &[
     part!("r6", "Rainbow Six Siege", "game", "r6hud", "/start", 8786, "r6.png", true, Some(scc_r6hud::start)),
     part!("eafc", "EA SPORTS FC", "game", "eafchud", "/control", 8789, "eafc.png", false, Some(scc_eafchud::start)),
     part!("builder", "HUD Builder", "tool", "hudbuilder", "/", 8800, "builder.svg", false, Some(scc_hudbuilder::start)),
-    part!("stream", "Multistream", "tool", "multistream", "/", 8775, "stream.svg", false, None),
+    part!("stream", "Multistream", "tool", "multistream", "/", 8775, "stream.svg", false, Some(scc_multistream::start)),
 ];
 
 pub fn find(key: &str) -> Option<&'static PartDef> {

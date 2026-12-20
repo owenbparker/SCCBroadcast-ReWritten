@@ -1,0 +1,30 @@
+[package]
+name = "scc-multistream"
+description = "Multistream: OBS / vMix streams in once (MediaMTX), one FFmpeg per platform sends it on (YouTube, Twitch, X, TikTok, Facebook, any RTMP)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+scc-core = { path = "../scc-core" }
+scc-shared = { path = "../scc-shared" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+parking_lot = "0.12"
+regex = "1"
+rand = "0.9"
+socket2 = "0.6"
+indexmap = "2"
+tempfile = "3"
+anyhow = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }

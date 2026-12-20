@@ -35,6 +35,8 @@ fresh data folder made from the scenario's "files", one app after the other
                                             # "port": sent elsewhere (e.g. to the helper)
       ],                                    # ("{lan}" in a header value: this PC's LAN address)
       "files_after": ["eafchud/config.json"]  # compared at the end (JSON-equal, ignore applies)
+      "env": {"PATH": "{here}/difftest/fakes/multistream"},  # set for both apps ({path}: the PATH now)
+      "stop_wait": 1.0                      # seconds after each app stops (for what it left running)
     }
 
 The whole app (the shell: top bar, Home, Settings, parts manager on 8770)
@@ -267,6 +269,9 @@ def _run_app(name, cmd, cwd, scenario, keep, env_extra=None):
                 files[rel] = None
     finally:
         app.stop()
+        # ("stop_wait": seconds for programs it left behind to end, e.g. the
+        # Python Multistream's MediaMTX when run as --part, before the next app)
+        time.sleep(scenario.get("stop_wait", 0))
         if not keep:
             shutil.rmtree(data, ignore_errors=True)
         else:
@@ -384,9 +389,12 @@ def main():
             py_cmd = fill(sc["python_cmd"])
         if sc.get("rust_cmd"):
             rs_cmd = fill(sc["rust_cmd"])
+        # ("env": set for both apps, e.g. PATH with fake programs first; {path} = the PATH now)
+        env = {k: str(v).format(python=a.python, py_app=a.py_app, here=HERE, path=os.environ.get("PATH", ""))
+               for k, v in (sc.get("env") or {}).items()}
         try:
-            py, py_files = run_app("python", py_cmd, a.py_app, sc, a.keep, fill=fill)
-            rs, rs_files = run_app("rust", rs_cmd, HERE, sc, a.keep, {"SCCBE_RESOURCES": a.py_app}, fill=fill)
+            py, py_files = run_app("python", py_cmd, a.py_app, sc, a.keep, env, fill=fill)
+            rs, rs_files = run_app("rust", rs_cmd, HERE, sc, a.keep, {"SCCBE_RESOURCES": a.py_app, **env}, fill=fill)
         except RuntimeError as e:
             print(f"  ERROR {e}")
             failed += 1

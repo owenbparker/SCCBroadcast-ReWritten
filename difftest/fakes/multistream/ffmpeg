@@ -1,0 +1,76 @@
+#!/usr/bin/python3 -I
+"""A stand-in for FFmpeg (to compare command lines and behaviour without
+a real one): see README.md."""
+
+import json
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from _fake import die_with_parent, publish, published, rtmp_parts, say, unpublish  # noqa: E402
+
+args = sys.argv[1:]
+data = os.environ.get("SCCBE_DATA")
+
+
+def record(tag):
+    if data and os.path.isdir(os.path.join(data, "multistream")):
+        with open(os.path.join(data, "multistream", f"fake-ffmpeg-{tag}.json"), "w") as f:
+            json.dump(sys.argv, f, indent=2)
+
+
+def arg_after(flag, default=None):
+    return args[args.index(flag) + 1] if flag in args else default
+
+
+# The encoder test: only "h264_amf" works on this fake PC.
+if args[-3:-1] == ["-f", "null"]:
+    enc = arg_after("-c:v")
+    record(f"probe-{enc}")
+    if enc == "h264_amf":
+        sys.exit(0)
+    say(sys.stderr, f"[{enc} @ 0x55d0] Cannot load the driver for {enc}")
+    sys.exit(1)
+
+out = args[-1]
+src = arg_after("-i")
+host, port, path = rtmp_parts(out)
+mine = []
+bye = die_with_parent(lambda: [unpublish(p, x) for p, x in mine])
+
+if "lavfi" in args:
+    # The self-test's test pattern, streamed into the (fake) MediaMTX.
+    if host == "127.0.0.1" and publish(port, path):
+        mine.append((port, path))
+    time.sleep(float(arg_after("-t", "60")))
+    bye()
+
+record(re.sub(r"[^A-Za-z0-9]+", "_", out)[-80:])
+ihost, iport, ipath = rtmp_parts(src)
+if ipath not in published(iport):
+    say(sys.stderr, f"{src}: Input/output error")
+    sys.exit(1)
+if "refused" in (host or ""):
+    time.sleep(0.2)
+    say(sys.stderr, f"[tcp @ 0x55d0] Connection to tcp://{host}:{port} failed: Connection refused")
+    say(sys.stderr, f"Error opening output {out}: Connection refused")
+    sys.exit(1)
+if "badkey" in path:
+    time.sleep(0.2)
+    say(sys.stderr, f"{out}: Input/output error")
+    say(sys.stderr, "Error opening output files: Input/output error")
+    sys.exit(1)
+if host == "127.0.0.1" and publish(port, path):
+    mine.append((port, path))
+size = 0
+while True:
+    if ipath not in published(iport):
+        say(sys.stderr, f"{src}: End of file")
+        bye()
+    size += 62500
+    say(sys.stdout, f"total_size={size}")
+    say(sys.stdout, "out_time_ms=0")
+    say(sys.stdout, "progress=continue")
+    time.sleep(0.5)
