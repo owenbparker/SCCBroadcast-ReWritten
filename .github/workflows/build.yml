@@ -30,7 +30,7 @@ jobs:
       - name: Rust toolchain
         run: rustup show && rustup target add x86_64-pc-windows-msvc
       - name: cargo test (pure Rust crates)
-        run: cargo test --workspace --exclude scc-native-py
+        run: cargo test --workspace --exclude scc-native-py --no-fail-fast
       - name: cargo check the Windows code
         run: |
           sudo apt-get install -y clang-18 llvm-18 >/dev/null
@@ -71,7 +71,7 @@ jobs:
       - name: Rust toolchain
         run: rustup show
       - name: cargo test (pure Rust crates)
-        run: cargo test --workspace --exclude scc-native-py
+        run: cargo test --workspace --exclude scc-native-py --no-fail-fast
       - name: Build the wheel (CPython 3.12+ abi3, win_amd64)
         shell: bash
         run: |

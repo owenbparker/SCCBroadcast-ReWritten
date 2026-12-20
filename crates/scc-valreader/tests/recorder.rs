@@ -52,7 +52,16 @@ fn old_recordings_deleted() {
     let rec = MatchRecorder::new(tmp.path().to_path_buf(), Box::new(|| true), "");
     let old = tmp.path().join("20200101-000000");
     std::fs::create_dir_all(&old).unwrap();
-    let f = std::fs::File::open(&old).unwrap();
+    let mut opts = std::fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(windows)]
+    {
+        // A folder opens on Windows only with FILE_FLAG_BACKUP_SEMANTICS, and
+        // setting its time needs write access.
+        use std::os::windows::fs::OpenOptionsExt;
+        opts.write(true).custom_flags(0x0200_0000);
+    }
+    let f = opts.open(&old).unwrap();
     f.set_modified(std::time::UNIX_EPOCH).unwrap();
     std::fs::create_dir_all(tmp.path().join("29990101-000000")).unwrap();
     rec.prune();
