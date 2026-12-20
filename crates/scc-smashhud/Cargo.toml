@@ -16,6 +16,7 @@ scc-valreader = { path = "../scc-valreader" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 parking_lot = "0.12"
 regex = "1"
+rand = "0.9"
 anyhow = "1"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

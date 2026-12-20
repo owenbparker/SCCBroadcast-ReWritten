@@ -131,8 +131,15 @@ impl PyErr {
     pub fn key(key: &str) -> PyErr {
         PyErr::new("KeyError", key)
     }
+    /// `KeyError(None)` (a key that isn't a string: shown as it is).
+    pub fn key_none() -> PyErr {
+        PyErr::new("KeyError*", "None")
+    }
     /// `repr(e)`: `ValueError("not a colour: 'x'")`, `KeyError('x')`.
     pub fn repr(&self) -> String {
+        if self.kind == "KeyError*" {
+            return format!("KeyError({})", self.msg);
+        }
         format!("{}({})", self.kind, repr_str(&self.msg))
     }
 }
