@@ -30,7 +30,9 @@ permissions:
 # Stable releases one at a time (each publishes "the latest release");
 # Nightly builds of different runs don't wait for each other.
 concurrency:
-  group: ${{ github.ref_name == github.event.repository.default_branch && 'release-stable' || format('run-{0}', github.run_id) }}
+  # One release run at a time, every branch: the version is picked at the start
+  # of a run, so two at once took the same v3.0.N (the second failed to publish).
+  group: release-windows
   cancel-in-progress: false
 
 env:

@@ -398,7 +398,7 @@ fn links_reach_the_overlay_and_https() {
     assert_eq!(msg["links"][0]["player"]["team"], "left");
     // The https twin (for vMix / OBS on another PC).
     let has_https = t.app.server.lock().as_ref().is_some_and(|s| s.https.is_some());
-    assert!(has_https);
+    assert!(has_https, "no https server; log: {:?}", t.app.log.since(0).iter().map(|e| e["message"].to_string()).collect::<Vec<_>>());
     assert_eq!(get_raw(&format!("https://127.0.0.1:{}/overlay", t.port + 1)).0, 200);
     assert_eq!(t.app.info()["https_port"], t.port + 1);
 }
