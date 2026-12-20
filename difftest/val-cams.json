@@ -1,0 +1,268 @@
+{
+  "part": "val",
+  "port": 8778,
+  "why_ignored": "updated_at, *.age, riot.received: the clock; app.data_dir, output_dir, recorder.folder: each app's own temporary data folder; gfx_engine.hud_id: random; app.update.current: 'dev' in the Python app; game.match.timer / agent_select.timer: the clock",
+  "ignore": [
+    "updated_at",
+    "app.data_dir",
+    "output_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "app.update.current",
+    "*.time",
+    "app.feed.age",
+    "app.riot.received",
+    "app.reader.age",
+    "app.recorder.folder",
+    "app.feed.sources.*",
+    "agent_select.timer"
+  ],
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/ingest",
+      "body": {
+        "source": "screen",
+        "match": {
+          "round": 1,
+          "phase": "buy",
+          "score": {
+            "left": 0,
+            "right": 0
+          },
+          "attackers": "left",
+          "map": "Lotus"
+        },
+        "players": [
+          {
+            "team": "left",
+            "slot": 1,
+            "agent": "Jett",
+            "name": "TenZ",
+            "health": 100,
+            "credits": 800
+          },
+          {
+            "team": "left",
+            "slot": 2,
+            "agent": "Omen",
+            "name": "zekkenn"
+          },
+          {
+            "team": "right",
+            "slot": 1,
+            "agent": "Raze",
+            "name": "Boaster",
+            "kills": 0
+          },
+          {
+            "team": "right",
+            "slot": 2,
+            "agent": "Sova",
+            "health": 0
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c1",
+        "riot_id": "TenZ#NA1",
+        "label": "Cam 1",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "v1",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/send",
+      "body": {
+        "to": "v1",
+        "from": "c1",
+        "data": {
+          "type": "offer",
+          "sdp": "v=0",
+          "from": "x"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "v1",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/send",
+      "body": {
+        "to": "nobody",
+        "from": "c1",
+        "data": {
+          "type": "offer"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/send",
+      "body": {
+        "to": "v1",
+        "from": "c1",
+        "data": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/send",
+      "body": {
+        "to": "v1",
+        "data": {
+          "type": "nothing from"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/list",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c2",
+        "riot_id": "Boaster#EU",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c3",
+        "riot_id": "nobody#x",
+        "label": 7,
+        "wait": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c9",
+        "wait": "soon"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c9",
+        "wait": [
+          1
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c9",
+        "wait": "0.1"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c5",
+        "label": "No riot id",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/list",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c2",
+        "riot_id": "",
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": {
+        "id": "c1",
+        "riot_id": null,
+        "wait": 0
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/list",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": "not json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/cam/poll",
+      "body": [
+        1
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    }
+  ]
+}

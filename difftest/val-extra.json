@@ -1,0 +1,104 @@
+{
+  "part": "val",
+  "port": 8778,
+  "why_ignored": "updated_at, *.age, riot.received: the clock; app.data_dir, output_dir, recorder.folder: each app's own temporary data folder; gfx_engine.hud_id: random; app.update.current: 'dev' in the Python app; game.match.timer / agent_select.timer: the clock; agent_select.players.*.*.agent: the agent select demo's random picks",
+  "ignore": [
+    "updated_at",
+    "app.data_dir",
+    "output_dir",
+    "config.gfx_engine.hud_id",
+    "gfx_engine.hud_id",
+    "app.update.current",
+    "*.time",
+    "app.feed.age",
+    "app.riot.received",
+    "app.reader.age",
+    "app.recorder.folder",
+    "app.feed.sources.*",
+    "agent_select.timer",
+    "agent_select.players.*.*.agent"
+  ],
+  "steps": [
+    {
+      "method": "GET",
+      "path": "/agent-select",
+      "redirect": false
+    },
+    {
+      "method": "GET",
+      "path": "/agent-select/?look=champions",
+      "redirect": false
+    },
+    {
+      "method": "GET",
+      "path": "/agent-select/?x=1",
+      "redirect": false
+    },
+    {
+      "method": "GET",
+      "path": "/hud/",
+      "redirect": false
+    },
+    {
+      "method": "GET",
+      "path": "/scoreboard/",
+      "redirect": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/state/stream",
+      "compare": "status",
+      "max_bytes": 6
+    },
+    {
+      "method": "GET",
+      "path": "/api/observer/find",
+      "compare": "status",
+      "timeout": 60
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-select/demo",
+      "body": {
+        "on": true
+      },
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-select/demo",
+      "body": {
+        "on": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "demo",
+        "speed": 2
+      },
+      "compare": "status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mode",
+      "body": {
+        "mode": "live"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/report",
+      "body": {}
+    }
+  ]
+}

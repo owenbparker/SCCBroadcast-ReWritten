@@ -1,0 +1,202 @@
+{
+  "part": "lol",
+  "port": 8777,
+  "why_ignored": "variables.game_time (companion): the game clock runs on between reads; engine_id: the GFX Engine's random ID; LOGO LEFT/RIGHT (settings): an uploaded logo's path is in the data folder; updated_at / game_time_age / *.age / match_time.local.at: times; app.data_dir, output_dir: each app's own temporary data folder; hud_id: a random ID made at the first start; app.update: the app's updater (scc_shared's, not the lolhud package's own)",
+  "ignore": [
+    "updated_at",
+    "game_time_age",
+    "app.match_time.local.at",
+    "app.match_time.local.age",
+    "app.data_dir",
+    "app.draft.age",
+    "app.screen_gold.age",
+    "app.update",
+    "hud_id",
+    "output_dir",
+    "age",
+    "preview.id",
+    "variables.game_time"
+  ],
+  "helper": {
+    "cmd": [
+      "{python}",
+      "{here}/difftest/fixtures/lol/mock_liveclient.py",
+      "18799"
+    ],
+    "port": 18799
+  },
+  "files": {
+    "lolhud/config.json": {
+      "api_url": "http://127.0.0.1:18799/frame/f2"
+    },
+    "lolhud/output/ddragon_cache.json": {
+      "$copy": "difftest/fixtures/lol/ddragon_cache.json"
+    }
+  },
+  "steps": [
+    {
+      "sleep": 1.5
+    },
+    {
+      "method": "GET",
+      "path": "/api/companion"
+    },
+    {
+      "method": "GET",
+      "path": "/api/companion/describe"
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "toggle",
+        "id": "cams_on"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "off",
+        "id": "timers_auto"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "on",
+        "id": "draft_delay"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "toggle",
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "toggle",
+        "id": "hud_on_game"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "set",
+        "id": "bg_speed",
+        "value": 5
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "adjust",
+        "id": "bg_brightness",
+        "value": -0.25
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "adjust",
+        "id": "timers_auto_count",
+        "value": 0.6
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "set",
+        "id": "bg_speed",
+        "value": "x"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "set",
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "ignore": [
+        "*.id"
+      ],
+      "body": {
+        "action": "run",
+        "id": "preview_fb_right"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "sync_gfx"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "run",
+        "id": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "body": {
+        "action": "nope"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "client": "lan",
+      "body": {
+        "action": "toggle",
+        "id": "cams_on"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion/network",
+      "body": {
+        "enabled": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion",
+      "client": "lan",
+      "body": {
+        "action": "toggle",
+        "id": "cams_on"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/companion/network",
+      "body": {
+        "enabled": false
+      }
+    }
+  ],
+  "files_after": [
+    "lolhud/config.json"
+  ]
+}
