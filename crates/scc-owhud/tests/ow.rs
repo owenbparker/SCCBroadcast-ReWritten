@@ -584,3 +584,29 @@ fn screen_read_taken_into_the_stats() {
     assert_eq!((f["left_p1_name"].as_str(), f["left_p1_kills"].as_i64(), f["right_p1_damage"].as_i64()), (Some("Saint1"), Some(22), Some(12000)));
     app.stop();
 }
+
+#[test]
+fn workshop_watch_reads_a_map_that_ends() {
+    let d = tempfile::tempdir().unwrap();
+    let logs = d.path().join("logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    // (a map already over when the watch starts isn't read)
+    std::fs::write(logs.join("Log-1.txt"), log_text()).unwrap();
+    let dirs = Dirs::new(d.path().to_path_buf(), scc_core::paths::part_web("owhud"));
+    let store = config::open(&dirs.config_path());
+    store.update(&json!({"workshop_dir": logs.to_string_lossy()})).unwrap();
+    let app = HudApp::new(store, dirs);
+    app.watch_workshop();
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    assert_eq!(app.stats(None)["left"][0]["name"], "");
+    let p = logs.join("Log-2.txt");
+    std::fs::write(&p, log_text().replace("Busan", "Ilios")).unwrap();
+    let f = std::fs::File::options().write(true).open(&p).unwrap();
+    f.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    while std::time::Instant::now() < deadline && app.stats(None)["left"][0]["name"] == "" {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    assert_eq!(app.stats(None)["left"][0]["name"], "Saint1");
+    app.stop();
+}

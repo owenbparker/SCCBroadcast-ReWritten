@@ -190,6 +190,24 @@ fn py_lines(text: &str) -> Vec<&str> {
     out
 }
 
+/// Python's `sum()` of floats (3.12+: Neumaier's compensated sum).
+pub fn py_sum(xs: impl IntoIterator<Item = f64>) -> f64 {
+    let (mut f, mut c) = (0.0f64, 0.0f64);
+    for x in xs {
+        let t = f + x;
+        if f.abs() >= x.abs() {
+            c += (f - t) + x;
+        } else {
+            c += (x - t) + f;
+        }
+        f = t;
+    }
+    if c != 0.0 && c.is_finite() {
+        f += c;
+    }
+    f
+}
+
 /// Python's `round(x)` (half to even) as an int.
 pub fn py_round(x: f64) -> i64 {
     let r = x.round();
@@ -305,14 +323,14 @@ pub fn parse(text: &str) -> Option<Value> {
         }
         let mut ps: Vec<(f64, Value)> = Vec::new();
         for (name, rows) in by_name {
-            let total = |k: &str| py_round(rows.iter().map(|r| r.n(k)).sum::<f64>());
+            let total = |k: &str| py_round(py_sum(rows.iter().map(|r| r.n(k))));
             let mut hero_row = rows[0];
             for r in &rows[1..] {
                 if r.n("time_played") > hero_row.n("time_played") {
                     hero_row = r;
                 }
             }
-            let time: f64 = rows.iter().map(|r| r.n("time_played")).sum();
+            let time: f64 = py_sum(rows.iter().map(|r| r.n("time_played")));
             ps.push((
                 time,
                 json!({"name": name, "hero": hero_row.t("hero"), "kills": total("eliminations"),

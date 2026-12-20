@@ -2949,6 +2949,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-owhud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "image",
+ "parking_lot",
+ "regex",
+ "rustls",
+ "scc-capture",
+ "scc-core",
+ "scc-hudbuilder",
+ "scc-shared",
+ "serde_json",
+ "tempfile",
+ "unicode-normalization",
+ "ureq",
+]
+
+[[package]]
 name = "scc-rlcsv"
 version = "0.1.0"
 dependencies = [
@@ -3085,6 +3105,7 @@ dependencies = [
  "scc-gfxengine",
  "scc-hudbuilder",
  "scc-lolhud",
+ "scc-owhud",
  "scc-rlhud",
  "scc-shared",
  "scc-valhud",
