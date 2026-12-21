@@ -267,6 +267,47 @@ mod imp {
         window: Window,
         webview: WebView,
         spec: WindowSpec,
+        /// Minimised: the page was hidden (shown again when the window comes back).
+        hidden: bool,
+    }
+
+    impl Entry {
+        /// The window was minimised (a 0 x 0 size) or came back from it.
+        ///
+        /// Coming back from minimised to maximised (or full screen), WebView2
+        /// kept drawing the old, stale picture and took no clicks until the
+        /// window was moved. So: the page is hidden while minimised (WebView2's
+        /// advice, and it saves the drawing), and afterwards shown, fitted to
+        /// the whole window again and told where the window is now (what
+        /// moving the window did).
+        fn sized(&mut self, size: PhysicalSize<u32>) {
+            if self.spec.overlay {
+                return;
+            }
+            if size.width == 0 || size.height == 0 {
+                if !self.hidden {
+                    self.hidden = true;
+                    let _ = self.webview.set_visible(false);
+                }
+                return;
+            }
+            let was_hidden = std::mem::replace(&mut self.hidden, false);
+            if was_hidden {
+                let _ = self.webview.set_visible(true);
+            }
+            self.fit(size);
+            if was_hidden {
+                let _ = self.webview.focus();
+            }
+        }
+
+        fn fit(&self, size: PhysicalSize<u32>) {
+            let _ = self.webview.set_bounds(wry::Rect {
+                position: wry::dpi::PhysicalPosition::new(0, 0).into(),
+                size: wry::dpi::PhysicalSize::new(size.width, size.height).into(),
+            });
+            crate::winframe::win::moved(self.window.hwnd() as isize);
+        }
     }
 
     /// The main window's frame calls (minimise, close...) go through the loop.
@@ -407,7 +448,7 @@ mod imp {
                 click_through(window.hwnd());
             }
             self.ids.insert(window.id(), spec.id.clone());
-            self.entries.insert(spec.id.clone(), Entry { window, webview, spec });
+            self.entries.insert(spec.id.clone(), Entry { window, webview, spec, hidden: false });
         }
 
         fn forget(&mut self, id: &str) {
@@ -473,6 +514,19 @@ mod imp {
                         *flow = ControlFlow::Exit;
                         return;
                     }
+                    Event::WindowEvent { window_id, event: WindowEvent::Resized(size), .. } => {
+                        if let Some(e) = self.ids.get(&window_id).and_then(|id| self.entries.get_mut(id)) {
+                            e.sized(size);
+                        }
+                    }
+                    Event::WindowEvent { window_id, event: WindowEvent::Focused(true), .. } => {
+                        // (Also on coming back with Alt+Tab or the taskbar: refit if
+                        // the page's size no longer matches the window.)
+                        if let Some(e) = self.ids.get(&window_id).and_then(|id| self.entries.get_mut(id)) {
+                            let size = e.window.inner_size();
+                            e.sized(size);
+                        }
+                    }
                     Event::WindowEvent { window_id, event: WindowEvent::CloseRequested, .. } => {
                         if let Some(id) = self.ids.get(&window_id).cloned() {
                             if Some(&id) == self.main.as_ref() {
@@ -536,7 +590,7 @@ mod imp {
         // No Windows title bar: the page draws its own window buttons.
         api.on_shown();
         lp.ids.insert(window.id(), MAIN.into());
-        lp.entries.insert(MAIN.into(), Entry { window, webview, spec });
+        lp.entries.insert(MAIN.into(), Entry { window, webview, spec, hidden: false });
         lp.main = Some(MAIN.into());
         if let Some(h) = HOST.get() {
             h.open.lock().insert(MAIN.into());
