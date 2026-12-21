@@ -145,6 +145,8 @@ pub struct Tracker {
     map_name: String,
     /// steamid -> {rounds played (map.round when seen) -> that round's damage}
     dmg: HashMap<String, BTreeMap<i64, i64>>,
+    /// steamid -> {round -> (kills, headshot kills)} (HS %, multi-kill rounds).
+    rk: HashMap<String, BTreeMap<i64, (i64, i64)>>,
     seen: HashMap<String, String>,
     pub updates: u64,
     /// Each player as the last update had them (to see who killed whom).
@@ -196,6 +198,7 @@ impl Tracker {
             fed.new_map = Some(name.clone());
             self.map_name = name;
             self.dmg.clear();
+            self.rk.clear();
             self.kills.clear();
             self.hlae_pos.clear();
         }
@@ -206,6 +209,7 @@ impl Tracker {
                 let st = get(p, "state");
                 if !st.is_null() {
                     self.dmg.entry(id.clone()).or_default().insert(played, num(get(st, "round_totaldmg")));
+                    self.rk.entry(id.clone()).or_default().insert(played, (num(get(st, "round_kills")), num(get(st, "round_killhs"))));
                 }
                 let pname = s(get(p, "name"));
                 if !id.is_empty() && self.seen.get(id) != Some(&pname) {
@@ -393,6 +397,27 @@ impl Tracker {
         self.last.map(|l| ((now - l) * 10.0).round() / 10.0)
     }
 
+    /// Headshot kills / kills (as seen by the HUD) in %, whole number.
+    fn hs_pct(&self, id: &str, kills: i64) -> i64 {
+        let Some(by) = self.rk.get(id) else { return 0 };
+        let (k, hs) = by.values().fold((0, 0), |a, v| (a.0 + v.0, a.1 + v.1));
+        let k = k.max(kills).max(1);
+        ((hs as f64 / k as f64) * 100.0).round() as i64
+    }
+
+    /// Rounds with 2, 3, 4 and 5 kills: `[k2, k3, k4, k5]`.
+    fn multi(&self, id: &str) -> Value {
+        let mut m = [0i64; 4];
+        if let Some(by) = self.rk.get(id) {
+            for (k, _) in by.values() {
+                if (2..=5).contains(k) {
+                    m[(*k - 2) as usize] += 1;
+                }
+            }
+        }
+        json!(m)
+    }
+
     fn adr(&self, id: &str, rounds_done: i64) -> f64 {
         let Some(by) = self.dmg.get(id) else { return 0.0 };
         let total: i64 = by.values().sum();
@@ -444,6 +469,8 @@ impl Tracker {
                     "mvps": num(get(ms, "mvps")),
                     "score": num(get(ms, "score")),
                     "adr": self.adr(id, rounds_done),
+                    "hs_pct": self.hs_pct(id, kills),
+                    "multi": self.multi(id),
                     "weapons": ws,
                     "grenades": nades,
                     "active": active,
@@ -579,6 +606,24 @@ pub mod tests {
     }
 
     #[test]
+    fn hlae_positions_and_kills() {
+        let mut t = Tracker::new();
+        t.feed(&sample(), 10.0);
+        t.set_positions(&[json!({"steamid": "76561198000000002", "x": 1.0, "y": 2.0, "z": 3.0, "yaw": 90.0, "pitch": 0.0})], 10.2);
+        let m = t.model(10.5);
+        assert_eq!(m["players"][0]["position"], json!([1.0, 2.0, 3.0]));
+        assert_eq!(m["players"][0]["forward"][1], json!(1.0));
+        // Old HLAE positions: back to GSI's.
+        let m = t.model(12.0);
+        assert_eq!(m["players"][0]["position"], json!([-500.25, -1800.0, -160.03]));
+        t.hlae_kills = true;
+        let k = t.add_kill(json!({"victim": {"name": "zulu"}, "weapon": "awp"}), 11.0);
+        assert_eq!(k["id"], 1);
+        assert_eq!(t.model(11.5)["kills_from"], "hlae");
+        assert_eq!(t.model(11.5)["kills"][0]["age"], json!(0.5));
+    }
+
+    #[test]
     fn clean_model() {
         let mut t = Tracker::new();
         let fed = t.feed(&sample(), 10.0);
@@ -587,6 +632,8 @@ pub mod tests {
         let m = t.model(10.5);
         assert_eq!(m["status"], "live");
         assert_eq!(m["map"]["name"], "de_mirage");
+        assert_eq!(m["players"][0]["hs_pct"], 9); // 1 headshot of 11 kills
+        assert_eq!(m["players"][0]["multi"], json!([1, 0, 0, 0]));
         assert_eq!(m["round"]["number"], 8);
         assert_eq!(m["round"]["ends_in"], 31.4);
         assert_eq!(m["teams"]["ct"]["name"], "SAINTS");

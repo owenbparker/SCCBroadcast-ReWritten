@@ -209,8 +209,9 @@
     <label class="toggle"><input type="checkbox" data-show="spec"> Watched player</label>
     <label class="toggle"><input type="checkbox" data-show="feed"> Kill feed</label>
     <label class="toggle"><input type="checkbox" data-show="radar"> Radar</label>
+    <label class="toggle"><input type="checkbox" data-show="win"> Round win banner</label>
     <label class="toggle"><input type="checkbox" data-show="econ"> Buy time: team money + round history</label>
-    <p class="note">Saved on this PC. Another copy can hide parts with <code>?hide=top,sides,spec,feed,radar,econ</code>.</p>
+    <p class="note">Saved on this PC. Another copy can hide parts with <code>?hide=top,sides,spec,feed,radar,econ,win</code>.</p>
   </section>
   <section data-page="hud">
     <h2>Teams and sides</h2>
@@ -220,6 +221,20 @@
     <p class="note">Team names, logos and colours come from the GFX Engine's Global teams. The HUD keeps each team on its side of the screen through halftime by remembering who plays for whom (taken when the map goes live).</p>
   </section>
 
+  <section data-page="hud">
+    <h2>Series</h2>
+    <div class="scoreline" style="margin:4px 0 8px">
+      <div class="tm"><b id="ser-lname">Left team</b><div class="row" style="justify-content:center;margin-top:6px"><button data-ser="left" data-d="-1">−</button><button data-ser="left" data-d="1">+</button></div></div>
+      <div class="sc"><span id="ser-l">0</span> : <span id="ser-r">0</span></div>
+      <div class="tm"><b id="ser-rname">Right team</b><div class="row" style="justify-content:center;margin-top:6px"><button data-ser="right" data-d="-1">−</button><button data-ser="right" data-d="1">+</button></div></div>
+    </div>
+    <label for="ser-bo">Best of</label>
+    <select id="ser-bo"><option value="1">Best of 1</option><option value="3">Best of 3</option><option value="5">Best of 5</option></select>
+    <label class="toggle"><input type="checkbox" id="ser-auto"> Add the map win by itself when a map ends</label>
+    <div id="ser-maps" class="list" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><button id="ser-reset" type="button">Forget the maps played</button></div>
+    <p class="note">The series score goes to the GFX Engine's Global teams (and comes back from it). The post-game and scoreboard graphics are in the engine's Game HUD graphics.</p>
+  </section>
   <section data-page="hud">
     <h2>Radar</h2>
     <label for="radar-map">Map</label>

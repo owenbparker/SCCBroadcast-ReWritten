@@ -150,6 +150,7 @@ function renderState(s) {
     <div class="note" style="margin:0">${d.updates} updates · ${d.rate}/s${d.map ? " · " + esc(d.map) : ""}${s.playing ? " · playing back " + esc(s.playing) : ""}</div></div></div>`;
   $("network").checked = !!s.config.allow_network;
   renderHud(s);
+  renderSeries(s);
   $("rec").textContent = s.recording ? `■ Stop recording (${s.recording.updates} updates)` : "● Record game data";
   $("recs").innerHTML = s.recordings.length ? s.recordings.map(r => `<div class="item"><div class="grow">${esc(r.file)}<br><small>${(r.bytes / 1048576).toFixed(1)} MB</small></div>
       <button data-play="${esc(r.file)}">${s.playing === r.file ? "Stop" : "Play back"}</button></div>`).join("") : '<span class="note">No recordings yet.</span>';
@@ -193,6 +194,24 @@ function renderHud(s) {
   const HOW = { lineups: "from the lineups", names: "from the team names", default: "CT on the left until the lineups are taken" };
   $("sides-now").innerHTML = sd.left ? `<b>${nm("left")}</b> on the left (${String(sd.left).toUpperCase()}), <b>${nm("right")}</b> on the right (${String(sd.right).toUpperCase()}) · ${esc(HOW[sd.how] || sd.how || "")}${g.sides && g.sides.swap ? " · swapped by hand" : ""}` : "";
 }
+function renderSeries(s) {
+  const ser = s.config.series || {}, g = s.config;
+  $("ser-lname").textContent = (g.left && g.left.name) || "Left team";
+  $("ser-rname").textContent = (g.right && g.right.name) || "Right team";
+  $("ser-l").textContent = ser.left || 0; $("ser-r").textContent = ser.right || 0;
+  if (document.activeElement !== $("ser-bo")) $("ser-bo").value = String(ser.best_of || 3);
+  $("ser-auto").checked = ser.auto !== false;
+  const maps = s.config.maps_played || [];
+  $("ser-maps").innerHTML = maps.length ? maps.map((m, i) => `<div class="item"><div class="grow">Map ${i + 1}: <b>${esc(m.map)}</b><br><small>${esc(m.left_name || "Left")} ${m.left} : ${m.right} ${esc(m.right_name || "Right")}</small></div></div>`).join("") : '<span class="note">No maps finished yet.</span>';
+}
+document.querySelectorAll("[data-ser]").forEach(b => b.onclick = async () => {
+  const side = b.dataset.ser, ser = (state && state.config.series) || {};
+  const d = await post("/api/series", { [side]: Math.max(0, Math.min(9, (ser[side] || 0) + Number(b.dataset.d))) });
+  if (!d.error) renderState(d); else alert(d.error);
+});
+$("ser-bo").onchange = async () => { const d = await post("/api/series", { best_of: Number($("ser-bo").value) }); if (!d.error) renderState(d); };
+$("ser-auto").onchange = async () => { const d = await post("/api/series", { auto: $("ser-auto").checked }); if (!d.error) renderState(d); };
+$("ser-reset").onclick = async () => { const d = await post("/api/series", { reset_maps: true }); if (!d.error) renderState(d); };
 $("ow-open").onclick = async () => {
   const open = !(state && state.overlay_window && state.overlay_window.open);
   const d = await post("/api/overlay-window", { open, screen: Number($("ow-screen").value) || 0 });

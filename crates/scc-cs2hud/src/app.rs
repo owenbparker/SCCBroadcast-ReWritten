@@ -65,6 +65,7 @@ pub fn page(path: &str) -> Option<&'static str> {
         "/live" => Some("/control#/live"),
         "/control" => Some("control.html"),
         "/overlay" => Some("overlay.html"),
+        "/scoreboard" => Some("scoreboard.html"),
         _ => None,
     }
 }
@@ -101,6 +102,8 @@ pub struct Cs2App {
     /// (map, round -> "left"/"right" that won it), noted as each round ends
     /// (so halftime side changes don't move past rounds).
     round_log: Mutex<(String, std::collections::BTreeMap<i64, String>)>,
+    /// The map whose end was counted in the series ("" until one ends).
+    counted: Mutex<String>,
 }
 
 fn obj(v: Value) -> Value {
@@ -158,6 +161,7 @@ impl Cs2App {
                 radar_cache: Mutex::new(Default::default()),
                 hlae: Mutex::new(None),
                 round_log: Mutex::new(Default::default()),
+                counted: Mutex::new(String::new()),
                 hlae_token: Arc::new(Mutex::new(String::new())),
                 data_dir,
                 web_dir,
@@ -225,6 +229,7 @@ impl Cs2App {
         }
         if let Some(map) = fed.new_map {
             self.log.info(format!("Map: {}", map));
+            self.counted.lock().clear();
             self.on_new_map();
         }
         if !fed.new_players.is_empty() {
@@ -232,6 +237,7 @@ impl Cs2App {
         }
         self.capture_lineups(false);
         self.note_rounds();
+        self.check_map_end();
         self.changes.bump();
         let fields = self.engine_fields().to_string();
         let mut sent = self.sent_fields.lock();
@@ -486,8 +492,12 @@ impl Cs2App {
     pub fn engine_snapshot(&self) -> Value {
         let cfg = self.cfg();
         let hud = json!({"port": self.port(&cfg), "network": self.network(&cfg),
-                         "graphics": [{"id": "hud", "name": "In-game HUD", "path": "/overlay", "kind": "overlay"}]});
-        json!({"fields": self.engine_fields(), "series": {}, "hud": hud})
+                         "graphics": [{"id": "hud", "name": "In-game HUD", "path": "/overlay", "kind": "overlay"},
+                                      {"id": "scoreboard", "name": "CS2 scoreboard", "path": "/scoreboard", "kind": "board", "backdrop": true},
+                                      {"id": "postgame", "name": "CS2 post-game stats", "path": "/scoreboard?post=1", "kind": "board", "backdrop": true}]});
+        let ser = get(&cfg, "series");
+        let series = json!({"left": {"score": int(get(ser, "left"), 0)}, "right": {"score": int(get(ser, "right"), 0)}, "best_of": int(get(ser, "best_of"), 3)});
+        json!({"fields": self.engine_fields(), "series": series, "hud": hud})
     }
 
     // --- which CS2 team is which Global team -------------------------------------------
@@ -527,6 +537,65 @@ impl Cs2App {
         }
         let (l, r) = if left_ct { ("ct", "t") } else { ("t", "ct") };
         json!({"left": l, "right": r, "how": how})
+    }
+
+    /// A map ended (CS2's gameover): +1 to the winner's series score and the
+    /// map into the maps played. Once per map.
+    fn check_map_end(&self) {
+        let m = self.live();
+        if s(&m["map"]["phase"]) != "gameover" || s(&m["status"]) != "live" {
+            return;
+        }
+        let sides = self.sides(&m);
+        let score = |w: &str| m["teams"][s(&sides[w]).as_str()]["score"].as_i64().unwrap_or(0);
+        let (l, r) = (score("left"), score("right"));
+        let key = format!("{}:{}-{}", s(&m["map"]["name"]), l, r);
+        {
+            let mut c = self.counted.lock();
+            if *c == key || l == r {
+                return;
+            }
+            *c = key;
+        }
+        let winner = if l > r { "left" } else { "right" };
+        let cfg = self.cfg();
+        let mut maps = get(&cfg, "maps_played").as_array().cloned().unwrap_or_default();
+        maps.push(json!({"map": s(&m["map"]["name"]), "left": l, "right": r, "winner": winner,
+                         "left_name": s(get(get(&cfg, "left"), "name")), "right_name": s(get(get(&cfg, "right"), "name")),
+                         "players": self.postgame_players(&m, &sides)}));
+        let mut ch = json!({"maps_played": maps});
+        let ser = get(&cfg, "series");
+        if truthy(get(ser, "auto")) {
+            let now = int(get(ser, winner), 0) + 1;
+            ch["series"] = json!({winner: now});
+            self.log.info(format!("Map over: {} {}-{}; series {} now {}", s(&m["map"]["name"]), l, r, winner, now));
+        } else {
+            self.log.info(format!("Map over: {} {}-{}", s(&m["map"]["name"]), l, r));
+        }
+        if let Err(e) = self.config.update(&ch) {
+            self.log.warn(format!("Couldn't save the map result: {e}"));
+        }
+        self.engine.send_now();
+    }
+
+    /// The players' post-game lines: `{left: [...], right: [...]}`, best first.
+    pub fn postgame_players(&self, m: &Value, sides: &Value) -> Value {
+        let mut out = Map::new();
+        for w in SIDES {
+            let side = s(&sides[w]);
+            let mut ps: Vec<Value> = m["players"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|p| s(&p["side"]) == side)
+                .map(|p| json!({"steamid": p["steamid"], "name": p["name"], "kills": p["kills"], "assists": p["assists"], "deaths": p["deaths"],
+                                "adr": p["adr"], "hs_pct": p["hs_pct"], "mvps": p["mvps"], "multi": p["multi"], "score": p["score"]}))
+                .collect();
+            ps.sort_by(|a, b| b["kills"].as_i64().cmp(&a["kills"].as_i64()).then(b["adr"].as_f64().partial_cmp(&a["adr"].as_f64()).unwrap_or(std::cmp::Ordering::Equal)));
+            out.insert(w.into(), Value::Array(ps));
+        }
+        Value::Object(out)
     }
 
     /// Notes the screen side that won each round seen ending.
@@ -611,6 +680,9 @@ impl Cs2App {
         let cfg = self.cfg();
         m["sides"] = self.sides(&m);
         m["history"] = self.round_history(&m, &m["sides"]);
+        m["series"] = get(&cfg, "series").clone();
+        m["maps_played"] = json!(get(&cfg, "maps_played").as_array().map(|a| a.iter().map(|x| { let mut x = x.clone(); if let Some(o) = x.as_object_mut() { o.remove("players"); } x }).collect::<Vec<_>>()).unwrap_or_default());
+        m["postgame"] = self.postgame_players(&m, &m["sides"]);
         m["global"] = json!({"left": get(&cfg, "left"), "right": get(&cfg, "right")});
         m["show"] = get(&cfg, "show").clone();
         m
@@ -814,12 +886,19 @@ impl Cs2App {
                 }
             }
             changes.insert(side.into(), json!({"name": name, "short": short, "color": s(get(&t, "color")), "logo": logo}));
+            if let Some(sc) = get(&t, "score").as_i64().or_else(|| s(get(&t, "score")).parse().ok()) {
+                changes.entry("series").or_insert_with(|| json!({}))[side] = json!(sc);
+            }
+        }
+        if let Some(bo) = get(g, "best_of").as_i64() {
+            changes.entry("series").or_insert_with(|| json!({}))["best_of"] = json!(bo);
         }
         if done.is_empty() {
             return Err("The engine's Global configuration has no teams yet".into());
         }
         if new_teams {
             changes.insert("sides".into(), json!({"left": [], "right": [], "swap": false}));
+            changes.insert("maps_played".into(), json!([]));
         }
         self.config.update(&Value::Object(changes)).map_err(|e| e.to_string())?;
         self.changes.bump();
@@ -1217,6 +1296,30 @@ impl Cs2App {
                     self.engine.send_now();
                     Ok(self.state())
                 }
+                "/api/series" => {
+                    let mut c = Map::new();
+                    for k in ["left", "right", "best_of"] {
+                        if let Some(v) = body.get(k) {
+                            let n = int(v, -1);
+                            if !(0..=9).contains(&n) {
+                                return Err(format!("{k} must be 0-9"));
+                            }
+                            c.insert(k.into(), json!(n));
+                        }
+                    }
+                    if let Some(v) = body.get("auto") {
+                        c.insert("auto".into(), json!(truthy(v)));
+                    }
+                    let mut ch = json!({"series": c});
+                    if truthy(get(&body, "reset_maps")) {
+                        ch["maps_played"] = json!([]);
+                        self.counted.lock().clear();
+                    }
+                    self.config.update(&ch).map_err(|e| e.to_string())?;
+                    self.changes.bump();
+                    self.engine.send_now();
+                    Ok(self.state())
+                }
                 "/api/hlae" => {
                     let mut c = Map::new();
                     if let Some(v) = body.get("on") {
@@ -1240,7 +1343,7 @@ impl Cs2App {
                 "/api/radar/picture" => self.radar_picture(&s(get(&body, "map")), &s(get(&body, "level")), &s(get(&body, "data"))),
                 "/api/show" => {
                     let mut c = Map::new();
-                    for k in ["top", "sides", "spec", "feed", "radar", "econ"] {
+                    for k in ["top", "sides", "spec", "feed", "radar", "econ", "win"] {
                         if let Some(v) = body.get(k) {
                             c.insert(k.into(), json!(truthy(v)));
                         }

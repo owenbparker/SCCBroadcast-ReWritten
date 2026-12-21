@@ -286,6 +286,33 @@
     if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
   }
 
+  // ------------------------------------------------------------------ round win banner
+  const HOWTXT = { elimination: "All enemies eliminated", bomb: "Bomb detonated", defuse: "Bomb defused", time: "Time ran out" };
+  function drawWin() {
+    const el = $("#win");
+    const r = S.round || {};
+    const on = shown("win") && S.status === "live" && r.phase === "over" && r.win_team;
+    el.classList.toggle("hidden", !on);
+    if (!on) { el.dataset.k = ""; return; }
+    const which = team("left").side === r.win_team ? "left" : "right";
+    const g = (S.global || {})[which] || {};
+    const t = (S.teams || {})[r.win_team] || {};
+    const hist = S.history || [];
+    const h = hist.length ? hist[hist.length - 1] : null;
+    const key = which + (r.number || "");
+    if (el.dataset.k === key) return;
+    el.dataset.k = key;
+    el.style.setProperty("--c", "var(--" + which + ")");
+    const src = g.logo ? (/^(https?:|data:)/.test(g.logo) ? g.logo : "logos/" + encodeURIComponent(g.logo.replace(/^.*[\\/]/, ""))) : "";
+    const img = $(".logo img", el);
+    if (src) img.setAttribute("src", src); else img.removeAttribute("src");
+    $(".logo", el).style.display = src ? "" : "none";
+    $(".txt b", el).textContent = (g.name || t.name || r.win_team.toUpperCase()) + " win the round";
+    $(".txt small", el).textContent = h ? HOWTXT[h.how] || "" : "";
+    // restart the animation
+    el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+  }
+
   // ------------------------------------------------------------------ radar
   // Our own radar: the map picture from the game files (or one the user gave),
   // player dots moved smoothly between updates, the watched player's view,
@@ -461,6 +488,7 @@
     drawSpec();
     drawFeed();
     drawEcon();
+    drawWin();
     tickClock();
     const mapName = (S.map || {}).name || "";
     if (mapName !== R.map) loadRadar(mapName);

@@ -43,6 +43,10 @@ pub fn defaults() -> Value {
         // HLAE mode: CS2 started through HLAE (bundled, or `path` = the user's
         // HLAE folder) for the game's own kill events and a smooth radar.
         "hlae": {"on": false, "path": ""},
+        // The series (map wins; from the GFX Engine's Global, +1 by itself when a
+        // map ends) and the maps played in it.
+        "series": {"left": 0, "right": 0, "best_of": 3, "auto": true},
+        "maps_played": [],
         "cs2": {
             // CS2's folder when it isn't found by itself ("" = find it through Steam).
             "path": "",
@@ -65,7 +69,7 @@ pub fn defaults() -> Value {
         // followed through halftime; "swap" flips it.
         "sides": {"left": [], "right": [], "swap": false},
         // The overlay's parts, on or off (every overlay, this PC's window too).
-        "show": {"top": true, "sides": true, "spec": true, "feed": true, "radar": true, "econ": true},
+        "show": {"top": true, "sides": true, "spec": true, "feed": true, "radar": true, "econ": true, "win": true},
         // The HUD over the game on this PC (Observer): open, which screen.
         "overlay_window": {"open": false, "screen": 0},
         // The SCC GFX Engine this HUD sends to (scc_shared::enginelink).
