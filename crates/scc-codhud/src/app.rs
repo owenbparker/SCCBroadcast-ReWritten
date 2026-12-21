@@ -459,7 +459,7 @@ impl HudApp {
         self.scanner.postgame.clear();
         let url = self.engine.url();
         if self.engine.connected() && !url.is_empty() {
-            if let Err(e) = enginelink::http_post(&format!("{}/api/stats/clear", url), &json!({}), 5.0, "") {
+            if let Err(e) = enginelink::http_post(&format!("{}/api/stats/clear", url), &json!({}), 5.0, &self.engine.key()) {
                 self.log.warn(format!("Couldn't clear the stats on the GFX Engine: {}", e.reason()));
             }
         }
