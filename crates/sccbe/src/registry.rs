@@ -7,7 +7,7 @@ use scc_core::part::StartFn;
 pub struct PartDef {
     pub key: &'static str,
     pub title: &'static str,
-    /// "engine", "game" or "tool"
+    /// "engine", "game", "sport" (only shown on Nightly, see parts::sports_shown) or "tool"
     pub kind: &'static str,
     /// data/<folder>, apps/<folder>
     pub folder: &'static str,
@@ -39,6 +39,8 @@ pub static PARTS: &[PartDef] = &[
     part!("eafc", "EA SPORTS FC", "game", "eafchud", "/control", 8789, "eafc.png", false, Some(scc_eafchud::start)),
     // (Rust app only: its pages are in overrides/cs2hud/web)
     part!("cs2", "Counter-Strike 2", "game", "cs2hud", "/start", 8802, "cs2.png", true, Some(scc_cs2hud::start)),
+    // (Rust app only: overrides/basketball/web. The other sports get ports 8805-8809.)
+    part!("bball", "Basketball", "sport", "basketball", "/control", 8804, "basketball.svg", false, Some(scc_basketball::start)),
     part!("builder", "HUD Builder", "tool", "hudbuilder", "/", 8800, "builder.svg", false, Some(scc_hudbuilder::start)),
     part!("stream", "Multistream", "tool", "multistream", "/", 8775, "stream.svg", false, Some(scc_multistream::start)),
 ];

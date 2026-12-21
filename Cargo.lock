@@ -2768,6 +2768,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-basketball"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "parking_lot",
+ "scc-core",
+ "scc-shared",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "scc-capture"
 version = "0.1.0"
 dependencies = [
@@ -3209,6 +3222,7 @@ dependencies = [
  "rand",
  "regex",
  "rustls",
+ "scc-basketball",
  "scc-codhud",
  "scc-core",
  "scc-cs2hud",

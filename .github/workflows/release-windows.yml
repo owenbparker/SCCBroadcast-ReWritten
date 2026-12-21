@@ -99,7 +99,7 @@ jobs:
         shell: pwsh
         run: |
           $env:SCCBE_RESOURCES = "$env:GITHUB_WORKSPACE\sccbe-src"
-          cargo test --release -p sccbe -p scc-core -p scc-shared -p scc-gfxengine -p scc-eafchud -p scc-cs2hud -p scc-hudbuilder
+          cargo test --release -p sccbe -p scc-core -p scc-shared -p scc-gfxengine -p scc-eafchud -p scc-cs2hud -p scc-basketball -p scc-hudbuilder
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Fetch MediaMTX and FFmpeg (Multistream; FFmpeg also for the GFX Engine's loop bakes)
@@ -196,6 +196,29 @@ jobs:
           name: SCCBroadcastEngine-RS-windows
           path: dist/SCCBroadcastEngine
 
+      # The Bitfocus Companion module (companion/): a .tgz to import in
+      # Companion (Modules > Import module package), on every release.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build the Companion module
+        working-directory: companion
+        shell: pwsh
+        run: |
+          $v = $env:SCCBE_VERSION.TrimStart('v')
+          node tools/stamp.js $v
+          if ($LASTEXITCODE) { exit 1 }
+          npm ci
+          if ($LASTEXITCODE) { exit 1 }
+          npm run check
+          if ($LASTEXITCODE) { exit 1 }
+          npm test
+          if ($LASTEXITCODE) { exit 1 }
+          npm run package
+          if ($LASTEXITCODE) { exit 1 }
+          Move-Item "scc-broadcast-engine-$v.tgz" ..\scc-broadcast-engine-companion.tgz
+
       - name: Build the zip and the installer
         shell: pwsh
         run: |
@@ -238,7 +261,7 @@ jobs:
             $notes = "Nightly build from ${{ github.ref_name }}: only apps set to Nightly (Settings > Updates) update to it.`n`n" + $notes
           }
           $notes += "`n`nResources from owenbparker/SCCBroadcastEngine@$env:SCCBE_REF."
-          gh release create "$env:SCCBE_VERSION" SCCBroadcastEngine-windows.zip dist\SCC-Broadcast-Engine-RS-Setup.exe --target "${{ github.sha }}" --title "SCC Broadcast Engine RS $env:SCCBE_VERSION" --notes "$notes" @pre
+          gh release create "$env:SCCBE_VERSION" SCCBroadcastEngine-windows.zip dist\SCC-Broadcast-Engine-RS-Setup.exe scc-broadcast-engine-companion.tgz --target "${{ github.sha }}" --title "SCC Broadcast Engine RS $env:SCCBE_VERSION" --notes "$notes" @pre
           if ($LASTEXITCODE) { exit 1 }
         env:
           GH_TOKEN: ${{ github.token }}

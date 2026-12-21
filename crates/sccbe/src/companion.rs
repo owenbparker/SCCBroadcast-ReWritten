@@ -85,15 +85,29 @@ pub struct Ctl {
     pub kind: &'static str,
     pub read: Option<Read>,
     pub act: Do,
+    /// The button's text, with {variable} for this HUD's own (below); "" to use the label.
+    pub text: String,
+}
+
+impl Ctl {
+    fn text(mut self, t: &str) -> Ctl {
+        self.text = t.into();
+        self
+    }
+    /// A command that's lit while something is so.
+    fn lit(mut self, read: impl Fn(&Value) -> bool + Send + Sync + 'static) -> Ctl {
+        self.read = Some(Box::new(read));
+        self
+    }
 }
 
 fn ctl(id: &str, label: &str, read: impl Fn(&Value) -> bool + Send + Sync + 'static, act: impl Fn(bool, &Value) -> Vec<(String, Value)> + Send + Sync + 'static) -> Ctl {
-    Ctl { id: id.into(), label: label.into(), kind: "toggle", read: Some(Box::new(read)), act: Box::new(act) }
+    Ctl { id: id.into(), label: label.into(), kind: "toggle", read: Some(Box::new(read)), act: Box::new(act), text: String::new() }
 }
 
 fn command(id: &str, label: &str, path: &str, body: Value) -> Ctl {
     let path = path.to_string();
-    Ctl { id: id.into(), label: label.into(), kind: "command", read: None, act: Box::new(move |_, _| vec![(path.clone(), body.clone())]) }
+    Ctl { id: id.into(), label: label.into(), kind: "command", read: None, act: Box::new(move |_, _| vec![(path.clone(), body.clone())]), text: String::new() }
 }
 
 /// A toggle that is a config setting, sent as a nested /api/config change.
@@ -152,6 +166,62 @@ fn demo(read: &'static str, mode: bool) -> Ctl {
         });
     }
     ctl("demo", "Demo match", move |st| gb(st, read), |want, _| post1("/api/demo", json!({"on": want})))
+}
+
+/// Basketball: a whole game from the buttons.
+fn basketball() -> Vec<Ctl> {
+    let act = |id: &str, label: &str, text: &str, body: Value| command(id, label, "/api/action", body).text(text);
+    let mut out = vec![ctl(
+        "clock",
+        "Clock: start / stop",
+        |st| gb(st, "game.running"),
+        |want, _| post1("/api/action", json!({"do": "clock", "mode": if want { "start" } else { "stop" }})),
+    )
+    .text("{period}\n{clock}")];
+    for (id, label, text, ms) in [
+        ("clock_up_1", "Clock: 1 second more", "CLOCK\n+1 s", 1000),
+        ("clock_down_1", "Clock: 1 second less", "CLOCK\n-1 s", -1000),
+        ("clock_up_10", "Clock: 10 seconds more", "CLOCK\n+10 s", 10_000),
+        ("clock_down_10", "Clock: 10 seconds less", "CLOCK\n-10 s", -10_000),
+        ("clock_up_60", "Clock: 1 minute more", "CLOCK\n+1 min", 60_000),
+        ("clock_down_60", "Clock: 1 minute less", "CLOCK\n-1 min", -60_000),
+    ] {
+        out.push(act(id, label, text, json!({"do": "clock", "adjust": ms})));
+    }
+    for side in ["left", "right"] {
+        for n in [1, 2, 3, -1] {
+            let (id, how) = if n > 0 { (format!("score_{}_{}", side, n), format!("+{}", n)) } else { (format!("score_{}_down", side), "-1".into()) };
+            out.push(act(&id, &format!("Score: {} team {}", side, how), &format!("{{short_{0}}} {1}\n{{score_{0}}}", side, how),
+                json!({"do": "score", "side": side, "delta": n})));
+        }
+        out.push(act(&format!("foul_{}", side), &format!("Team fouls: {} team +1", side), &format!("{{short_{0}}} FOUL\n{{fouls_{0}}}", side),
+            json!({"do": "foul", "side": side, "delta": 1})));
+        out.push(act(&format!("foul_{}_down", side), &format!("Team fouls: {} team -1", side), &format!("{{short_{0}}} FOUL -\n{{fouls_{0}}}", side),
+            json!({"do": "foul", "side": side, "delta": -1})));
+        out.push(
+            act(&format!("timeout_{}", side), &format!("Timeout: {} team calls one (uses one up)", side), &format!("{{short_{0}}} T.O.\n{{timeouts_{0}}} left", side),
+                json!({"do": "timeout", "side": side, "delta": -1}))
+            .lit(move |st| gp(st, "game.timeout") == json!(side)),
+        );
+        out.push(act(&format!("timeout_{}_back", side), &format!("Timeout: give the {} team one back", side), &format!("{{short_{0}}} T.O. +\n{{timeouts_{0}}} left", side),
+            json!({"do": "timeout", "side": side, "delta": 1})));
+        out.push(
+            act(&format!("arrow_{}", side), &format!("Possession arrow: {} team", side), &format!("ARROW\n{{short_{0}}}", side), json!({"do": "arrow", "side": side}))
+                .lit(move |st| gp(st, "game.arrow") == json!(side)),
+        );
+    }
+    out.push(act("timeout_end", "Timeout: over (its line off the scorebug)", "TIMEOUT\nover", json!({"do": "timeout_end"})));
+    out.push(act("arrow", "Possession arrow: the other way", "ARROW\n⇄", json!({"do": "arrow"})));
+    out.push(act("shot_full", "Shot clock: full", "SHOT {shot}\nfull", json!({"do": "shot", "mode": "full"})));
+    out.push(act("shot_short", "Shot clock: short (offensive rebound)", "SHOT {shot}\nshort", json!({"do": "shot", "mode": "short"})));
+    out.push(act("shot_off", "Shot clock: off", "SHOT\noff", json!({"do": "shot", "mode": "off"})));
+    out.push(cfg("show_bug", "Scorebug: on air", "show.bug").text("SCOREBUG"));
+    out.push(cfg("show_shot", "Scorebug: shot clock", "show.shot").text("SHOT CLK\non air"));
+    out.push(act("period_next", "Period: next (its clock set and stopped)", "NEXT\nPERIOD ▶", json!({"do": "period", "delta": 1})));
+    out.push(act("period_back", "Period: back one", "◀ BACK\nPERIOD", json!({"do": "period", "delta": -1})));
+    out.push(act("undo", "Undo the last score, foul, timeout or period", "UNDO", json!({"do": "undo"})));
+    out.push(act("new_game", "New game (0-0; Undo brings the old one back)", "NEW\nGAME", json!({"do": "new_game"})));
+    out
 }
 
 /// Each game HUD's controls (League has its own Companion API).
@@ -253,6 +323,7 @@ pub fn games() -> &'static Vec<(&'static str, Vec<Ctl>)> {
                 kind: "command",
                 read: Some(Box::new(move |st| gi(st, "config.overlay.style") == n)),
                 act: Box::new(move |_, _| post1("/api/config", json!({"overlay": {"style": n}}))),
+                text: String::new(),
             });
         }
         ow.push(cfg("logos", "Overlay: logos", "overlay.logos"));
@@ -276,6 +347,7 @@ pub fn games() -> &'static Vec<(&'static str, Vec<Ctl>)> {
                         body[side] = json!((gi(st, &format!("game.{}", side)) + if way == "up" { 1 } else { -1 }).max(0));
                         vec![("/api/rounds".into(), body)]
                     }),
+                    text: String::new(),
                 });
             }
         }
@@ -298,7 +370,7 @@ pub fn games() -> &'static Vec<(&'static str, Vec<Ctl>)> {
                 move |want, _| post1("/api/cam/hide", json!({"side": side, "hidden": !want})),
             ));
         }
-        vec![("val", val), ("cod", cod), ("rl", rl), ("smash", smash), ("ow", ow), ("r6", r6), ("eafc", eafc)]
+        vec![("val", val), ("cod", cod), ("rl", rl), ("smash", smash), ("ow", ow), ("r6", r6), ("eafc", eafc), ("bball", basketball())]
     })
 }
 
@@ -310,7 +382,7 @@ fn game_ctls(key: &str) -> &'static [Ctl] {
 /// (name, label, path, shown as m:ss)
 pub type GameVar = (&'static str, &'static str, &'static str, bool);
 
-pub const GAME_VARS: [(&str, &[GameVar]); 7] = [
+pub const GAME_VARS: [(&str, &[GameVar]); 8] = [
     ("val", &[("map", "Map", "fields.MAP", false), ("round", "Round", "fields.ROUND", false), ("phase", "Phase", "fields.PHASE", false),
               ("timer", "Round timer", "fields.TIMER", false), ("score_left", "Left team's rounds", "fields.SCORE LEFT", false),
               ("score_right", "Right team's rounds", "fields.SCORE RIGHT", false), ("side_left", "Left team's side (ATK/DEF)", "fields.SIDE LEFT", false),
@@ -330,6 +402,14 @@ pub const GAME_VARS: [(&str, &[GameVar]); 7] = [
                ("name_right", "Right team's player", "match.right.name", false)]),
     ("ow", &[("map_no", "Map number", "overlay.map_no", false), ("map", "Map", "overlay.map", false),
              ("score_left", "Left team's maps", "overlay.left.score", false), ("score_right", "Right team's maps", "overlay.right.score", false)]),
+    ("bball", &[("clock", "Game clock", "game.clock", false), ("period", "Period (Q1, HALF, FINAL...)", "game.period_text", false),
+                ("shot", "Shot clock", "game.shot", false),
+                ("short_left", "Left team's short name", "names.left", false), ("short_right", "Right team's short name", "names.right", false),
+                ("score_left", "Left team's score", "game.left.score", false), ("score_right", "Right team's score", "game.right.score", false),
+                ("fouls_left", "Left team's fouls", "game.left.fouls", false), ("fouls_right", "Right team's fouls", "game.right.fouls", false),
+                ("timeouts_left", "Left team's timeouts left", "game.left.timeouts", false),
+                ("timeouts_right", "Right team's timeouts left", "game.right.timeouts", false),
+                ("undo", "What Undo would undo", "game.undo", false)]),
 ];
 
 pub const ROS_COMMANDS: [(&str, &str); 4] = [
@@ -375,6 +455,8 @@ fn variables_table() -> Map<String, Value> {
 }
 
 pub const GAME_TTL: f64 = 0.6;
+/// (a sport's clock is on its button)
+pub const SPORT_TTL: f64 = 0.15;
 pub const TTL: f64 = 0.15;
 
 /// A game HUD's last state: (when, its state, why it couldn't be read).
@@ -422,7 +504,7 @@ impl Companion {
         let now = scc_core::util::monotonic();
         if !fresh {
             if let Some((t, st, _)) = self.games.lock().get(part.key) {
-                if now - t < GAME_TTL {
+                if now - t < if part.kind == "sport" { SPORT_TTL } else { GAME_TTL } {
                     return st.clone();
                 }
             }
@@ -502,8 +584,8 @@ impl Companion {
         add(&mut controls, "ros.auto".into(), "Run of show", "Run of show: follow the Schedule (auto)", "toggle", json!(truthy(&ros["auto"])));
 
         // The game HUDs and Multistream.
-        for part in parts::all() {
-            if part.kind != "game" && part.key != "stream" {
+        for part in parts::shown() {
+            if !part.is_hud() && part.key != "stream" {
                 continue;
             }
             let status = part.status();
@@ -575,6 +657,10 @@ impl Companion {
                         _ => Value::Null,
                     };
                     add(&mut controls, format!("{}.{}", part.key, c.id), group, &c.label, c.kind, on);
+                    if !c.text.is_empty() {
+                        // ({clock} -> {bball_clock}: the variable's whole name)
+                        controls[&format!("{}.{}", part.key, c.id)]["text"] = json!(c.text.replace('{', &format!("{{{}_", part.key)));
+                    }
                 }
                 for (key, table) in GAME_VARS {
                     if key != part.key {
@@ -596,8 +682,8 @@ impl Companion {
         let bs = parts::by_key("builder").map(|p| p.status()).unwrap_or("off");
         controls.insert("part.builder".into(), json!({"label": "HUD Builder: running (switch on / off)", "group": "Parts", "kind": "toggle",
             "on": bs == "on" || bs == "starting"}));
-        let plist: Vec<Value> = parts::all().iter().map(|p| json!({"key": p.key, "title": p.title, "status": p.status()})).collect();
-        for p in parts::all() {
+        let plist: Vec<Value> = parts::shown().map(|p| json!({"key": p.key, "title": p.title, "status": p.status()})).collect();
+        for p in parts::shown() {
             variables.insert(format!("part_{}", p.key), json!(p.status()));
         }
         let names = variable_names(&variables);
@@ -883,6 +969,9 @@ impl Companion {
 fn variable_names(variables: &Map<String, Value>) -> Map<String, Value> {
     let mut names = variables_table();
     for (key, table) in GAME_VARS {
+        if !parts::shown().any(|p| p.key == key) {
+            continue;
+        }
         let title = parts::by_key(key).map(|p| p.title).unwrap_or(key);
         for (name, label, _, _) in table.iter() {
             names.insert(format!("{}_{}", key, name), json!(format!("{}: {}", title, label)));
@@ -904,6 +993,20 @@ fn variable_names(variables: &Map<String, Value>) -> Map<String, Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn basketball_buttons_only_name_variables_there_are() {
+        let vars: Vec<&str> = GAME_VARS.iter().find(|(k, _)| *k == "bball").unwrap().1.iter().map(|v| v.0).collect();
+        let ctls = game_ctls("bball");
+        for c in ctls {
+            assert_eq!(ctls.iter().filter(|x| x.id == c.id).count(), 1, "{} twice", c.id);
+            for part in c.text.split('{').skip(1) {
+                assert!(vars.contains(&part.split('}').next().unwrap()), "{}: {}", c.id, c.text);
+            }
+        }
+        let clock = &ctls[0];
+        assert_eq!((clock.act)(false, &json!({}))[0].1, json!({"do": "clock", "mode": "stop"}));
+    }
 
     #[test]
     fn paths_and_times() {

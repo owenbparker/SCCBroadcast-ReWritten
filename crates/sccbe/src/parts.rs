@@ -76,6 +76,22 @@ pub fn all() -> &'static [Part] {
     P.get_or_init(|| DEFS.iter().map(Part::new).collect())
 }
 
+/// The sports parts are for PCs on Nightly only, until owen says they're ready.
+/// (SCCBE_SPORTS=1 / 0 decides instead, for tests)
+pub fn sports_shown() -> bool {
+    match std::env::var("SCCBE_SPORTS").as_deref() {
+        Ok("1") => true,
+        Ok("0") => false,
+        _ => crate::config::app_dir().join("test-channel.txt").is_file(),
+    }
+}
+
+/// The parts this PC may show and start: `all()`, without the sports on Stable.
+pub fn shown() -> impl Iterator<Item = &'static Part> {
+    let sports = sports_shown();
+    all().iter().filter(move |p| sports || p.kind != "sport")
+}
+
 /// `BY_KEY.get(key)`.
 pub fn by_key(key: &str) -> Option<&'static Part> {
     all().iter().find(|p| p.key == key)
@@ -111,6 +127,10 @@ impl Part {
         }
     }
 
+    /// A game's or a sport's: it can run as a program of its own, and has its own Companion controls.
+    pub fn is_hud(&self) -> bool {
+        matches!(self.kind, "game" | "sport")
+    }
     pub fn status(&self) -> &'static str {
         self.inner.lock().status
     }
@@ -192,7 +212,7 @@ impl Part {
             i.status = "starting";
             i.error.clear();
             i.wanted = true;
-            if separate && self.kind == "game" {
+            if separate && self.is_hud() {
                 i.crashes.clear();
                 let h = std::thread::Builder::new()
                     .name(format!("part-{}", self.key))
@@ -535,7 +555,7 @@ mod tests {
         assert_eq!(
             ports,
             [("engine", 8782), ("lol", 8777), ("val", 8778), ("cod", 8780), ("rl", 8781), ("smash", 8784), ("ow", 8785),
-             ("r6", 8786), ("eafc", 8789), ("cs2", 8802), ("builder", 8800), ("stream", 8775)]
+             ("r6", 8786), ("eafc", 8789), ("cs2", 8802), ("bball", 8804), ("builder", 8800), ("stream", 8775)]
         );
         let i = by_key("val").unwrap().info();
         assert_eq!(i["status"], "off");

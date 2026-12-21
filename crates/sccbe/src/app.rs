@@ -148,7 +148,7 @@ impl Shell {
     pub fn separate(&self, part: Option<&Part>) -> bool {
         let s = self.settings.get();
         if let Some(p) = part {
-            if p.kind != "game" {
+            if !p.is_hud() {
                 return false;
             }
         }
@@ -176,7 +176,7 @@ impl Shell {
         if !truthy(&s["setup_done"]) {
             return; // first start: "What does this PC do?" decides
         }
-        for part in parts::all() {
+        for part in parts::shown() {
             if s["parts"].get(part.key).map(truthy).unwrap_or(false) {
                 self.start_part(part);
             }
@@ -193,6 +193,9 @@ impl Shell {
 
     fn set_part_v(&self, key: &Value, on: bool) -> Result<(), String> {
         let part = Self::part_of(key)?;
+        if on && !parts::shown().any(|p| p.key == part.key) {
+            return Err(format!("No part called {}", part.key));
+        }
         self.settings.update(&json!({"parts": {part.key: on}})).map_err(|e| crate::net::py_oserror(&e))?;
         if on {
             self.start_part(part);
@@ -230,7 +233,7 @@ impl Shell {
     /// The game HUDs that are running (or just these), started again.
     pub fn restart_games(self: &Arc<Self>, keys: Option<&[String]>) {
         for part in parts::all() {
-            if part.kind == "game"
+            if part.is_hud()
                 && matches!(part.status(), "on" | "starting" | "error")
                 && keys.map(|k| k.iter().any(|x| x == part.key)).unwrap_or(true)
             {
@@ -269,7 +272,7 @@ impl Shell {
             changes["control_pc"] = json!(control_pc_url(&ros::pys(c))?);
         }
         self.settings.update(&changes).map_err(|e| crate::net::py_oserror(&e))?;
-        for part in parts::all() {
+        for part in parts::shown() {
             if want.get(part.key).map(truthy).unwrap_or(false) {
                 self.start_part(part);
             } else if part.status() != "off" {
@@ -518,7 +521,7 @@ impl Shell {
                        "app_dir": config::app_dir().to_string_lossy(), "data_dir": config::data_dir().to_string_lossy(),
                        "platform": platform()},
                "settings": self.settings.get(),
-               "parts": parts::all().iter().map(|p| p.info()).collect::<Vec<_>>(),
+               "parts": parts::shown().map(|p| p.info()).collect::<Vec<_>>(),
                "engine": self.engine_summary(),
                "update": self.updater.info(),
                "imported": imported(),
@@ -549,7 +552,7 @@ pub fn busy() -> Option<String> {
 pub fn browser_huds() -> Vec<Value> {
     let mut out = vec![];
     for p in parts::all() {
-        if p.kind != "game" || p.status() != "on" {
+        if !p.is_hud() || p.status() != "on" {
             continue;
         }
         let role = match crate::net::get_json(&format!("http://127.0.0.1:{}/api/state", p.port()), 1.5) {
@@ -991,7 +994,7 @@ fn post_inner(shell: &Arc<Shell>, req: &Req, path: &str) -> Result<Resp, String>
                     .cloned()
                     .unwrap_or_default()
                     .into_iter()
-                    .filter(|(k, _)| parts::by_key(k).map(|p| p.kind == "game").unwrap_or(false))
+                    .filter(|(k, _)| parts::by_key(k).map(|p| p.is_hud()).unwrap_or(false))
                     .map(|(k, v)| (k, json!(truthy(&v))))
                     .collect();
                 changes.insert("own_program".into(), Value::Object(own));

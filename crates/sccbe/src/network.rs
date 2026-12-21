@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 /// Every port another SCC Broadcast Engine PC may use on this one: (port, what, part key or "").
-pub const PORTS: [(u16, &str, &str); 15] = [
+pub const PORTS: [(u16, &str, &str); 16] = [
     (8771, "SCC Broadcast Engine (finding PCs, run of show, browser control)", ""),
     (8782, "GFX Engine (HUDs connect here, Control, Companion, Send to engine)", "engine"),
     (8777, "League of Legends HUD", "lol"),
@@ -35,14 +35,20 @@ pub const PORTS: [(u16, &str, &str); 15] = [
     (8796, "Rainbow Six Siege HUD (https, cam links)", "r6"),
     (8789, "EA SPORTS FC HUD (player cams)", "eafc"),
     (8802, "Counter-Strike 2 HUD", "cs2"),
+    (8804, "Basketball", "bball"),
 ];
 pub const UDP_PORT: u16 = 8783;
-pub const GAMES: [&str; 9] = ["lol", "val", "cod", "rl", "smash", "ow", "r6", "eafc", "cs2"];
+pub const GAMES: [&str; 10] = ["lol", "val", "cod", "rl", "smash", "ow", "r6", "eafc", "cs2", "bball"];
 pub const RULE_NAME: &str = "SCC Broadcast Engine";
+
+/// PORTS, without the parts this PC doesn't show.
+fn ports() -> Vec<(u16, &'static str, &'static str)> {
+    PORTS.into_iter().filter(|(_, _, key)| key.is_empty() || parts::shown().any(|p| p.key == *key)).collect()
+}
 
 /// For IT: what has to be let through between the VLANs.
 pub fn ports_text() -> String {
-    let tcp: Vec<String> = PORTS.iter().map(|(p, _, _)| p.to_string()).collect();
+    let tcp: Vec<String> = ports().iter().map(|(p, _, _)| p.to_string()).collect();
     format!(
         "TCP {} (and {} UDP, optional) both ways between the networks the SCC Broadcast Engine PCs are on",
         tcp.join(", "),
@@ -100,7 +106,7 @@ pub fn this_pc(ros_listening: bool) -> Vec<Value> {
     let mut rows = vec![json!({"key": "", "title": "SCC Broadcast Engine", "port": crate::rosnet::NET_PORT,
                                "running": ros_listening, "open": ros_listening && reach(crate::rosnet::NET_PORT),
                                "can_share": false})];
-    for part in parts::all() {
+    for part in parts::shown() {
         if part.key == "builder" || part.key == "stream" {
             continue; // (on this PC only, by design)
         }
@@ -118,7 +124,7 @@ pub fn status(settings: &Settings, ros_listening: bool) -> Value {
     json!({"hostname": netpeers::hostname(), "addresses": mine, "suggest": suggest(&mine),
            "other_networks": settings.key("other_networks").as_array().cloned().unwrap_or_default(),
            "parts": this_pc(ros_listening),
-           "ports": PORTS.iter().map(|(p, w, _)| json!({"port": p, "what": w})).collect::<Vec<_>>(),
+           "ports": ports().iter().map(|(p, w, _)| json!({"port": p, "what": w})).collect::<Vec<_>>(),
            "udp": UDP_PORT, "ports_text": ports_text(), "windows": cfg!(windows)})
 }
 
@@ -227,9 +233,10 @@ pub fn check(host: &str) -> Result<Value, String> {
         return Ok(json!({"host": host, "ip": null, "results": [], "verdict": "noname",
             "summary": format!("Couldn't find a PC called {}. Try its address (e.g. 10.230.2.15) instead: names often don't work across VLANs.", host)}));
     };
-    let answers = crate::rosnet::pool_map(&PORTS, PORTS.len(), |p| netpeers::probe(&ip, p.0, Duration::from_secs_f64(4.5)));
+    let ports = ports();
+    let answers = crate::rosnet::pool_map(&ports, ports.len(), |p| netpeers::probe(&ip, p.0, Duration::from_secs_f64(4.5)));
     let mut results = vec![];
-    for ((port, what, key), a) in PORTS.iter().zip(answers) {
+    for ((port, what, key), a) in ports.iter().zip(answers) {
         let state = a["state"].as_str().unwrap_or("").to_string();
         let name = if state == "open" && (*port == 8771 || *port == 8782) { hello(&ip, *port) } else { String::new() };
         results.push(json!({"port": port, "what": what, "key": key, "state": state, "ms": a.get("ms").cloned().unwrap_or(Value::Null),
