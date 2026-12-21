@@ -111,12 +111,16 @@ pub fn reply_script(id: i64, result: &Result<serde_json::Value, String>) -> Stri
 pub const ON_TOP_EVERY: Duration = Duration::from_secs(2);
 
 #[cfg(windows)]
-pub use imp::{quit, run_hidden_loop, run_main};
+pub use imp::{overlay_self_test, quit, run_hidden_loop, run_main};
 
 #[cfg(not(windows))]
 pub fn quit() {}
 #[cfg(not(windows))]
 pub fn run_hidden_loop() {}
+#[cfg(not(windows))]
+pub fn overlay_self_test(_out_dir: &std::path::Path) -> Result<String, String> {
+    Err("The HUD window needs Windows".into())
+}
 
 #[cfg(windows)]
 mod imp {
@@ -214,15 +218,25 @@ mod imp {
         found.into_iter().map(|m| (m.1, m.2, m.3, m.4)).collect()
     }
 
-    /// The HUD window's styles: cut out the background colour, clicks pass
-    /// through, not in the taskbar / Alt+Tab, never takes focus; no dark
-    /// Mica backdrop (Windows 11 draws it behind the cut-out); topmost over
-    /// the screen; square corners.
+    /// How the HUD window is made see-through. "alpha" (the default): a
+    /// see-through window and page (per pixel), layered for click-through
+    /// with full opacity. "colorkey": the old way, the background painted in
+    /// [`KEY_RGB`] and cut out; WebView2's GPU drawing isn't part of a
+    /// colour-keyed window, so the HUD window showed all black (v3.0.8).
+    /// SCCBE_OVERLAY_METHOD picks one (for the self-test).
+    fn overlay_method() -> String {
+        std::env::var("SCCBE_OVERLAY_METHOD").unwrap_or_else(|_| "alpha".into())
+    }
+
+    /// The HUD window's styles: clicks pass through, not in the taskbar /
+    /// Alt+Tab, never takes focus; no dark Mica backdrop (Windows 11 draws
+    /// it behind the page); topmost over the screen; square corners.
     fn make_overlay(hwnd: isize, click_through: bool, rect: Rect) {
         use windows::Win32::Foundation::{COLORREF, HWND};
         use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE};
         use windows::Win32::UI::WindowsAndMessaging::*;
         let h = HWND(hwnd as *mut _);
+        let method = overlay_method();
         unsafe {
             for (attr, value) in [(38, 1i32), (20, 0), (33, 1)] {
                 // SYSTEMBACKDROP_TYPE = none, IMMERSIVE_DARK_MODE = off, square corners
@@ -230,14 +244,28 @@ mod imp {
                 let _ = DwmSetWindowAttribute(h, DWMWINDOWATTRIBUTE(attr), &v as *const i32 as *const _, 4);
             }
             let style = GetWindowLongW(h, GWL_EXSTYLE) as u32;
-            let mut want = style | WS_EX_LAYERED.0 | WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0;
+            let mut want = style | WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0;
             if click_through {
-                want |= WS_EX_TRANSPARENT.0;
+                // (clicks pass through only a layered window)
+                want |= WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0;
             }
-            if style != want {
-                SetWindowLongW(h, GWL_EXSTYLE, want as i32);
-                let key = KEY_RGB.0 as u32 | (KEY_RGB.1 as u32) << 8 | (KEY_RGB.2 as u32) << 16;
-                let _ = SetLayeredWindowAttributes(h, COLORREF(key), 255, LWA_COLORKEY | LWA_ALPHA);
+            if method == "colorkey" {
+                want |= WS_EX_LAYERED.0;
+            }
+            if style == want {
+                // (all set already: this also runs every few seconds, to put
+                // back styles the window library rewrote)
+                place_on_top(hwnd, rect);
+                return;
+            }
+            SetWindowLongW(h, GWL_EXSTYLE, want as i32);
+            if want & WS_EX_LAYERED.0 != 0 {
+                if method == "colorkey" {
+                    let key = KEY_RGB.0 as u32 | (KEY_RGB.1 as u32) << 8 | (KEY_RGB.2 as u32) << 16;
+                    let _ = SetLayeredWindowAttributes(h, COLORREF(key), 255, LWA_COLORKEY | LWA_ALPHA);
+                } else {
+                    let _ = SetLayeredWindowAttributes(h, COLORREF(0), 255, LWA_ALPHA);
+                }
             }
         }
         place_on_top(hwnd, rect);
@@ -356,12 +384,15 @@ mod imp {
 
     impl Loop {
         fn build_webview(&mut self, window: &Window, spec: &WindowSpec, main_url: Option<&str>) -> wry::Result<WebView> {
-            let bg = spec.background.unwrap_or(if spec.overlay { KEY_RGB } else { APP_BG });
+            let bg = spec.background.unwrap_or(APP_BG);
             let proxy = self.proxy.clone();
             let mut b = WebViewBuilder::new_with_web_context(&mut self.ctx)
                 .with_url(&spec.url)
                 .with_devtools(self.debug)
-                .with_background_color((bg.0, bg.1, bg.2, 255))
+                // The HUD over the game: a see-through page in a see-through
+                // window (per-pixel, so soft edges and shadows blend with the game).
+                .with_transparent(spec.overlay && spec.background.is_none() && overlay_method() != "colorkey")
+                .with_background_color(if spec.overlay && spec.background.is_none() { (KEY_RGB.0, KEY_RGB.1, KEY_RGB.2, 255) } else { (bg.0, bg.1, bg.2, 255) })
                 .with_additional_browser_args(browser_args())
                 .with_focused(!spec.overlay)
                 .with_new_window_req_handler(|url, _features| {
@@ -416,7 +447,9 @@ mod imp {
                 .with_resizable(spec.resizable && !spec.overlay)
                 .with_always_on_top(spec.on_top || spec.overlay)
                 .with_focused(!spec.overlay)
+                .with_focusable(!spec.overlay)
                 .with_skip_taskbar(spec.overlay)
+                .with_transparent(spec.overlay && overlay_method() != "colorkey")
                 .with_undecorated_shadow(!spec.overlay);
             match spec.rect {
                 Some((x, y, w, h)) => {
@@ -478,7 +511,7 @@ mod imp {
                 if e.spec.overlay {
                     any = true;
                     let rect = e.spec.rect.unwrap_or_else(|| monitors().first().copied().unwrap_or((0, 0, 1920, 1080)));
-                    place_on_top(e.window.hwnd(), rect);
+                    make_overlay(e.window.hwnd(), true, rect);
                 }
             }
             self.next_top = if any { Some(Instant::now() + ON_TOP_EVERY) } else { None };
@@ -567,6 +600,170 @@ mod imp {
             main: None,
         };
         (event_loop, lp)
+    }
+
+
+    /// Points (fractions of the screen) the self-test's HUD page leaves empty,
+    /// and one it draws on (the white box).
+    const EMPTY_POINTS: [(f64, f64); 5] = [(0.5, 0.6), (0.3, 0.75), (0.7, 0.75), (0.5, 0.45), (0.1, 0.3)];
+    const HUD_POINT: (f64, f64) = (0.5, 0.2);
+    const TEST_PAGE: &str = "data:text/html,<html><body style='margin:0;background:transparent'>\
+        <div style='position:fixed;left:40%25;top:10%25;width:20%25;height:20%25;background:%23ffffff'></div></body></html>";
+
+    /// The whole of one screen, as 32-bit BGRA rows (top first).
+    fn grab_screen(r: Rect) -> Vec<u8> {
+        use windows::Win32::Graphics::Gdi::*;
+        let (x, y, w, h) = r;
+        let mut buf = vec![0u8; (w * h * 4) as usize];
+        unsafe {
+            let screen = GetDC(None);
+            let mem = CreateCompatibleDC(Some(screen));
+            let bmp = CreateCompatibleBitmap(screen, w, h);
+            let old = SelectObject(mem, bmp.into());
+            let _ = BitBlt(mem, 0, 0, w, h, Some(screen), x, y, SRCCOPY | CAPTUREBLT);
+            let mut bi = BITMAPINFO::default();
+            bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+            bi.bmiHeader.biWidth = w;
+            bi.bmiHeader.biHeight = -h;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            GetDIBits(mem, bmp, 0, h as u32, Some(buf.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+            SelectObject(mem, old);
+            let _ = DeleteObject(bmp.into());
+            let _ = DeleteDC(mem);
+            ReleaseDC(None, screen);
+        }
+        buf
+    }
+
+    fn save_bmp(path: &std::path::Path, w: i32, h: i32, bgra: &[u8]) {
+        let size = 54 + bgra.len() as u32;
+        let mut f = Vec::with_capacity(size as usize);
+        f.extend_from_slice(b"BM");
+        f.extend_from_slice(&size.to_le_bytes());
+        f.extend_from_slice(&[0, 0, 0, 0]);
+        f.extend_from_slice(&54u32.to_le_bytes());
+        f.extend_from_slice(&40u32.to_le_bytes());
+        f.extend_from_slice(&w.to_le_bytes());
+        f.extend_from_slice(&(-h).to_le_bytes());
+        f.extend_from_slice(&1u16.to_le_bytes());
+        f.extend_from_slice(&32u16.to_le_bytes());
+        f.extend_from_slice(&[0u8; 24]);
+        f.extend_from_slice(bgra);
+        let _ = std::fs::write(path, f);
+    }
+
+    fn click_at(x: i32, y: i32) {
+        use windows::Win32::UI::Input::KeyboardAndMouse::*;
+        use windows::Win32::UI::WindowsAndMessaging::SetCursorPos;
+        unsafe {
+            let _ = SetCursorPos(x, y);
+            let mk = |f| INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 { mi: MOUSEINPUT { dwFlags: f, ..Default::default() } },
+            };
+            SendInput(&[mk(MOUSEEVENTF_LEFTDOWN), mk(MOUSEEVENTF_LEFTUP)], std::mem::size_of::<INPUT>() as i32);
+        }
+    }
+
+    /// The build's check of the HUD window (as the Python's
+    /// overlay_window.self_test): a red window fills the main screen, the HUD
+    /// window goes over it with a page that draws one white box; then the red
+    /// must show through the empty parts, the box must be drawn, and a click
+    /// on an empty part must reach the red window. Saves overlay-test.bmp in
+    /// `out_dir`. Ok: what was seen (all passed); Err: what failed.
+    pub fn overlay_self_test(out_dir: &std::path::Path) -> Result<String, String> {
+        use std::sync::atomic::{AtomicI64, Ordering};
+        let (mut event_loop, mut lp) = new_loop(false);
+        let screen = monitors().first().copied().unwrap_or((0, 0, 1920, 1080));
+        let start = Instant::now();
+        let clicks = Arc::new(AtomicI64::new(-1));
+        let mut step = 0;
+        let mut result: Result<String, String> = Err("didn't finish".into());
+        let mut seen = String::new();
+        let out = out_dir.to_path_buf();
+        event_loop.run_return(|event, target, flow| {
+            *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(250));
+            if let Event::UserEvent(Ev::Quit) = event {
+                *flow = ControlFlow::Exit;
+                return;
+            }
+            let t = start.elapsed().as_secs_f64();
+            let (x, y, w, h) = screen;
+            let at = |fx: f64, fy: f64| ((fx * w as f64) as i32, (fy * h as f64) as i32);
+            match step {
+                0 => {
+                    lp.open(target, WindowSpec {
+                        id: "overlay-test-red".into(),
+                        title: "overlay-test-red".into(),
+                        url: "data:text/html,<body style='margin:0;background:%23ff0000;height:100vh' onmousedown='window.clicks=(window.clicks||0)+1'></body>".into(),
+                        rect: Some(screen),
+                        background: Some((255, 0, 0)),
+                        ..Default::default()
+                    });
+                    step = 1;
+                }
+                1 if t > 4.0 => {
+                    lp.open(target, WindowSpec {
+                        id: "overlay-test-hud".into(),
+                        title: "overlay-test-hud".into(),
+                        url: TEST_PAGE.into(),
+                        rect: Some(screen),
+                        overlay: true,
+                        ..Default::default()
+                    });
+                    step = 2;
+                }
+                2 if t > 12.0 => {
+                    let shot = grab_screen(screen);
+                    save_bmp(&out.join("overlay-test.bmp"), w, h, &shot);
+                    let px = |fx: f64, fy: f64| {
+                        let (px, py) = at(fx, fy);
+                        let i = ((py * w + px) * 4) as usize;
+                        (shot[i + 2], shot[i + 1], shot[i])
+                    };
+                    let red = |p: (u8, u8, u8)| p.0 > 200 && p.1 < 60 && p.2 < 60;
+                    let empties: Vec<_> = EMPTY_POINTS.iter().map(|&(fx, fy)| px(fx, fy)).collect();
+                    let hud = px(HUD_POINT.0, HUD_POINT.1);
+                    seen = format!("method {}: empty parts {:?}, HUD box {:?}", overlay_method(), empties, hud);
+                    if !empties.iter().all(|&p| red(p)) {
+                        result = Err(format!("the HUD window isn't see-through ({seen})"));
+                        step = 9;
+                    } else if red(hud) {
+                        result = Err(format!("the HUD isn't drawn ({seen})"));
+                        step = 9;
+                    } else {
+                        let (cx, cy) = at(0.5, 0.6);
+                        click_at(x + cx, y + cy);
+                        step = 3;
+                    }
+                }
+                3 if t > 14.0 => {
+                    if let Some(e) = lp.entries.get("overlay-test-red") {
+                        let c = clicks.clone();
+                        let _ = e.webview.evaluate_script_with_callback("window.clicks||0", move |v| {
+                            c.store(v.trim().parse().unwrap_or(0), Ordering::SeqCst);
+                        });
+                    }
+                    step = 4;
+                }
+                4 if t > 16.0 => {
+                    let n = clicks.load(Ordering::SeqCst);
+                    result = if n > 0 { Ok(format!("{seen}; the click reached the window underneath")) } else { Err(format!("a click on the HUD window didn't reach the window underneath ({seen}; clicks {n})")) };
+                    step = 9;
+                }
+                9 => {
+                    lp.close_all();
+                    *flow = ControlFlow::Exit;
+                }
+                _ if t > 60.0 => {
+                    lp.close_all();
+                    *flow = ControlFlow::Exit;
+                }
+                _ => {}
+            }
+        });
+        result
     }
 
     /// The app window (frameless, its own title bar: winframe.rs) on `url`;
