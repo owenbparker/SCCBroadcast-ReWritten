@@ -47,6 +47,8 @@ pub fn defaults() -> Value {
         // map ends) and the maps played in it.
         "series": {"left": 0, "right": 0, "best_of": 3, "auto": true},
         "maps_played": [],
+        // FACEIT Data API key (Server side) and the last match linked.
+        "faceit": {"api_key": "", "match": "", "teams": []},
         // Map veto (sent to the GFX Engine's map bans like the VALORANT HUD's):
         // side "attack" = starts T, "defence" = starts CT.
         "veto": {

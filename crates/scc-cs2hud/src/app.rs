@@ -1013,6 +1013,11 @@ impl Cs2App {
         let mut cfg = self.cfg();
         if let Some(o) = cfg.as_object_mut() {
             o.remove("gsi_token");
+            if let Some(f) = o.get_mut("faceit").and_then(Value::as_object_mut) {
+                let has = f.get("api_key").map(|k| !s(k).is_empty()).unwrap_or(false);
+                f.remove("api_key");
+                f.insert("has_key".into(), json!(has));
+            }
         }
         let (status, age, rate, updates, map) = {
             let tr = self.tracker.lock();
@@ -1434,6 +1439,48 @@ impl Cs2App {
                     self.config.update(&json!({"veto": c})).map_err(|e| e.to_string())?;
                     self.engine.send_now();
                     Ok(self.state())
+                }
+                "/api/faceit" => {
+                    if let Some(k) = body.get("api_key") {
+                        self.config.update(&json!({"faceit": {"api_key": s(k).trim()}})).map_err(|e| e.to_string())?;
+                    }
+                    let text = s(get(&body, "match"));
+                    if text.trim().is_empty() {
+                        return Ok(self.state());
+                    }
+                    let id = crate::faceit::match_id(&text).ok_or("That isn't a FACEIT match link")?;
+                    let cfg = self.cfg();
+                    let m = crate::faceit::fetch(&id, &s(get(get(&cfg, "faceit"), "api_key")))?;
+                    let info = crate::faceit::teams_of(&m);
+                    let teams = &info["teams"];
+                    let li = crate::faceit::left_index(teams, &s(get(get(&cfg, "left"), "name")), &s(get(get(&cfg, "right"), "name")));
+                    let ids = |i: usize| -> Vec<Value> { teams[i]["players"].as_array().cloned().unwrap_or_default().iter().map(|p| p["steamid"].clone()).collect() };
+                    let (l, r) = (ids(li), ids(1 - li));
+                    if l.is_empty() || r.is_empty() {
+                        return Err("FACEIT gave no Steam IDs for this match's players".into());
+                    }
+                    // Players: FACEIT nicknames kept with their Steam IDs.
+                    {
+                        let mut p = self.players.lock();
+                        for t in teams.as_array().cloned().unwrap_or_default() {
+                            for pl in t["players"].as_array().cloned().unwrap_or_default() {
+                                let e = p.as_object_mut().unwrap().entry(s(&pl["steamid"])).or_insert_with(|| json!({}));
+                                e["faceit"] = pl["nickname"].clone();
+                                e["team"] = t["name"].clone();
+                                if s(get(e, "name")).is_empty() {
+                                    e["name"] = pl["name"].clone();
+                                }
+                            }
+                        }
+                        let _ = scc_core::safefile::write_json(&self.data_dir.join("players.json"), &p, true, Some(2));
+                    }
+                    self.config.update(&json!({"sides": {"left": l, "right": r, "swap": false}, "faceit": {"match": id, "teams": teams}})).map_err(|e| e.to_string())?;
+                    self.log.info(format!("FACEIT match {}: {} on the left, {} on the right (lineups from FACEIT)", id, s(&teams[li]["name"]), s(&teams[1 - li]["name"])));
+                    self.changes.bump();
+                    self.engine.send_now();
+                    let mut st = self.state();
+                    st["faceit_match"] = info;
+                    Ok(st)
                 }
                 "/api/series" => {
                     let mut c = Map::new();

@@ -152,6 +152,7 @@ function renderState(s) {
   renderHud(s);
   renderSeries(s);
   renderVeto(s);
+  renderFaceit(s);
   $("rec").textContent = s.recording ? `■ Stop recording (${s.recording.updates} updates)` : "● Record game data";
   $("recs").innerHTML = s.recordings.length ? s.recordings.map(r => `<div class="item"><div class="grow">${esc(r.file)}<br><small>${(r.bytes / 1048576).toFixed(1)} MB</small></div>
       <button data-play="${esc(r.file)}">${s.playing === r.file ? "Stop" : "Play back"}</button></div>`).join("") : '<span class="note">No recordings yet.</span>';
@@ -239,6 +240,21 @@ $("veto-save").onclick = async () => {
   if (!d.error) { renderState(d); renderVeto(d, true); }
 };
 $("veto-clear").onclick = async () => { const d = await post("/api/veto", { clear: true }); say($("veto-msg"), d, "Maps cleared"); if (!d.error) { renderState(d); renderVeto(d, true); } };
+
+// --- FACEIT -----------------------------------------------------------------------
+function renderFaceit(s, info) {
+  const f = s.config.faceit || {};
+  $("fc-key").placeholder = f.has_key ? "Saved (type to replace)" : "Server side key from developers.faceit.com";
+  const teams = (info && info.teams) || f.teams || [];
+  $("fc-state").innerHTML = f.match ? `Linked: ${esc(f.match)}<br>` + teams.map(t => `<b>${esc(t.name)}</b>: ${(t.players || []).map(p => esc(p.nickname || p.name)).join(", ")}`).join("<br>") : "";
+}
+$("fc-save").onclick = async () => { const d = await post("/api/faceit", { api_key: $("fc-key").value }); say($("fc-msg"), d, "Key saved"); $("fc-key").value = ""; if (!d.error) { renderState(d); renderFaceit(d); } };
+$("fc-link").onclick = async () => {
+  $("fc-msg").textContent = "Asking FACEIT…";
+  const d = await post("/api/faceit", { match: $("fc-match").value });
+  say($("fc-msg"), d, "Linked: lineups taken from FACEIT");
+  if (!d.error) { renderState(d); renderFaceit(d, d.faceit_match); }
+};
 
 function renderSeries(s) {
   const ser = s.config.series || {}, g = s.config;

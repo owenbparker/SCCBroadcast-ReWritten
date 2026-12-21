@@ -143,6 +143,16 @@
     <p class="note" id="console-note"></p>
   </section>
   <section data-page="setup">
+    <h2>FACEIT match</h2>
+    <label for="fc-match">FACEIT match room link</label>
+    <div class="row"><input id="fc-match" placeholder="https://www.faceit.com/en/cs2/room/1-…"><button id="fc-link" style="flex:0 0 auto">Link</button></div>
+    <label for="fc-key">FACEIT Data API key</label>
+    <div class="row"><input id="fc-key" type="password" autocomplete="off" placeholder="Server side key from developers.faceit.com"><button id="fc-save" style="flex:0 0 auto">Save key</button></div>
+    <div id="fc-state" class="note"></div>
+    <div class="msg" id="fc-msg"></div>
+    <p class="note">Linking takes both teams' players (with their Steam IDs) from FACEIT, so each team is on its side of the screen from the first round. To watch: paste the match's CSTV connect command or Playcast link under Join the match.</p>
+  </section>
+  <section data-page="setup">
     <h2>HLAE mode</h2>
     <label class="toggle"><input type="checkbox" id="hlae-on"> Start CS2 through HLAE</label>
     <p class="note" style="margin-top:4px">Gives the game's own kill feed (weapon, headshot, wallbang, no-scope, through smoke, blind) and a smooth radar. CS2 starts with <code>-insecure</code>: that works on CSTV, in demos and on servers with <code>tv_secure_bypass 1</code>, not on Valve matchmaking or FACEIT servers as a player. Without it the HUD works out the kill feed from game data.</p>

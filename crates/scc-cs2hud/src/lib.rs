@@ -12,6 +12,7 @@
 pub mod app;
 pub mod cfgfiles;
 pub mod config;
+pub mod faceit;
 pub mod console;
 pub mod gsi;
 pub mod hlae;
