@@ -34,6 +34,9 @@ pub struct Args {
     pub no_window: bool,
     pub smoke_test: bool,
     pub part: Option<String>,
+    /// `--overlay-test DIR`: the build's check of the HUD window (see
+    /// [`gui::overlay_self_test`]); writes DIR/overlay-test.txt.
+    pub overlay_test: Option<String>,
 }
 
 pub fn parse_args(argv: &[String]) -> Result<Args, String> {
@@ -60,6 +63,7 @@ pub fn parse_args(argv: &[String]) -> Result<Args, String> {
             "--debug" => a.debug = true,
             "--no-window" => a.no_window = true,
             "--smoke-test" => a.smoke_test = true,
+            "--overlay-test" => a.overlay_test = Some(value()?),
             "-h" | "--help" => {
                 return Err(format!(
                     "usage: SCCBroadcastEngine [--port PORT] [--debug] [--no-window]\n\n{} desktop app",
@@ -94,6 +98,18 @@ pub fn run(argv: Vec<String>) -> i32 {
             return 2;
         }
     };
+    if let Some(dir) = &args.overlay_test {
+        let dir = std::path::PathBuf::from(dir);
+        let _ = std::fs::create_dir_all(&dir);
+        let r = gui::overlay_self_test(&dir);
+        let text = match &r {
+            Ok(t) => format!("PASSED: {t}"),
+            Err(e) => format!("FAILED: {e}"),
+        };
+        let _ = std::fs::write(dir.join("overlay-test.txt"), &text);
+        println!("{text}");
+        return if r.is_ok() { 0 } else { 1 };
+    }
     if args.smoke_test {
         // Its own data folder, so the test leaves nothing in the download.
         let dir = std::env::temp_dir().join(format!("sccbe-smoke-{}", std::process::id()));

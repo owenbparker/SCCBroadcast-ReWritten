@@ -168,6 +168,29 @@ jobs:
           & "$app\SCCBroadcastEngine.exe" --part nope; if ($LASTEXITCODE -eq 0) { throw "--part with an unknown part should fail" }
           $global:LASTEXITCODE = 0   # (the failing --part above is the expected result)
 
+      - name: Check the HUD window over the game (see-through, HUD drawn, clicks pass through)
+        shell: pwsh
+        run: |
+          $app = "dist\SCCBroadcastEngine"
+          $failed = $false
+          foreach ($m in "alpha", "colorkey") {
+            $env:SCCBE_OVERLAY_METHOD = $m
+            $out = "overlay-test\$m"
+            $p = Start-Process "$app\SCCBroadcastEngine.exe" -ArgumentList '--overlay-test', $out -PassThru -Wait
+            Write-Host "$m : $(Get-Content "$out\overlay-test.txt" -ErrorAction SilentlyContinue)"
+            # (only the way the app uses must pass; the old colour-key way is shown for comparison)
+            if ($m -eq "alpha" -and $p.ExitCode -ne 0) { $failed = $true }
+          }
+          Remove-Item Env:SCCBE_OVERLAY_METHOD
+          if (Test-Path "$app\data") { Remove-Item "$app\data" -Recurse -Force }
+          if ($failed) { throw "The HUD window check failed (screenshots in the overlay-test artifact)" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlay-test
+          path: overlay-test
+
       - uses: actions/upload-artifact@v4
         with:
           name: SCCBroadcastEngine-RS-windows
