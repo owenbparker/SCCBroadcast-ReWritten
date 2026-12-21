@@ -84,7 +84,7 @@ fn matchstats_h2h_recent_last_n() {
     let all = store.all();
     let t = table(matchup::h2h_rows(&g, None, &find, &named, &all));
     assert_eq!(t["Status"], "RECENT");
-    assert_eq!(t["Source"], "LAST 1 MATCH");
+    assert_eq!(t["Source"], "LAST 1 SERIES");
     assert_eq!(t["Left name"], "Jazii");
     assert_eq!(t["Left row 1"], "10/10/5"); // only the latest match
     assert_eq!(t["Right row 4"], "300");

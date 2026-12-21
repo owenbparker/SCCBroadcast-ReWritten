@@ -5,7 +5,7 @@
 //! clock, timer, caster boxes, colours...).
 
 use crate::py::{self, g, or_str};
-use crate::{matchup, results, schedule, standings, tournament};
+use crate::{averages, matchup, results, schedule, standings, tournament};
 use regex::Regex;
 use scc_core::pyjson::py_str;
 use serde_json::{json, Map, Value};
@@ -35,12 +35,14 @@ pub fn default() -> Value {
         "roster_team": {"name": "", "game": ""},
         "desk": {"left": {"name": "", "game": ""}, "right": {"name": "", "game": ""}, "game": ""},
         "player_stats": "auto",
+        "record_stats": true,
+        "stats_from": averages::default(),
         "spotlight": "left 1",
         "cam_side": "left",
         "cam_player": "",
         "bug_loop": true,
         "bug_loop_zoom": 100,
-        "h2h": {"left": "auto", "right": "auto", "mode": "recent", "count": 0,
+        "h2h": {"left": "auto", "right": "auto", "mode": "recent", "count": 0, "unit": "series", "opp": "any",
                 "manual": {"titles": ["", "", "", ""], "left": ["", "", "", ""], "right": ["", "", "", ""]}},
         "caster": {"count": 1, "primary": "#c2bdff", "secondary": "#001a1a"},
         "text": {"primary": "#ffffff", "secondary": "#ffc52a"},
@@ -428,6 +430,8 @@ pub fn clean(gl: &Value) -> Value {
     out["desk"] = json!({"left": team_pick(g(desk, "left")), "right": team_pick(g(desk, "right")), "game": dgame});
     let pick = or_str(g(gl, "player_stats"));
     out["player_stats"] = json!(if PLAYER_PICK.is_match(&pick) { pick } else { "auto".into() });
+    out["record_stats"] = json!(py::not_false(gl, "record_stats"));
+    out["stats_from"] = averages::clean(g(gl, "stats_from"));
     let caster = merged(&def["caster"], g(gl, "caster"));
     let cc = g(&caster, "count");
     let count = if py::truthy(cc) { py::pyint(cc).unwrap_or(1) } else { 1 };

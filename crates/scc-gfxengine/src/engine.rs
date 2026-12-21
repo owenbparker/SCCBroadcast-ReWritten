@@ -186,6 +186,12 @@ pub struct Engine {
     pub system_fonts: Arc<SystemFonts>,
     pub jobs: Arc<Jobs>,
     pub matches: MatchStore,
+    /// Which games not to save, and the last End of stream (gamelog.rs).
+    pub gamelog: crate::gamelog::State,
+    /// One change to the saves at a time (two HUDs, or a HUD and a click).
+    pub gamelog_lock: Mutex<()>,
+    /// A series score clicked or sent up that no saved game has yet: (when, side).
+    pub score_up: Mutex<(f64, &'static str)>,
     pub updater: scc_shared::updater::Updater,
     pub server: Mutex<Option<Arc<crate::server::Server>>>,
     pub assets_rev: AtomicU64,
@@ -274,6 +280,9 @@ impl Engine {
             system_fonts,
             jobs,
             matches,
+            gamelog: crate::gamelog::State::open(paths.data_dir.join("match-stats-state.json")),
+            gamelog_lock: Mutex::new(()),
+            score_up: Mutex::new((0.0, "")),
             updater,
             server: Mutex::new(None),
             assets_rev: AtomicU64::new(0),
@@ -580,7 +589,23 @@ impl Engine {
             let team = self.teams.find(&s(side, "name"), &s(side, "game")).unwrap_or(Value::Null);
             teams::player_named(&team, name)
         };
-        let stats_rows = cur.stats.rows(&names, &py::str_or_blank(&gl["player_stats"]), Some(&lookup), &gl["pictures"]);
+        let saved = self.matches.all();
+        let from = &gl["stats_from"];
+        let pick = py::str_or_blank(&gl["player_stats"]);
+        // Which game the averages and results are of: the one being played.
+        let last_game = cur.stats.with(|d| d.map(|d| py::or_str(g(d, "game"))).unwrap_or_default());
+        let game_now = crate::averages::game_now(gl, &live_game, &last_game);
+        let live_rows = cur.stats.rows(&names, &pick, Some(&lookup), &gl["pictures"]);
+        // Team Stats and Player Stats: this game's, or the last maps' or series' averages.
+        let page_rows = |page: &str| {
+            if from[page]["src"] == "recent" {
+                let teams = [&s("left", "name") as &str, &s("right", "name")].map(String::from);
+                crate::averages::rows(&saved, &game_now, &from[page], [&teams[0], &teams[1]], &names, &pick, Some(&lookup), &gl["pictures"])
+            } else {
+                live_rows.clone()
+            }
+        };
+        let stats_rows = crate::averages::merge(page_rows("team"), page_rows("player"));
         self.stats_failed.store(false, Ordering::Relaxed);
         tables.insert("Stats".into(), py::rows(stats_rows.clone()));
         tables.insert("Tournament".into(), gt.tournament.clone());
@@ -590,7 +615,7 @@ impl Engine {
         tables.insert("Desk".into(), gt.desk.clone());
         let side = py::str_or_blank(&gl["roster"]);
         let stats_names: HashMap<String, String> =
-            stats_rows.iter().skip(1).filter(|r| r.len() >= 2).map(|r| (r[0].clone(), r[1].clone())).collect();
+            live_rows.iter().skip(1).filter(|r| r.len() >= 2).map(|r| (r[0].clone(), r[1].clone())).collect();
         let names_of = |sd: &str| -> Vec<String> {
             (1..=5).map(|i| stats_names.get(&format!("{} player {}", py::title(sd), i)).cloned().unwrap_or_default()).collect()
         };
@@ -623,9 +648,15 @@ impl Engine {
         // The Recent Results graphic: the past results of the team the player graphics show.
         let event = py::str_or_blank(&gl["event"]);
         let title = [event.as_str(), "RESULTS"].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" ");
-        let saved = self.matches.all();
         let src = py::str_or_blank(&gl["results_src"]);
-        let past = if src == "recent" { matchstats::results_list(&saved) } else { gl["results"].clone() };
+        let past = if src == "recent" {
+            // (this game's only: a team's code is one a game)
+            let code = crate::averages::game_now(&json!({"left": {"game": game}, "right": {"game": ""}}), "", &game_now);
+            let versus = s(opp, "name");
+            matchstats::results_of(&saved, &code, &name, crate::averages::window(&from["results"], &versus))
+        } else {
+            gl["results"].clone()
+        };
         let find_game = |n: &str| self.teams.find(n, &game);
         tables.insert("Results".into(), py::rows(results::rows(&past, &name, Some(&find_game), &title, &src)));
         let team_of = |sd: &str| -> Option<Value> {
@@ -672,7 +703,9 @@ impl Engine {
             self.matches.rev()
         ));
         snap["now"] = json!(scc_core::util::now());
-        snap["matches"] = json!({"count": saved.len(), "rev": self.matches.rev()});
+        // (the last game that saved itself: Control says so)
+        let newest = saved.iter().rev().find(|r| py::truthy(g(r, "auto"))).map(matchstats::summary).unwrap_or(Value::Null);
+        snap["matches"] = json!({"count": saved.len(), "rev": self.matches.rev(), "last": newest});
         let sd = st.clone().unwrap_or(Value::Null);
         snap["stats"] = json!({"live": live, "kept": st.as_ref().is_some_and(py::truthy),
                                "from": sd.get("source").cloned().unwrap_or(json!("")), "at": sd.get("at").cloned().unwrap_or(json!(0))});
@@ -867,7 +900,7 @@ impl Engine {
             for (k, v) in ch {
                 let is_obj = v.is_object();
                 let per_page = k == "pictures" && is_obj && !(v.get("left").is_some() || v.get("right").is_some());
-                if per_page || (k == "team_colours" && is_obj) {
+                if per_page || (["team_colours", "stats_from"].contains(&k.as_str()) && is_obj) {
                     // (pictures per page, team colours per graphic: each one's sides merged)
                     for (cid, sides) in v.as_object().unwrap() {
                         if let Some(so) = sides.as_object() {
@@ -896,6 +929,8 @@ impl Engine {
         let mut t = self.tournaments_now();
         let synced = tournaments::sync(&mut t, &gl);
         ws.set_global(gl.clone(), if synced { Some(t) } else { None });
+        drop(_l);
+        self.score_changed(&old, &gl);
         Ok(gl)
     }
 
@@ -1435,6 +1470,18 @@ impl Engine {
                 self.set_global(&Value::Object(changes))?;
             }
         }
+        // A game that ended: saved by itself (the same one is sent again and
+        // again: only looked at when it's changed).
+        let end = g(body, "game_end");
+        if end.is_object() {
+            let before = old.as_ref().map(|o| g(o, "game_end").clone()).unwrap_or(Value::Null);
+            if let Some(f) = self.feeds.lock().get_mut(&name) {
+                f["game_end"] = end.clone();
+            }
+            if before != *end {
+                self.game_ended(&name, &game, end);
+            }
+        }
         self.changed();
         Ok(())
     }
@@ -1829,6 +1876,12 @@ impl Engine {
         if !st.as_ref().is_some_and(py::truthy) && feeds.is_empty() && !(py::truthy(&gl["left"]["name"]) || py::truthy(&gl["right"]["name"])) {
             return Err(val("Nothing to save yet: set the teams on Global, or connect a game HUD for its stats"));
         }
+        if let Some(rec) = self.already_saved(&gl, st.as_ref()) {
+            // (saved by itself when it ended: not counted twice)
+            let mut s = matchstats::summary(&rec);
+            s["already"] = json!(true);
+            return Ok(s);
+        }
         let project = cur.ws.snapshot();
         let rec = self.matches.save(
             &gl,
@@ -1849,6 +1902,7 @@ impl Engine {
     }
 
     pub fn delete_match(&self, rid: &str) -> R<()> {
+        self.forget_game(rid);
         self.matches.delete(rid)?;
         self.feeds_rev.fetch_add(1, Ordering::SeqCst);
         self.changed();
