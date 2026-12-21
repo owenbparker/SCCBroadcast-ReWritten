@@ -51,7 +51,8 @@ pub fn messages(buffer: &str) -> (Vec<Value>, String) {
         }
         if b[i] != b'{' {
             // Not JSON here (a stray byte): skip to the next message.
-            match buffer[i + 1..].find('{') {
+            // (looked for as bytes: the stray one may be part of a longer character)
+            match b[i + 1..].iter().position(|c| *c == b'{') {
                 Some(k) => {
                     i = i + 1 + k;
                     continue;
@@ -69,6 +70,32 @@ pub fn messages(buffer: &str) -> (Vec<Value>, String) {
         }
     }
     (out, buffer[i..].to_string())
+}
+
+/// Adds what a read gave to the text. A read can end in the middle of a
+/// character (a player's name with an accent, say): its bytes wait in `held`
+/// for the rest. Bytes that aren't text at all become U+FFFD.
+fn push_text(text: &mut String, held: &mut Vec<u8>, bytes: &[u8]) {
+    held.extend_from_slice(bytes);
+    let mut whole = held.len();
+    for back in 1..=held.len().min(3) {
+        let b = held[held.len() - back];
+        if b & 0xC0 == 0x80 {
+            continue; // (the middle of a character: look further back)
+        }
+        let need = match b {
+            0xC2..=0xDF => 2,
+            0xE0..=0xEF => 3,
+            0xF0..=0xF4 => 4,
+            _ => 1,
+        };
+        if need > back {
+            whole -= back;
+        }
+        break;
+    }
+    text.push_str(&String::from_utf8_lossy(&held[..whole]));
+    held.drain(..whole);
 }
 
 /// `unwrap(msg)`: (event, data) of a message. Data may come as a JSON string.
@@ -401,7 +428,8 @@ impl StatsClient {
         }
         self.mark("tcp");
         sock.set_read_timeout(Some(Duration::from_secs(5)))?;
-        let mut buffer = String::from_utf8_lossy(&buf[..first]).into_owned();
+        let (mut buffer, mut held) = (String::new(), Vec::new());
+        push_text(&mut buffer, &mut held, &buf[..first]);
         while !self.stopped() {
             let (msgs, rest) = messages(&buffer);
             buffer = rest;
@@ -413,7 +441,7 @@ impl StatsClient {
             }
             match sock.read(&mut buf) {
                 Ok(0) => return Err(ConnErr::Msg("Rocket League closed the connection".into())),
-                Ok(n) => buffer.push_str(&String::from_utf8_lossy(&buf[..n])),
+                Ok(n) => push_text(&mut buffer, &mut held, &buf[..n]),
                 Err(e) if is_timeout(&e) => continue, // quiet between matches
                 Err(e) => return Err(e.into()),
             }
@@ -1035,6 +1063,26 @@ mod tests {
         // a stray byte, then a message
         let (msgs, rest) = messages("x{\"Event\": \"A\"} junk");
         assert_eq!((msgs.len(), rest.as_str()), (1, ""));
+    }
+
+    #[test]
+    fn names_split_between_reads() {
+        let text = "{\"Name\": \"Zoë 日本 🚀\"}";
+        for size in 1..6 {
+            let (mut buffer, mut held) = (String::new(), Vec::new());
+            for part in text.as_bytes().chunks(size) {
+                push_text(&mut buffer, &mut held, part);
+            }
+            assert_eq!(buffer, text, "read {} bytes at a time", size);
+            assert!(held.is_empty());
+        }
+        // bytes that are no text don't wait forever
+        let (mut buffer, mut held) = (String::new(), Vec::new());
+        push_text(&mut buffer, &mut held, b"a\xff\x80b");
+        assert_eq!(buffer, "a\u{fffd}\u{fffd}b");
+        // and one before a message is skipped
+        let (msgs, _) = messages("\u{fffd}{\"Event\": \"A\"}");
+        assert_eq!(msgs.len(), 1);
     }
 
     #[test]

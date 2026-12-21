@@ -22,11 +22,17 @@ use sha2::Digest;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 pub const REPO: &str = "owenbparker/SCCBroadcast-ReWritten";
 pub const ASSET_NAME: &str = "SCCBroadcastEngine-windows.zip";
 pub const EXE_NAME: &str = "SCCBroadcastEngine.exe";
 pub const PREVIOUS_MARK: &str = "scc-previous-version.txt";
+/// Left in the update folder by the script when an update or going back failed.
+pub const FAILED_NOTE: &str = "update-failed.txt";
+/// A download is given up when nothing arrives for this long (however long
+/// it takes in all: the zip is over 200 MB, and connections differ).
+const STALLED: Duration = Duration::from_secs(60);
 pub const CHANNELS: [&str; 2] = ["stable", "nightly"];
 
 pub fn latest_url() -> String {
@@ -400,7 +406,7 @@ impl Updater {
                 s.status = "error";
                 s.error = Some(e.clone());
                 drop(s);
-                log(format!("Update failed: {}", e), "error");
+                tell(format!("The update couldn't be installed: {}\n\nNothing was changed. Try again in Settings > Updates.", e));
             }
         }
     }
@@ -426,29 +432,14 @@ impl Updater {
         let total = asset.get("size").and_then(Value::as_u64).unwrap_or(0);
         let url = asset.get("browser_download_url").and_then(Value::as_str).unwrap_or("").to_string();
         let ua = format!("SCC-Broadcast-Engine/{}", current);
-        let reply = crate::net::open(crate::net::web(), "GET", &url, crate::net::Send::None, &[("User-Agent", &ua)], 600.0)
-            .map_err(|e| format!("URLError: {}", e))?;
-        let mut reader = reply.body.into_reader();
-        let mut f = std::fs::File::create(&path).map_err(|e| crate::net::py_oserror(&e))?;
-        let mut digest = sha2::Sha256::new();
-        let mut done = 0u64;
-        let mut buf = vec![0u8; 256 * 1024];
-        loop {
-            let n = reader.read(&mut buf).map_err(|e| crate::net::py_oserror(&e))?;
-            if n == 0 {
-                break;
-            }
-            std::io::Write::write_all(&mut f, &buf[..n]).map_err(|e| crate::net::py_oserror(&e))?;
-            digest.update(&buf[..n]);
-            done += n as u64;
+        let digest = fetch(crate::net::web(), &url, &ua, &path, total, STALLED, |done| {
             if let Some(pct) = (done * 100).checked_div(total) {
                 self.st.lock().progress = pct.min(99) as i64;
             }
-        }
+        })?;
         let expected = asset.get("digest").and_then(Value::as_str).unwrap_or("");
         let expected = expected.strip_prefix("sha256:").unwrap_or(expected);
-        let got: String = digest.finalize().iter().map(|b| format!("{:02x}", b)).collect();
-        if !expected.is_empty() && got != expected {
+        if !expected.is_empty() && digest != expected {
             return Err("ValueError: Download didn't match GitHub's checksum; try again".into());
         }
         self.st.lock().progress = 100;
@@ -476,37 +467,19 @@ impl Updater {
     /// The script that waits for this app to close, keeps it in `_previous`,
     /// copies the new version in and starts it.
     pub fn write_script(&self, new_dir: &Path) -> std::io::Result<PathBuf> {
-        let app_dir = self.paths.app_dir.display().to_string();
-        let prev = self.paths.previous_dir.display().to_string();
-        let new = new_dir.display().to_string();
         let (work, current) = {
             let s = self.st.lock();
             (s.work_dir.clone(), s.current.clone())
         };
-        let script = work.join("apply-update.bat");
         let mut names: Vec<String> = match std::fs::read_dir(new_dir) {
             Ok(rd) => rd.flatten().filter(|e| e.path().is_file()).map(|e| e.file_name().to_string_lossy().into_owned()).collect(),
             Err(_) => vec![],
         };
         names.sort();
-        let keep: String = names.iter().map(|n| format!("copy /y \"{app_dir}\\{n}\" \"{prev}\\{n}\" >nul\n")).collect();
-        let pid = std::process::id();
-        let text = format!(
-            "@echo off\r\n\
-rem SCC Broadcast Engine updater: waits for the app to close, copies in the\r\n\
-rem new version (the data folder is left alone), then restarts it.\r\n\
-:wait\r\n\
-tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)\r\n\
-rem Keep the running version, so the app can go back to it (\"Go back to ...\")\r\n\
-if exist \"{prev}\" rmdir /s /q \"{prev}\"\r\n\
-robocopy \"{app_dir}\\_internal\" \"{prev}\\_internal\" /MIR /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
-{keep}echo {current}> \"{prev}\\{PREVIOUS_MARK}\"\r\n\
-robocopy \"{new}\\_internal\" \"{app_dir}\\_internal\" /MIR /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
-robocopy \"{new}\" \"{app_dir}\" /XD _internal data _update /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
-start \"\" \"{app_dir}\\{EXE_NAME}\"\r\n",
-            keep = keep.replace('\n', "\r\n")
-        );
+        let app_dir = bat(&self.paths.app_dir);
+        let text = update_script(&self.paths, new_dir, &names, &current, std::process::id(), &format!("start \"\" \"{app_dir}\\{EXE_NAME}\""));
         std::fs::create_dir_all(&work)?;
+        let script = work.join("apply-update.bat");
         std::fs::write(&script, text)?;
         Ok(script)
     }
@@ -562,25 +535,23 @@ start \"\" \"{app_dir}\\{EXE_NAME}\"\r\n",
     }
 
     pub fn write_rollback_script(&self) -> std::io::Result<PathBuf> {
-        let app_dir = self.paths.app_dir.display().to_string();
-        let prev = self.paths.previous_dir.display().to_string();
         let work = self.st.lock().work_dir.clone();
-        let script = work.join("go-back.bat");
-        let pid = std::process::id();
-        let text = format!(
-            "@echo off\r\n\
-rem Goes back to the version the last update replaced: waits for the app to\r\n\
-rem close, copies the kept version in (settings and data are left alone),\r\n\
-rem then restarts it.\r\n\
-:wait\r\n\
-tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)\r\n\
-robocopy \"{prev}\\_internal\" \"{app_dir}\\_internal\" /MIR /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
-robocopy \"{prev}\" \"{app_dir}\" /XD _internal /XF {PREVIOUS_MARK} /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
-start \"\" \"{app_dir}\\{EXE_NAME}\"\r\n"
-        );
+        let app_dir = bat(&self.paths.app_dir);
+        let text = go_back_script(&self.paths, std::process::id(), &format!("start \"\" \"{app_dir}\\{EXE_NAME}\""));
         std::fs::create_dir_all(&work)?;
+        let script = work.join("go-back.bat");
         std::fs::write(&script, text)?;
         Ok(script)
+    }
+
+    /// Says so when the script that ran before this start couldn't install
+    /// its update (it left a note), once.
+    pub fn report_failed_update(&self) -> Option<String> {
+        let note = self.paths.update_dir.join(FAILED_NOTE);
+        let text = String::from_utf8_lossy(&std::fs::read(&note).ok()?).trim().to_string();
+        let _ = std::fs::remove_file(&note);
+        tell(text.clone());
+        Some(text)
     }
 
     /// Remove the previous update's download once the new version is
@@ -594,6 +565,153 @@ start \"\" \"{app_dir}\\{EXE_NAME}\"\r\n"
             });
         }
     }
+}
+
+/// Something the user must know: in the log, and in a box over the app (its
+/// pages don't show why an update failed).
+fn tell(message: String) {
+    log(message.replace("\n\n", " "), "error");
+    #[cfg(all(windows, not(test)))]
+    std::thread::spawn(move || crate::gui::message_box(&message, crate::gui::TITLE, true));
+}
+
+/// Downloads `url` to `path`; returns its SHA-256. Fails when nothing arrives
+/// for `stalled`, or when less than `total` bytes came (0: size not known).
+fn fetch(agent: &'static ureq::Agent, url: &str, ua: &str, path: &Path, total: u64, stalled: Duration, progress: impl Fn(u64)) -> Result<String, String> {
+    // Read on another thread, so that a connection gone quiet is noticed here.
+    let (tx, rx) = std::sync::mpsc::sync_channel::<Result<Vec<u8>, String>>(8);
+    let (url, ua) = (url.to_string(), ua.to_string());
+    std::thread::spawn(move || {
+        let reply = match crate::net::open(agent, "GET", &url, crate::net::Send::None, &[("User-Agent", &ua)], 24.0 * 3600.0) {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = tx.send(Err(format!("URLError: {}", e)));
+                return;
+            }
+        };
+        let mut reader = reply.body.into_reader();
+        let mut buf = vec![0u8; 256 * 1024];
+        loop {
+            let part = match reader.read(&mut buf) {
+                Ok(n) => Ok(buf[..n].to_vec()),
+                Err(e) => Err(crate::net::py_oserror(&e)),
+            };
+            let last = !matches!(&part, Ok(p) if !p.is_empty());
+            if tx.send(part).is_err() || last {
+                return; // (the end, or nobody waits for it any more)
+            }
+        }
+    });
+    let mut f = std::fs::File::create(path).map_err(|e| crate::net::py_oserror(&e))?;
+    let mut digest = sha2::Sha256::new();
+    let mut done = 0u64;
+    loop {
+        let part = rx.recv_timeout(stalled).map_err(|_| "The download stopped: nothing arrived for a while. Check the internet connection".to_string())??;
+        if part.is_empty() {
+            break;
+        }
+        std::io::Write::write_all(&mut f, &part).map_err(|e| crate::net::py_oserror(&e))?;
+        digest.update(&part);
+        done += part.len() as u64;
+        progress(done);
+    }
+    if done < total {
+        return Err(format!("The download was cut off ({} of {} MB)", done >> 20, total >> 20));
+    }
+    Ok(digest.finalize().iter().map(|b| format!("{:02x}", b)).collect())
+}
+
+/// A path as written in a script's quotes (% starts a variable there).
+fn bat(p: &Path) -> String {
+    p.display().to_string().replace('%', "%%")
+}
+
+/// How both scripts start: read as UTF-8 (a folder like C:\\Users\\Zoë), then
+/// wait for the app to close.
+fn script_head(about: &str, pid: u32) -> String {
+    format!(
+        "@echo off\n\
+chcp 65001 >nul\n\
+{about}\
+:wait\n\
+tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)\n"
+    )
+}
+
+// Robocopy: 8 and up means that something wasn't copied (below: what it did).
+// A file that's still in use is tried again for 10 seconds.
+const COPY: &str = "/R:10 /W:1 /NFL /NDL /NJH /NJS /NP >nul";
+
+/// The update's script; `start` is the line that starts the app again. When
+/// anything can't be copied, the version that was running is put back.
+fn update_script(paths: &Paths, new_dir: &Path, names: &[String], current: &str, pid: u32, start: &str) -> String {
+    let (app_dir, prev, new, up) = (bat(&paths.app_dir), bat(&paths.previous_dir), bat(new_dir), bat(&paths.update_dir));
+    let head = script_head(
+        "rem SCC Broadcast Engine updater: waits for the app to close, copies in the\n\
+rem new version (the data folder is left alone), then restarts it.\n",
+        pid,
+    );
+    let keep: String = names
+        .iter()
+        .map(|n| n.replace('%', "%%"))
+        // (a file that's new in this version isn't there to keep)
+        .map(|n| format!("if exist \"{app_dir}\\{n}\" copy /y \"{app_dir}\\{n}\" \"{prev}\\{n}\" >nul || goto notkept\n"))
+        .collect();
+    format!(
+        "{head}\
+rem Keep the running version, so the app can go back to it (\"Go back to ...\")\n\
+if exist \"{prev}\" rmdir /s /q \"{prev}\"\n\
+robocopy \"{app_dir}\\_internal\" \"{prev}\\_internal\" /MIR {COPY}\n\
+if errorlevel 8 goto notkept\n\
+{keep}echo {current}> \"{prev}\\{PREVIOUS_MARK}\"\n\
+robocopy \"{new}\\_internal\" \"{app_dir}\\_internal\" /MIR {COPY}\n\
+if errorlevel 8 goto putback\n\
+robocopy \"{new}\" \"{app_dir}\" /XD _internal data _update {COPY}\n\
+if errorlevel 8 goto putback\n\
+if not exist \"{app_dir}\\{EXE_NAME}\" goto putback\n\
+:start\n\
+{start}\n\
+exit /b\n\
+:notkept\n\
+rem Nothing changed yet: carry on with the version that's there.\n\
+echo The update wasn't installed: there may not be enough free disk space for it. You still have {current}. Try again in Settings - Updates.> \"{up}\\{FAILED_NOTE}\"\n\
+goto start\n\
+:putback\n\
+echo The update wasn't installed: some files couldn't be replaced (another program was using them, or the disk is full). {current} was put back. Restart the PC, then try again in Settings - Updates.> \"{up}\\{FAILED_NOTE}\"\n\
+robocopy \"{prev}\\_internal\" \"{app_dir}\\_internal\" /MIR {COPY}\n\
+if errorlevel 8 goto broken\n\
+robocopy \"{prev}\" \"{app_dir}\" /XD _internal /XF {PREVIOUS_MARK} {COPY}\n\
+if errorlevel 8 goto broken\n\
+goto start\n\
+:broken\n\
+echo The update stopped halfway: some files couldn't be replaced. Run the SCC Broadcast Engine installer to repair the app. Your data is safe.> \"{up}\\{FAILED_NOTE}\"\n\
+goto start\n"
+    )
+    .replace('\n', "\r\n")
+}
+
+fn go_back_script(paths: &Paths, pid: u32, start: &str) -> String {
+    let (app_dir, prev, up) = (bat(&paths.app_dir), bat(&paths.previous_dir), bat(&paths.update_dir));
+    let head = script_head(
+        "rem Goes back to the version the last update replaced: waits for the app to\n\
+rem close, copies the kept version in (settings and data are left alone),\n\
+rem then restarts it.\n",
+        pid,
+    );
+    format!(
+        "{head}\
+robocopy \"{prev}\\_internal\" \"{app_dir}\\_internal\" /MIR {COPY}\n\
+if errorlevel 8 goto broken\n\
+robocopy \"{prev}\" \"{app_dir}\" /XD _internal /XF {PREVIOUS_MARK} {COPY}\n\
+if errorlevel 8 goto broken\n\
+:start\n\
+{start}\n\
+exit /b\n\
+:broken\n\
+echo Going back stopped halfway: some files couldn't be replaced. Run the SCC Broadcast Engine installer to repair the app. Your data is safe.> \"{up}\\{FAILED_NOTE}\"\n\
+goto start\n"
+    )
+    .replace('\n', "\r\n")
 }
 
 fn pyjson_repr(s: &str) -> String {
@@ -702,7 +820,7 @@ mod tests {
     }
 
     #[test]
-    fn go_back_script() {
+    fn go_back_script_copies_the_kept_version() {
         let (d, u) = fresh();
         keep(&u, "v1.0.80");
         u.st.lock().work_dir = d.path().to_path_buf();
@@ -814,5 +932,156 @@ mod tests {
         assert_eq!(u.info()["available"], false);
         assert_eq!(u.st.lock().latest.as_deref(), Some("v2.0.38"));
         let _ = HashMap::<u8, u8>::new();
+    }
+
+    /// A server that sends `parts` with `gap` between them, then stays
+    /// connected without a word (`hang`) or closes.
+    fn slow_server(parts: usize, gap: Duration, hang: bool) -> String {
+        use std::io::Write;
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/x.zip", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let _ = c.read(&mut [0u8; 4096]);
+            let _ = write!(c, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+            for _ in 0..parts {
+                let _ = c.write_all(&[7u8; 1000]);
+                std::thread::sleep(gap);
+            }
+            if hang {
+                std::thread::sleep(Duration::from_secs(20));
+            }
+        });
+        url
+    }
+
+    #[test]
+    fn slow_downloads_finish_and_dead_ones_stop() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("x.zip");
+        let agent = crate::net::direct();
+        let gap = Duration::from_millis(200);
+        let wait = Duration::from_millis(1500);
+        // slower in all than the wait, but always something coming
+        let url = slow_server(12, gap, false);
+        let sha = fetch(agent, &url, "t", &path, 12_000, wait, |_| {}).unwrap();
+        assert_eq!(sha, sha2::Sha256::digest([7u8; 12_000]).iter().map(|b| format!("{:02x}", b)).collect::<String>());
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), 12_000);
+        // gone quiet
+        let url = slow_server(2, gap, true);
+        assert!(fetch(agent, &url, "t", &path, 12_000, wait, |_| {}).unwrap_err().contains("stopped"));
+        // closed early
+        let url = slow_server(2, gap, false);
+        assert!(fetch(agent, &url, "t", &path, 12_000, wait, |_| {}).unwrap_err().contains("cut off"));
+    }
+
+    #[test]
+    fn a_failed_update_is_reported_once() {
+        let (_d, u) = fresh();
+        assert_eq!(u.report_failed_update(), None);
+        std::fs::create_dir_all(&u.paths.update_dir).unwrap();
+        std::fs::write(u.paths.update_dir.join(FAILED_NOTE), "The update wasn't installed\r\n").unwrap();
+        assert_eq!(u.report_failed_update().as_deref(), Some("The update wasn't installed"));
+        assert_eq!(u.report_failed_update(), None);
+    }
+
+    /// The real scripts, run by Windows on a pretend app in a folder with an
+    /// accent, a space and a % in its name.
+    #[cfg(windows)]
+    mod scripts {
+        use super::*;
+        use std::os::windows::fs::OpenOptionsExt;
+
+        struct Fake {
+            _d: tempfile::TempDir,
+            paths: Paths,
+            new: PathBuf,
+        }
+
+        fn version_of(app: &Path) -> (String, String) {
+            let read = |p: PathBuf| std::fs::read_to_string(p).unwrap_or_default();
+            (read(app.join(EXE_NAME)), read(app.join("_internal").join("lib.txt")))
+        }
+
+        fn put(dir: &Path, version: &str) {
+            std::fs::create_dir_all(dir.join("_internal")).unwrap();
+            std::fs::write(dir.join(EXE_NAME), version).unwrap();
+            std::fs::write(dir.join("_internal").join("lib.txt"), version).unwrap();
+            std::fs::write(dir.join("_internal").join(format!("only-{version}.txt")), version).unwrap();
+        }
+
+        fn fake() -> Fake {
+            let d = tempfile::tempdir().unwrap();
+            let paths = Paths::for_app(&d.path().join("Zoë 100% SCC"));
+            put(&paths.app_dir, "old");
+            std::fs::create_dir_all(paths.app_dir.join("data")).unwrap();
+            std::fs::write(paths.app_dir.join("data").join("teams.json"), "mine").unwrap();
+            let new = paths.update_dir.join("v2").join("new");
+            put(&new, "newer");
+            Fake { _d: d, paths, new }
+        }
+
+        fn run(f: &Fake, text: String) {
+            let script = f.paths.update_dir.join("run.bat");
+            std::fs::write(&script, text).unwrap();
+            assert!(std::process::Command::new("cmd").arg("/c").arg(&script).status().unwrap().success());
+            assert!(f.paths.app_dir.join("started.txt").is_file(), "the app is started again");
+            assert_eq!(std::fs::read_to_string(f.paths.app_dir.join("data").join("teams.json")).unwrap(), "mine");
+        }
+
+        fn start(f: &Fake) -> String {
+            format!("echo yes> \"{}\\started.txt\"", bat(&f.paths.app_dir))
+        }
+
+        fn update(f: &Fake) {
+            // (no process has the number 4294967292)
+            run(f, update_script(&f.paths, &f.new, &[EXE_NAME.to_string()], "v1.0.1", 4294967292, &start(f)));
+        }
+
+        fn note(f: &Fake) -> String {
+            std::fs::read_to_string(f.paths.update_dir.join(FAILED_NOTE)).unwrap_or_default()
+        }
+
+        fn two(a: &str, b: &str) -> (String, String) {
+            (a.into(), b.into())
+        }
+
+        #[test]
+        fn update_then_go_back() {
+            let f = fake();
+            update(&f);
+            assert_eq!(version_of(&f.paths.app_dir), two("newer", "newer"));
+            assert!(!f.paths.app_dir.join("_internal").join("only-old.txt").exists());
+            assert_eq!(version_of(&f.paths.previous_dir), two("old", "old"));
+            assert_eq!(std::fs::read_to_string(f.paths.previous_dir.join(PREVIOUS_MARK)).unwrap().trim(), "v1.0.1");
+            assert_eq!(note(&f), "");
+            run(&f, go_back_script(&f.paths, 4294967292, &start(&f)));
+            assert_eq!(version_of(&f.paths.app_dir), two("old", "old"));
+            assert_eq!(note(&f), "");
+        }
+
+        #[test]
+        fn a_file_in_use_puts_the_old_version_back() {
+            let f = fake();
+            // (others may read it, not write it: like a program that's running)
+            let used = std::fs::OpenOptions::new().read(true).share_mode(1).open(f.paths.app_dir.join(EXE_NAME)).unwrap();
+            update(&f);
+            drop(used);
+            assert_eq!(version_of(&f.paths.app_dir), two("old", "old"));
+            assert!(f.paths.app_dir.join("_internal").join("only-old.txt").exists());
+            assert!(!f.paths.app_dir.join("_internal").join("only-newer.txt").exists());
+            assert!(note(&f).contains("v1.0.1 was put back"), "{}", note(&f));
+        }
+
+        #[test]
+        fn nothing_changes_when_the_old_version_cant_be_kept() {
+            let f = fake();
+            // (nobody else may even read it)
+            let used = std::fs::OpenOptions::new().read(true).share_mode(0).open(f.paths.app_dir.join("_internal").join("lib.txt")).unwrap();
+            update(&f);
+            drop(used);
+            assert_eq!(version_of(&f.paths.app_dir), two("old", "old"));
+            assert!(note(&f).contains("You still have v1.0.1"), "{}", note(&f));
+        }
     }
 }

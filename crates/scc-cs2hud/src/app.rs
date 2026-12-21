@@ -1169,13 +1169,14 @@ impl Cs2App {
         let host = scc_core::window::host().ok_or("The HUD over the game needs the SCC Broadcast Engine window (it isn't running with one)")?;
         let cfg = self.cfg();
         let mons = host.monitors();
-        let i = int(get(get(&cfg, "overlay_window"), "screen"), 0).max(0) as usize;
-        let rect = mons.get(i).or(mons.first()).copied();
+        let i = int(get(get(&cfg, "overlay_window"), "screen"), 0).max(0) ;
+        let rect = mons.get(i as usize).or(mons.first()).copied();
         host.open(scc_core::window::WindowSpec {
             id: OVERLAY_ID.into(),
             title: "SCC CS2 HUD - on top of the game".into(),
             url: format!("http://127.0.0.1:{}/overlay?window=1", self.port(&cfg)),
             rect,
+            screen: Some(i),
             size: (1920, 1080),
             overlay: true,
             click_through: true,
