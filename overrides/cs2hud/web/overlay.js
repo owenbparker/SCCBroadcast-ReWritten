@@ -237,6 +237,55 @@
     }
   }
 
+  // ------------------------------------------------------------------ economy + round history
+  const HOW = {
+    elimination: '<svg viewBox="0 0 24 24"><path d="M12 2a9 9 0 0 0-9 9c0 3 1.5 5.3 4 6.7V21h10v-3.3c2.5-1.4 4-3.7 4-6.7a9 9 0 0 0-9-9zM8.5 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>',
+    bomb: '<svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zm4 4v4h4v-4zM8 4h8v2H8z"/></svg>',
+    defuse: '<svg viewBox="0 0 24 24"><path d="M14.7 3.3 11 7l1.4 1.4-6.9 6.9-1.4-1.4L2.7 15.3l6 6 1.4-1.4-1.4-1.4 6.9-6.9L17 13l3.7-3.7z"/></svg>',
+    time: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.4l4 2.4-1 1.7-5-3V7z"/></svg>',
+  };
+  const money = (n) => "$" + Number(n || 0).toLocaleString("en-US");
+  function buyType(eq, n) {
+    const avg = n ? eq / n : 0;
+    return avg < 1500 ? "ECO" : avg < 3800 ? "FORCE BUY" : "FULL BUY";
+  }
+  function drawEcon() {
+    const el = $("#econ");
+    const ph = (S.round || {}).phase_name || (S.round || {}).phase;
+    const on = shown("econ") && S.status === "live" && ph === "freezetime";
+    el.classList.toggle("hidden", !on);
+    if (!on) return;
+    let html = '<div class="row">';
+    for (const [which, cls] of [["left", "l"], ["right", "r"]]) {
+      const { side, t } = team(which);
+      const ps = (S.players || []).filter((p) => p.side === side);
+      const cash = ps.reduce((a, p) => a + (p.money || 0), 0);
+      const eq = ps.reduce((a, p) => a + (p.equip_value || 0), 0);
+      const streak = Math.min(4, Math.max(0, (t.loss_streak || 0) - 1));
+      const bonus = 1400 + 500 * streak;
+      html += '<div class="team ' + cls + '" style="flex:1"><div class="cell"><b>' + money(cash) + '</b><small>Team money</small></div>' +
+        '<div class="cell"><b>' + money(eq) + '</b><small>Equipment</small></div>' +
+        '<div class="cell"><b>' + money(bonus) + '</b><small>Loss bonus</small></div><div class="buy">' + buyType(eq, ps.length) + "</div></div>";
+    }
+    html += "</div>";
+    const hist = S.history || [];
+    if (hist.length) {
+      const last = hist[hist.length - 1].round;
+      const total = Math.max(24, last <= 24 ? 24 : 24 + Math.ceil((last - 24) / 6) * 6);
+      const byR = {};
+      for (const h of hist) byR[h.round] = h;
+      let cells = "";
+      const from = total > 24 ? total - 11 : 1; // overtime: the last 12 slots
+      for (let r = from; r <= total; r++) {
+        if (r > from && (r === 13 || (r > 24 && (r - 25) % 3 === 0))) cells += '<div class="gap"></div>';
+        const h = byR[r];
+        cells += h ? '<div class="r ' + (h.winner === "left" ? "l" : "rr") + '">' + (HOW[h.how] || "") + "<i>" + r + "</i></div>" : '<div class="r none"><i>' + r + "</i></div>";
+      }
+      html += '<div class="hist">' + cells + "</div>";
+    }
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
+
   // ------------------------------------------------------------------ radar
   // Our own radar: the map picture from the game files (or one the user gave),
   // player dots moved smoothly between updates, the watched player's view,
@@ -411,6 +460,7 @@
     drawSide("right", "r");
     drawSpec();
     drawFeed();
+    drawEcon();
     tickClock();
     const mapName = (S.map || {}).name || "";
     if (mapName !== R.map) loadRadar(mapName);

@@ -65,7 +65,7 @@ pub fn defaults() -> Value {
         // followed through halftime; "swap" flips it.
         "sides": {"left": [], "right": [], "swap": false},
         // The overlay's parts, on or off (every overlay, this PC's window too).
-        "show": {"top": true, "sides": true, "spec": true, "feed": true, "radar": true},
+        "show": {"top": true, "sides": true, "spec": true, "feed": true, "radar": true, "econ": true},
         // The HUD over the game on this PC (Observer): open, which screen.
         "overlay_window": {"open": false, "screen": 0},
         // The SCC GFX Engine this HUD sends to (scc_shared::enginelink).

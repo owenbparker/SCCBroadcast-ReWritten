@@ -98,6 +98,9 @@ pub struct Cs2App {
     /// HLAE mode's WebSocket server (the script in CS2 connects to it).
     hlae: Mutex<Option<crate::hlae::Bridge>>,
     hlae_token: Arc<Mutex<String>>,
+    /// (map, round -> "left"/"right" that won it), noted as each round ends
+    /// (so halftime side changes don't move past rounds).
+    round_log: Mutex<(String, std::collections::BTreeMap<i64, String>)>,
 }
 
 fn obj(v: Value) -> Value {
@@ -154,6 +157,7 @@ impl Cs2App {
                 radar: crate::radar::Radar::new(&data_dir),
                 radar_cache: Mutex::new(Default::default()),
                 hlae: Mutex::new(None),
+                round_log: Mutex::new(Default::default()),
                 hlae_token: Arc::new(Mutex::new(String::new())),
                 data_dir,
                 web_dir,
@@ -227,6 +231,7 @@ impl Cs2App {
             self.remember_players(&fed.new_players);
         }
         self.capture_lineups(false);
+        self.note_rounds();
         self.changes.bump();
         let fields = self.engine_fields().to_string();
         let mut sent = self.sent_fields.lock();
@@ -524,6 +529,53 @@ impl Cs2App {
         json!({"left": l, "right": r, "how": how})
     }
 
+    /// Notes the screen side that won each round seen ending.
+    fn note_rounds(&self) {
+        let m = self.live();
+        let map = s(&m["map"]["name"]);
+        let sides = self.sides(&m);
+        let mut log = self.round_log.lock();
+        if log.0 != map {
+            *log = (map, Default::default());
+        }
+        let last = m["map"]["round"].as_i64().unwrap_or(0);
+        for w in m["round_wins"].as_array().cloned().unwrap_or_default() {
+            let r = w["round"].as_i64().unwrap_or(0);
+            // Only the round that just ended is sure to be on today's sides.
+            if r >= last && r > 0 && !log.1.contains_key(&r) {
+                let screen = if s(&sides["left"]) == s(&w["side"]) { "left" } else { "right" };
+                log.1.insert(r, screen.into());
+            }
+        }
+    }
+
+    /// Each finished round: `{round, winner: left|right, how, half}`. Rounds
+    /// ended before the HUD saw them are put by halves (MR12, overtime MR3).
+    pub fn round_history(&self, m: &Value, sides: &Value) -> Value {
+        fn half(r: i64) -> i64 {
+            if r <= 12 { 0 } else if r <= 24 { 1 } else { 2 + (r - 25) / 3 }
+        }
+        let now = m["round"]["number"].as_i64().unwrap_or(1);
+        let log = self.round_log.lock();
+        let list: Vec<Value> = m["round_wins"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|w| {
+                let r = w["round"].as_i64().unwrap_or(0);
+                let winner = log.1.get(&r).cloned().unwrap_or_else(|| {
+                    let same = half(r) % 2 == half(now) % 2;
+                    let left_side = s(&sides["left"]);
+                    let left_then = if same { left_side } else if left_side == "ct" { "t".into() } else { "ct".into() };
+                    if left_then == s(&w["side"]) { "left".into() } else { "right".into() }
+                });
+                json!({"round": r, "winner": winner, "how": w["how"], "side": w["side"], "half": half(r)})
+            })
+            .collect();
+        Value::Array(list)
+    }
+
     /// Takes the lineups (who is on each Global side) from the game now:
     /// by force, or by itself once a live map has players on both sides and
     /// no lineups are kept yet.
@@ -558,6 +610,7 @@ impl Cs2App {
         let mut m = self.live();
         let cfg = self.cfg();
         m["sides"] = self.sides(&m);
+        m["history"] = self.round_history(&m, &m["sides"]);
         m["global"] = json!({"left": get(&cfg, "left"), "right": get(&cfg, "right")});
         m["show"] = get(&cfg, "show").clone();
         m
@@ -1187,7 +1240,7 @@ impl Cs2App {
                 "/api/radar/picture" => self.radar_picture(&s(get(&body, "map")), &s(get(&body, "level")), &s(get(&body, "data"))),
                 "/api/show" => {
                     let mut c = Map::new();
-                    for k in ["top", "sides", "spec", "feed", "radar"] {
+                    for k in ["top", "sides", "spec", "feed", "radar", "econ"] {
                         if let Some(v) = body.get(k) {
                             c.insert(k.into(), json!(truthy(v)));
                         }

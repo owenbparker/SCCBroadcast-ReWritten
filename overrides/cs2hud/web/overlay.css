@@ -120,3 +120,21 @@ i { font-style: normal; }
 #radar .lvl { position: absolute; left: 10px; bottom: 8px; display: none; }
 #radar .lvl i { font: 700 11px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: var(--gold); text-transform: uppercase; background: rgba(13,18,26,.9); padding: 4px 7px; border-radius: 4px; }
 #radar.levels .lvl { display: block; }
+
+/* ------------------------------------------------------------ economy + round history (buy time) */
+#econ { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); width: 932px; display: flex; flex-direction: column; gap: 6px; }
+#econ .row { display: flex; gap: 6px; }
+#econ .team { display: flex; align-items: stretch; height: 58px; background: rgba(17,24,35,.94); border-radius: 6px; overflow: hidden; }
+#econ .team.l { border-left: 4px solid var(--left); } #econ .team.r { border-right: 4px solid var(--right); flex-direction: row-reverse; }
+#econ .cell { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+#econ .team.r .cell { align-items: flex-end; }
+#econ .cell b { font: 30px/1 "S27 Tungsten", sans-serif; letter-spacing: .02em; }
+#econ .cell small { font: 700 11px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: #8b96a6; margin-top: 4px; text-transform: uppercase; }
+#econ .buy { width: 130px; display: grid; place-items: center; background: var(--cell); font: 700 14px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: var(--gold); }
+#econ .hist { display: flex; justify-content: center; gap: 3px; background: rgba(13,18,26,.92); border-radius: 6px; padding: 7px 10px; }
+#econ .hist .gap { width: 10px; }
+#econ .hist .r { width: 28px; height: 28px; border-radius: 4px; background: #1c2431; display: grid; place-items: center; position: relative; }
+#econ .hist .r svg { width: 16px; height: 16px; fill: #0d121a; }
+#econ .hist .r.l { background: var(--left); } #econ .hist .r.rr { background: var(--right); }
+#econ .hist .r i { position: absolute; bottom: -1px; right: 2px; font: 700 8px/1 "S27 Narrow", sans-serif; color: rgba(13,18,26,.7); }
+#econ .hist .r.none i { color: #5b6677; }
