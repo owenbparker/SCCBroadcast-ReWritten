@@ -16,6 +16,11 @@ pub fn data_dir() -> PathBuf {
 /// in this repository (`overrides/cs2hud/web`, copied to
 /// `_internal/apps/cs2hud/web` by tools/collect_resources.py); running from
 /// cargo they're read from the repository.
+/// The bundled HLAE (next to the pages: _internal/apps/cs2hud/hlae).
+pub fn bundled_hlae() -> PathBuf {
+    web_dir().join("..").join("hlae")
+}
+
 pub fn web_dir() -> PathBuf {
     let installed = scc_core::paths::part_web(FOLDER);
     if installed.is_dir() {
@@ -35,6 +40,9 @@ pub fn defaults() -> Value {
         "allow_network": false,
         // The token CS2 sends with its game data (made on first start; in the GSI file).
         "gsi_token": "",
+        // HLAE mode: CS2 started through HLAE (bundled, or `path` = the user's
+        // HLAE folder) for the game's own kill events and a smooth radar.
+        "hlae": {"on": false, "path": ""},
         "cs2": {
             // CS2's folder when it isn't found by itself ("" = find it through Steam).
             "path": "",

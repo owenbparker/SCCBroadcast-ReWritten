@@ -95,6 +95,9 @@ pub struct Cs2App {
     /// The radar's map data (numbers + pictures), per map, read once.
     pub radar: crate::radar::Radar,
     radar_cache: Mutex<std::collections::HashMap<String, Value>>,
+    /// HLAE mode's WebSocket server (the script in CS2 connects to it).
+    hlae: Mutex<Option<crate::hlae::Bridge>>,
+    hlae_token: Arc<Mutex<String>>,
 }
 
 fn obj(v: Value) -> Value {
@@ -150,6 +153,8 @@ impl Cs2App {
                 recorder: Arc::new(Recorder::new(data_dir.join("recordings"))),
                 radar: crate::radar::Radar::new(&data_dir),
                 radar_cache: Mutex::new(Default::default()),
+                hlae: Mutex::new(None),
+                hlae_token: Arc::new(Mutex::new(String::new())),
                 data_dir,
                 web_dir,
                 tracker: Mutex::new(Tracker::new()),
@@ -205,8 +210,10 @@ impl Cs2App {
     /// Takes one update into the game state (from CS2 or a playback).
     pub fn feed(self: &Arc<Self>, body: &Value, t: f64) {
         let (fed, first) = {
+            let hlae = self.hlae_connected();
             let mut tr = self.tracker.lock();
             let first = tr.updates == 0;
+            tr.hlae_kills = hlae;
             (tr.feed(body, t), first)
         };
         if first {
@@ -324,6 +331,15 @@ impl Cs2App {
                        None => "Not known yet (CS2 hasn't saved its video settings on this PC)".to_string(),
                    }}),
         ];
+        if truthy(get(get(&cfg, "hlae"), "on")) {
+            let h = self.hlae_state(&cfg);
+            let found = !h["found"].is_null();
+            checks.push(json!({"key": "hlae", "label": "HLAE (exact kill feed, smooth radar)", "ok": found && (h["connected"] == true || !running),
+                               "detail": if !found { "HLAE wasn't found: pick your HLAE folder, or turn HLAE mode off".to_string() }
+                                         else if h["connected"] == true { "Connected to CS2".to_string() }
+                                         else if running { "CS2 is running without the HLAE bridge: start CS2 with Launch CS2 (works on CSTV, demos and servers with tv_secure_bypass 1). The kill feed comes from game data meanwhile".to_string() }
+                                         else { "Launch CS2 starts it through HLAE".to_string() }}));
+        }
         if self.restart_needed.load(Ordering::SeqCst) && running {
             checks.push(json!({"key": "restart", "label": "Restart CS2", "ok": false,
                                "detail": "The files were installed while CS2 was open: CS2 reads them only when it starts"}));
@@ -348,7 +364,8 @@ impl Cs2App {
             "video": video.map(|(m, f)| json!({"mode": m, "file": f.display().to_string()})),
             "running": running,
             "console": {"port": netcon, "connected": self.console.connected()},
-            "launch_options": launch::options(netcon, &extra, false).join(" "),
+            "launch_options": launch::options(netcon, &extra, truthy(get(get(&cfg, "hlae"), "on"))).join(" "),
+            "hlae": self.hlae_state(&cfg),
             "status": status,
         })
     }
@@ -358,7 +375,17 @@ impl Cs2App {
         let cfg = self.cfg();
         let steam_dir = steam::steam_dir();
         let cs2 = self.cs2_dir(&cfg, steam_dir.as_deref()).ok_or("CS2 wasn't found: pick its folder first")?;
-        let written = cfgfiles::install(&steam::cfg_dir(&cs2), self.port(&cfg), &s(get(&cfg, "gsi_token"))).map_err(|e| e.to_string())?;
+        let mut written = cfgfiles::install(&steam::cfg_dir(&cs2), self.port(&cfg), &s(get(&cfg, "gsi_token"))).map_err(|e| e.to_string())?;
+        if truthy(get(get(&cfg, "hlae"), "on")) {
+            let dir = steam::cfg_dir(&cs2);
+            let js = dir.join(crate::hlae::SCRIPT_FILE);
+            for (path, text) in [(js.clone(), crate::hlae::script(&s(get(&cfg, "gsi_token")))), (dir.join(crate::hlae::CFG_FILE), crate::hlae::cfg(&js))] {
+                if std::fs::read_to_string(&path).ok().as_deref() != Some(text.as_str()) {
+                    scc_core::safefile::write_text(&path, &text, true).map_err(|e| e.to_string())?;
+                    written.push(path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string());
+                }
+            }
+        }
         if written.is_empty() {
             return Ok("The files were already up to date".into());
         }
@@ -382,10 +409,22 @@ impl Cs2App {
         let cfg = self.cfg();
         let steam_dir = steam::steam_dir();
         let cs2 = self.cs2_dir(&cfg, steam_dir.as_deref());
-        let args = launch::options(self.netcon_port(&cfg), &s(get(get(&cfg, "cs2"), "launch_options")), false);
+        let hlae_on = truthy(get(get(&cfg, "hlae"), "on"));
+        let mut args = launch::options(self.netcon_port(&cfg), &s(get(get(&cfg, "cs2"), "launch_options")), hlae_on);
         let steam_exe = steam_dir.as_deref().map(steam::steam_exe);
         let exe = cs2.as_deref().map(steam::cs2_exe);
-        let msg = launch::launch(steam_exe.as_deref(), exe.as_deref(), &args)?;
+        let msg = if hlae_on {
+            let dir = self.hlae_dir(&cfg).ok_or("HLAE mode is on but HLAE wasn't found (turn it off, or pick your HLAE folder)")?;
+            let cs2_exe = exe.filter(|e| e.is_file()).ok_or("cs2.exe wasn't found: set CS2's folder under Setup")?;
+            args.push("+exec".into());
+            args.push(crate::hlae::CFG_FILE.trim_end_matches(".cfg").into());
+            let hl = crate::hlae::exe_in(&dir).unwrap_or_default();
+            let a = crate::hlae::launch_args(&dir, &cs2_exe, &args);
+            std::process::Command::new(&hl).current_dir(&dir).args(&a).spawn().map_err(|e| format!("Couldn't start HLAE: {e}"))?;
+            format!("Starting CS2 through HLAE with {}", args.join(" "))
+        } else {
+            launch::launch(steam_exe.as_deref(), exe.as_deref(), &args)?
+        };
         *self.running.lock() = (true, monotonic());
         self.log.info(&msg);
         Ok(msg)
@@ -525,6 +564,79 @@ impl Cs2App {
     }
 
     // --- the HUD over the game on this PC ----------------------------------------------
+
+    // --- HLAE mode ------------------------------------------------------------------------
+
+    pub fn hlae_dir(&self, cfg: &Value) -> Option<PathBuf> {
+        let typed = s(get(get(cfg, "hlae"), "path"));
+        let dirs = if typed.is_empty() { vec![crate::config::bundled_hlae()] } else { vec![PathBuf::from(typed)] };
+        dirs.into_iter().find(|d| crate::hlae::exe_in(d).is_some())
+    }
+
+    pub fn hlae_connected(&self) -> bool {
+        self.hlae.lock().as_ref().map(|b| b.stats.connected.load(Ordering::Relaxed)).unwrap_or(false)
+    }
+
+    /// Starts the bridge's WebSocket server (once).
+    pub fn start_hlae_bridge(self: &Arc<Self>) {
+        let mut slot = self.hlae.lock();
+        if slot.is_some() {
+            return;
+        }
+        *self.hlae_token.lock() = s(get(&self.cfg(), "gsi_token"));
+        let w = Arc::downgrade(self);
+        let cb: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(move |m: Value| {
+            if let Some(a) = w.upgrade() {
+                a.on_hlae(m);
+            }
+        });
+        match crate::hlae::Bridge::start(crate::hlae::PORT, self.hlae_token.clone(), cb) {
+            Ok(b) => *slot = Some(b),
+            Err(e) => self.log.warn(format!("HLAE bridge couldn't start on port {}: {}", crate::hlae::PORT, e)),
+        }
+    }
+
+    fn on_hlae(&self, m: Value) {
+        let t = monotonic();
+        match m["type"].as_str().unwrap_or("") {
+            "hello" => {
+                self.tracker.lock().hlae_kills = true;
+                self.log.info("HLAE: CS2's bridge connected (exact kill feed + smooth radar)");
+            }
+            "pos" => {
+                if let Some(ps) = m["players"].as_array() {
+                    self.tracker.lock().set_positions(ps, t);
+                    self.changes.bump();
+                }
+            }
+            "event" => {
+                let kill = {
+                    let tr = self.tracker.lock();
+                    crate::hlae::kill_from_event(&m, &|id| tr.side_of(id))
+                };
+                if let Some(k) = kill {
+                    let mut tr = self.tracker.lock();
+                    tr.hlae_kills = true;
+                    tr.add_kill(k, t);
+                    drop(tr);
+                    self.changes.bump();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub fn hlae_state(&self, cfg: &Value) -> Value {
+        let dir = self.hlae_dir(cfg);
+        let b = self.hlae.lock();
+        let (conn, msgs, last) = b
+            .as_ref()
+            .map(|b| (b.stats.connected.load(Ordering::Relaxed), b.stats.messages.load(Ordering::Relaxed), *b.stats.last.lock()))
+            .unwrap_or((false, 0, 0.0));
+        json!({"on": truthy(get(get(cfg, "hlae"), "on")), "path": s(get(get(cfg, "hlae"), "path")),
+               "found": dir.as_ref().map(|d| d.display().to_string()), "bundled": s(get(get(cfg, "hlae"), "path")).is_empty(),
+               "connected": conn, "messages": msgs, "age": if last > 0.0 { json!(((monotonic() - last) * 10.0).round() / 10.0) } else { Value::Null }})
+    }
 
     // --- the radar's map data ------------------------------------------------------------
 
@@ -769,6 +881,7 @@ impl Cs2App {
             },
             2.0,
         ));
+        self.start_hlae_bridge();
         // (files installed before: kept up to date with this port and token)
         let cfg = self.cfg();
         if let Some(cs2) = self.cs2_dir(&cfg, steam::steam_dir().as_deref()) {
@@ -1050,6 +1163,25 @@ impl Cs2App {
                     self.changes.bump();
                     self.engine.send_now();
                     Ok(self.state())
+                }
+                "/api/hlae" => {
+                    let mut c = Map::new();
+                    if let Some(v) = body.get("on") {
+                        c.insert("on".into(), json!(truthy(v)));
+                    }
+                    if let Some(v) = body.get("path") {
+                        let p = s(v).trim().to_string();
+                        if !p.is_empty() && crate::hlae::exe_in(std::path::Path::new(&p)).is_none() {
+                            return Err(format!("No HLAE.exe in {p}"));
+                        }
+                        c.insert("path".into(), json!(p));
+                    }
+                    self.config.update(&json!({"hlae": c})).map_err(|e| e.to_string())?;
+                    if truthy(get(get(&self.cfg(), "hlae"), "on")) {
+                        let _ = self.install_files();
+                    }
+                    self.changes.bump();
+                    Ok(json!({"setup": self.setup(), "hlae": self.hlae_state(&self.cfg())}))
                 }
                 "/api/radar/refresh" => Ok(self.radar_refresh(&s(get(&body, "map")))),
                 "/api/radar/picture" => self.radar_picture(&s(get(&body, "map")), &s(get(&body, "level")), &s(get(&body, "data"))),

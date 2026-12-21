@@ -381,6 +381,9 @@
       const tags = [];
       if (k.blind) tags.push("<em>BLIND</em>");
       if (k.smoke) tags.push("<em>SMOKE</em>");
+      if (k.noscope) tags.push("<em>NOSCOPE</em>");
+      if (k.wallbang) tags.push("<em>WALL</em>");
+      if (k.inair) tags.push("<em>AIR</em>");
       if (k.headshot) tags.push("<em>HS</em>");
       if (k.teamkill) tags.push("<em>TEAM</em>");
       const killer = k.killer

@@ -2843,6 +2843,7 @@ dependencies = [
  "scc-core",
  "scc-shared",
  "serde_json",
+ "sha1",
  "tempfile",
  "texture2ddecoder",
  "windows 0.62.2",

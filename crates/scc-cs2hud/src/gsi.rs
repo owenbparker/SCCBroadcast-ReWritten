@@ -152,6 +152,11 @@ pub struct Tracker {
     /// The kill feed, newest last.
     kills: VecDeque<Value>,
     kill_id: u64,
+    /// HLAE sends the game's own kill events: the kills worked out from the
+    /// stats are then left out (they'd show twice).
+    pub hlae_kills: bool,
+    /// steamid -> (position, forward, when) from HLAE, ~20 a second.
+    hlae_pos: HashMap<String, (Value, Value, f64)>,
 }
 
 /// What a player had at the last update.
@@ -192,6 +197,7 @@ impl Tracker {
             self.map_name = name;
             self.dmg.clear();
             self.kills.clear();
+            self.hlae_pos.clear();
         }
         // (round damage, kept per round so the average holds after the round ends)
         let played = num(get(map, "round"));
@@ -311,6 +317,9 @@ impl Tracker {
                 }));
             }
         }
+        if self.hlae_kills {
+            return Vec::new();
+        }
         for k in &out {
             self.kills.push_back(k.clone());
         }
@@ -318,6 +327,38 @@ impl Tracker {
             self.kills.pop_front();
         }
         out
+    }
+
+    /// A kill from HLAE (the game's own player_death event).
+    pub fn add_kill(&mut self, mut k: Value, t: f64) -> Value {
+        self.kill_id += 1;
+        k["id"] = json!(self.kill_id);
+        k["t"] = json!(t);
+        k["round"] = json!(num(get(get(&self.raw, "map"), "round")));
+        self.kills.push_back(k.clone());
+        while self.kills.len() > KEEP_KILLS {
+            self.kills.pop_front();
+        }
+        k
+    }
+
+    /// The side ("ct"/"t") of a player at the last update.
+    pub fn side_of(&self, steamid: &str) -> String {
+        self.prev.get(steamid).map(|p| p.side.clone()).unwrap_or_default()
+    }
+
+    /// Player positions from HLAE: `[{steamid, x, y, z, yaw, pitch}]`.
+    pub fn set_positions(&mut self, players: &[Value], t: f64) {
+        for p in players {
+            let id = s(get(p, "steamid"));
+            if id.is_empty() {
+                continue;
+            }
+            let f = |k: &str| get(p, k).as_f64().unwrap_or(0.0);
+            let (yaw, pitch) = (f("yaw").to_radians(), f("pitch").to_radians());
+            let fwd = json!([(yaw.cos() * pitch.cos() * 100.0).round() / 100.0, (yaw.sin() * pitch.cos() * 100.0).round() / 100.0, (-pitch.sin() * 100.0).round() / 100.0]);
+            self.hlae_pos.insert(id, (json!([f("x"), f("y"), f("z")]), fwd, t));
+        }
     }
 
     /// The kill feed's last `n` kills, with their age in seconds.
@@ -378,6 +419,7 @@ impl Tracker {
                 let (ws, nades, active) = weapons(get(p, "weapons"));
                 let health = num(get(st, "health"));
                 let kills = num(get(ms, "kills"));
+                let fresh = self.hlae_pos.get(id.as_str()).filter(|h| now - h.2 < 1.0);
                 players.push(json!({
                     "steamid": id,
                     "name": s(get(p, "name")),
@@ -406,8 +448,8 @@ impl Tracker {
                     "grenades": nades,
                     "active": active,
                     "has_bomb": carrier == *id || get(p, "weapons").as_object().map(|w| w.values().any(|x| s(get(x, "name")) == "weapon_c4")).unwrap_or(false),
-                    "position": vec3(get(p, "position")),
-                    "forward": vec3(get(p, "forward")),
+                    "position": fresh.map(|h| h.0.clone()).unwrap_or_else(|| vec3(get(p, "position"))),
+                    "forward": fresh.map(|h| h.1.clone()).unwrap_or_else(|| vec3(get(p, "forward"))),
                 }));
             }
         }
@@ -477,6 +519,7 @@ impl Tracker {
         );
         out.insert("grenades".into(), Value::Array(grenades));
         out.insert("kills".into(), Value::Array(self.kills(now, 10)));
+        out.insert("kills_from".into(), json!(if self.hlae_kills { "hlae" } else { "game" }));
         Value::Object(out)
     }
 

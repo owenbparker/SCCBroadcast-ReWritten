@@ -143,6 +143,15 @@
     <p class="note" id="console-note"></p>
   </section>
   <section data-page="setup">
+    <h2>HLAE mode</h2>
+    <label class="toggle"><input type="checkbox" id="hlae-on"> Start CS2 through HLAE</label>
+    <p class="note" style="margin-top:4px">Gives the game's own kill feed (weapon, headshot, wallbang, no-scope, through smoke, blind) and a smooth radar. CS2 starts with <code>-insecure</code>: that works on CSTV, in demos and on servers with <code>tv_secure_bypass 1</code>, not on Valve matchmaking or FACEIT servers as a player. Without it the HUD works out the kill feed from game data.</p>
+    <label for="hlae-path">HLAE folder (leave empty for the HLAE that comes with the app)</label>
+    <div class="row"><input id="hlae-path" placeholder="C:\HLAE"><button id="hlae-save" style="flex:0 0 auto">Save</button></div>
+    <div id="hlae-state" class="note"></div>
+    <div class="msg" id="hlae-msg"></div>
+  </section>
+  <section data-page="setup">
     <h2>Setup</h2>
     <label for="cs2-path">CS2 folder (leave empty to find it through Steam)</label>
     <div class="row"><input id="cs2-path" placeholder="…\steamapps\common\Counter-Strike Global Offensive"><button id="save-path" style="flex:0 0 auto">Save</button></div>

@@ -27,6 +27,7 @@ const STATUS = {
 };
 function renderSetup(s) {
   setup = s;
+  renderHlae(s.hlae);
   $("checks").innerHTML = s.checks.map(c => {
     const cls = c.ok === true ? "ok" : c.ok === false ? "bad" : "unknown";
     const mark = c.ok === true ? "✓" : c.ok === false ? "!" : "?";
@@ -39,6 +40,17 @@ function renderSetup(s) {
   $("console-note").textContent = s.console.connected ? `Connected to CS2's console (port ${s.console.port}).`
     : `Not connected: CS2 opens its console on port ${s.console.port} when started with Launch CS2.`;
 }
+function renderHlae(h) {
+  if (!h) return;
+  if (document.activeElement !== $("hlae-on")) $("hlae-on").checked = !!h.on;
+  if (document.activeElement !== $("hlae-path") && !$("hlae-path").dataset.typed) $("hlae-path").value = h.path || "";
+  $("hlae-state").innerHTML = !h.found ? (h.bundled ? "The HLAE that comes with the app wasn't found: pick your HLAE folder." : "No HLAE.exe in that folder.")
+    : `HLAE: ${esc(h.found)}<br>${h.connected ? `<b style="color:var(--ok,#5fd38d)">Connected to CS2</b> · ${h.messages} messages` : "Not connected (CS2 started through HLAE connects by itself)"}`;
+}
+$("hlae-on").onchange = async () => { const d = await post("/api/hlae", { on: $("hlae-on").checked }); say($("hlae-msg"), d, $("hlae-on").checked ? "HLAE mode on: Launch CS2 starts it through HLAE" : "HLAE mode off"); if (!d.error) { renderHlae(d.hlae); renderSetup(d.setup); } };
+$("hlae-path").oninput = () => { $("hlae-path").dataset.typed = "1"; };
+$("hlae-save").onclick = async () => { const d = await post("/api/hlae", { path: $("hlae-path").value.trim() }); say($("hlae-msg"), d, "Saved"); delete $("hlae-path").dataset.typed; if (!d.error) { renderHlae(d.hlae); renderSetup(d.setup); } };
+
 async function loadSetup() {
   try { renderSetup(await (await fetch("/api/setup")).json()); } catch (e) {}
 }

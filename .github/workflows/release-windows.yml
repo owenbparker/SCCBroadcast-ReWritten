@@ -125,6 +125,32 @@ jobs:
           Copy-Item README.md $app\
           Set-Content $app\version.txt $env:SCCBE_VERSION -NoNewline
 
+      - name: Bundle HLAE (CS2 HUD's HLAE mode; advancedfx.org, MIT)
+        # (the newest HLAE release into _internal\apps\cs2hud\hlae; a failed download only warns: the HUD then asks for the user's HLAE folder)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dest = "dist\SCCBroadcastEngine\_internal\apps\cs2hud\hlae"
+          try {
+            $rel = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN"; "User-Agent" = "scc-build" } https://api.github.com/repos/advancedfx/advancedfx/releases/latest
+            $asset = $rel.assets | Where-Object { $_.name -match '^hlae_.*\.zip$' } | Select-Object -First 1
+            if (-not $asset) { throw "no hlae_*.zip in $($rel.tag_name)" }
+            Invoke-WebRequest -Headers @{ "User-Agent" = "scc-build" } $asset.browser_download_url -OutFile hlae.zip
+            New-Item -ItemType Directory -Force $dest | Out-Null
+            Expand-Archive hlae.zip -DestinationPath $dest -Force
+            # (some zips have one folder inside: move its files up)
+            if (-not (Test-Path "$dest\HLAE.exe")) {
+              $inner = Get-ChildItem $dest -Directory | Where-Object { Test-Path "$($_.FullName)\HLAE.exe" } | Select-Object -First 1
+              if ($inner) { Get-ChildItem $inner.FullName | Move-Item -Destination $dest; Remove-Item $inner.FullName -Recurse }
+            }
+            if (-not (Test-Path "$dest\HLAE.exe") -or -not (Test-Path "$dest\x64\AfxHookSource2.dll")) { throw "HLAE.exe / x64\AfxHookSource2.dll not in the zip" }
+            Write-Host "Bundled HLAE $($rel.tag_name)"
+          } catch {
+            Write-Host "::warning::HLAE wasn't bundled: $_"
+            if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+          }
+
       - name: Smoke test the built app (every ported part starts and serves its pages)
         shell: pwsh
         run: |

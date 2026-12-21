@@ -110,6 +110,10 @@ impl Vpk {
         self.files.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
     /// File names starting with `prefix` (lower case).
     pub fn list(&self, prefix: &str) -> Vec<String> {
         let p = prefix.to_ascii_lowercase();

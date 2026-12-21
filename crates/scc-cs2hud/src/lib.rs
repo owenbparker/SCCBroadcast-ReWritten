@@ -14,6 +14,7 @@ pub mod cfgfiles;
 pub mod config;
 pub mod console;
 pub mod gsi;
+pub mod hlae;
 pub mod launch;
 pub mod radar;
 pub mod record;

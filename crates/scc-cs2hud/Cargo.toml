@@ -18,6 +18,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-decode"] }
 ruzstd = "0.9"
 base64 = "0.22"
+sha1 = "0.10"
 texture2ddecoder = "0.1"
 
 [target.'cfg(windows)'.dependencies]
