@@ -194,6 +194,9 @@ pub struct Series {
     pub cleared: bool,
     /// the fields kept for the stats while cleared
     pub stats: Option<Map<String, Value>>,
+    /// The last game that ended, for the GFX Engine to save ("game_end",
+    /// see scc-gfxengine's gamelog.rs).
+    pub game_end: Option<Value>,
     last_score: Option<(i64, i64)>,
     won_score: Option<(i64, i64)>,
     pub low: Option<(f64, (i64, i64))>,
@@ -221,6 +224,7 @@ impl Series {
             won_at: 0.0,
             cleared: false,
             stats: None,
+            game_end: None,
             last_score: None,
             won_score: None,
             low: None,
@@ -486,6 +490,12 @@ impl Series {
     fn map_won(&mut self, winner: &str, score: (i64, i64), fields: &Map<String, Value>) {
         self.timeouts_back();
         let cfg = self.cfg();
+        let at = now();
+        // (as it was: the teams, the map and the sides can all change after)
+        let map = get(&cfg, "maps").as_array().and_then(|m| m.get(int0(get(&cfg, "current_map")).max(0) as usize)).map(|m| s(get(m, "name"))).unwrap_or_default();
+        self.game_end = Some(json!({"key": format!("{:.0}", at), "at": at, "map": map, "mode": "", "winner": winner,
+            "score": {"left": score.0, "right": score.1},
+            "teams": {"left": get(get(&cfg, "left"), "name"), "right": get(get(&cfg, "right"), "name")}, "fields": fields}));
         let mut maps: Vec<Value> = get(&cfg, "maps").as_array().cloned().unwrap_or_default();
         let i = int0(get(&cfg, "current_map"));
         let ok = i >= 0 && (i as usize) < maps.len();

@@ -52,6 +52,9 @@ pub struct HudApp {
     pub changes: Signal,
     pub heroes: Arc<heroes::Pictures>,
     pub engine: Arc<EngineLink>,
+    /// The last game that ended, for the GFX Engine to save ("game_end",
+    /// see scc-gfxengine's gamelog.rs).
+    game_end: Mutex<Option<Value>>,
     pub stopped: AtomicBool,
     pub browser_watch: Mutex<Option<WatchStop>>,
     /// `scoreboard.read_bytes` (tests put a stand-in here).
@@ -154,6 +157,7 @@ impl HudApp {
                 role: Mutex::new(None),
                 server: Mutex::new(None),
                 builder: Mutex::new(None),
+                game_end: Mutex::new(None),
                 changes: Signal::new(),
                 heroes: heroes::Pictures::new(dirs.heroes(), log.clone()),
                 engine: EngineLink::start(opts),
@@ -199,6 +203,9 @@ impl HudApp {
         self.update(json!({"map_bans": {"results": results}}))?;
         let after = maps::series(&self.cfg());
         if delta > 0 && truthy(&before["current"]) {
+            self.map_ended(&before, side);
+        }
+        if delta > 0 && truthy(&before["current"]) {
             let what = if side == "draw" { "drawn".to_string() } else { format!("won by {}", py_str(&cfg[side]["name"])) };
             let m = before["maps"].as_array().and_then(|a| a.iter().find(|x| x["no"] == before["current"]).cloned());
             let name = m.as_ref().map(|m| text(&m["map"])).unwrap_or_default();
@@ -217,6 +224,22 @@ impl HudApp {
         }
         self.changed();
         Ok(())
+    }
+
+    /// A map ended (`winner`: "" when only the Workshop log says so yet), for
+    /// the GFX Engine to save. The log's end and the result clicked in after
+    /// it are the same map's.
+    fn map_ended(&self, series: &Value, winner: &str) {
+        let now = scc_core::util::now();
+        let map = series["maps"].as_array().and_then(|a| a.iter().find(|m| m["no"] == series["current"]).cloned()).unwrap_or(json!({}));
+        let mut end = self.game_end.lock();
+        if let Some(e) = end.as_mut() {
+            if e["winner"] == "" && now - e["at"].as_f64().unwrap_or(0.0) < 1200.0 {
+                e["winner"] = json!(winner);
+                return;
+            }
+        }
+        *end = Some(json!({"key": format!("{:.0}", now), "at": now, "map": text(get(&map, "map")), "mode": text(get(&map, "mode")), "winner": winner}));
     }
 
     // --- post-game stats --------------------------------------------------------
@@ -413,6 +436,8 @@ impl HudApp {
                             let key: Option<Key> = m.as_ref().filter(|m| m["ended"] == true).map(|m| (p.clone(), py_str(&m["map"]), m["score"].to_string()));
                             if key.is_some() && done.is_some() && done.as_ref() != Some(&key) {
                                 app.read_workshop_log(None, "")?;
+                                app.map_ended(&maps::series(&app.cfg()), "");
+                                app.engine.send_now();
                             }
                             if key.is_some() || done.is_none() {
                                 // (a map already over when this started isn't read)
@@ -459,6 +484,9 @@ impl HudApp {
         let _ = self.update(json!({"left": cfg["right"], "right": cfg["left"],
                                    "map_bans": {"team_a": team_a, "results": results},
                                    "stats": {"left": cur["right"], "right": cur["left"]}}));
+        if let Some(e) = self.game_end.lock().as_mut() {
+            e["winner"] = flip(&e["winner"]);
+        }
         let n = text(&cfg["right"]["name"]);
         self.log.info(format!("Sides swapped: {} on the left", if n.is_empty() { "right team".into() } else { n }));
         self.changed();
@@ -695,7 +723,16 @@ impl HudApp {
         let hud = json!({"port": self.port(), "network": truthy(get(&cfg, "allow_network")),
                          "graphics": [{"id": "overlay", "name": "Overlay", "path": "/overlay", "kind": "overlay"},
                                       {"id": "map-bans", "name": "Map bans", "path": "/map-bans?bg=0", "kind": "board", "backdrop": true}]});
-        Ok(json!({"fields": f, "series": series, "hud": hud}))
+        let mut out = json!({"fields": f, "series": series, "hud": hud});
+        if let Some(mut end) = self.game_end.lock().clone() {
+            // (its scoreboard's often read after the result's clicked in: the
+            // stats as they are now, which the engine keeps unless they're the
+            // next map's)
+            end["teams"] = json!({"left": cfg["left"]["name"], "right": cfg["right"]["name"]});
+            end["fields"] = out["fields"].clone();
+            out["game_end"] = end;
+        }
+        Ok(out)
     }
 
     /// `_engine_apply_global(g, fetch)`: the GFX Engine's teams (names, short

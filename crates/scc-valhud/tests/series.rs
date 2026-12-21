@@ -106,7 +106,11 @@ fn a_won_map_and_the_next_agent_select() {
     assert_eq!(cfg["maps"][0]["winner"], "left");
     assert_eq!(cfg["maps"][0]["score"], json!({"left": 13, "right": 11}));
     assert_eq!(shown["players"][0]["name"], "Bolt");
+    // The GFX Engine saves it: the map's own score, winner and stats.
+    let end = t.series.game_end.clone().unwrap();
+    assert_eq!((&end["score"], &end["winner"], &end["fields"]["LEFT P1 K"]), (&json!({"left": 13, "right": 11}), &json!("left"), &json!(20)));
     t.watch(state(13, 11), &fields);
+    assert_eq!(t.series.game_end.as_ref().unwrap()["key"], end["key"]); // (one game)
     assert_eq!(t.get()["left"]["wins"], 1);
     t.series.won_at -= series::CLEAR_AFTER;
     let shown = t.watch(state(13, 11), &fmap(json!({"LEFT P1 K": 0})));
