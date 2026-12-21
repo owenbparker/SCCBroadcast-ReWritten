@@ -128,6 +128,8 @@ fn rate(times: &VecDeque<f64>, now: f64) -> f64 {
 /// What an update changed that the app acts on.
 #[derive(Default, Debug)]
 pub struct Fed {
+    /// Kills worked out from this update (the kill feed's new lines).
+    pub kills: Vec<Value>,
     /// A new map loaded (the observer cfg is run again).
     pub new_map: Option<String>,
     /// Players seen for the first time: (steamid, name).
@@ -145,7 +147,29 @@ pub struct Tracker {
     dmg: HashMap<String, BTreeMap<i64, i64>>,
     seen: HashMap<String, String>,
     pub updates: u64,
+    /// Each player as the last update had them (to see who killed whom).
+    prev: HashMap<String, Prev>,
+    /// The kill feed, newest last.
+    kills: VecDeque<Value>,
+    kill_id: u64,
 }
+
+/// What a player had at the last update.
+#[derive(Clone, Debug, Default)]
+struct Prev {
+    kills: i64,
+    deaths: i64,
+    assists: i64,
+    hs: i64,
+    side: String,
+    active: String,
+    flashed: i64,
+    smoked: i64,
+    name: String,
+}
+
+/// How many kills the feed keeps.
+pub const KEEP_KILLS: usize = 30;
 
 impl Tracker {
     pub fn new() -> Tracker {
@@ -167,6 +191,7 @@ impl Tracker {
             fed.new_map = Some(name.clone());
             self.map_name = name;
             self.dmg.clear();
+            self.kills.clear();
         }
         // (round damage, kept per round so the average holds after the round ends)
         let played = num(get(map, "round"));
@@ -185,8 +210,127 @@ impl Tracker {
                 }
             }
         }
+        fed.kills = self.find_kills(body, t);
         self.raw = body.clone();
         fed
+    }
+
+    /// The kills since the last update, worked out from the players' stats
+    /// (GSI sends no kill events): a player's deaths went up (the victim)
+    /// and an enemy's kills went up (the killer), with the killer's weapon
+    /// out at the last update, a headshot when their round headshots went
+    /// up, and the assister (assists up, on the killer's side). Two kills in
+    /// one update are paired by side; a death with no killer is the world's
+    /// (fall, bomb, suicide).
+    fn find_kills(&mut self, body: &Value, t: f64) -> Vec<Value> {
+        let Some(all) = get(body, "allplayers").as_object() else { return Vec::new() };
+        let mut now: HashMap<String, Prev> = HashMap::new();
+        for (id, p) in all {
+            let st = get(p, "state");
+            let ms = get(p, "match_stats");
+            let (_, _, active) = weapons(get(p, "weapons"));
+            now.insert(
+                id.clone(),
+                Prev {
+                    kills: num(get(ms, "kills")),
+                    deaths: num(get(ms, "deaths")),
+                    assists: num(get(ms, "assists")),
+                    hs: num(get(st, "round_killhs")),
+                    side: s(get(p, "team")).to_lowercase(),
+                    active,
+                    flashed: num(get(st, "flashed")),
+                    smoked: num(get(st, "smoked")),
+                    name: s(get(p, "name")),
+                },
+            );
+        }
+        let prev = std::mem::replace(&mut self.prev, now);
+        if prev.is_empty() {
+            return Vec::new();
+        }
+        let up = |f: fn(&Prev) -> i64| -> Vec<(String, i64)> {
+            let mut v: Vec<(String, i64)> = self
+                .prev
+                .iter()
+                .filter_map(|(id, n)| prev.get(id).map(|o| (id.clone(), f(n) - f(o))))
+                .filter(|(_, d)| *d > 0 && *d < 6)
+                .collect();
+            v.sort();
+            v
+        };
+        // (a new map or a restart: stats went down, nothing to compare)
+        if self.prev.iter().any(|(id, n)| prev.get(id).map(|o| n.deaths < o.deaths || n.kills < o.kills - 1).unwrap_or(false)) {
+            return Vec::new();
+        }
+        let mut killers = up(|p| p.kills);
+        let mut assisters = up(|p| p.assists);
+        let hs = up(|p| p.hs);
+        let mut out = Vec::new();
+        for (victim, d) in up(|p| p.deaths) {
+            for _ in 0..d {
+                let vside = self.prev[&victim].side.clone();
+                let pick = killers
+                    .iter()
+                    .position(|(k, n)| *n > 0 && self.prev[k].side != vside)
+                    .or_else(|| killers.iter().position(|(k, n)| *n > 0 && *k != victim));
+                let killer = pick.map(|i| {
+                    killers[i].1 -= 1;
+                    killers[i].0.clone()
+                });
+                let assister = killer.as_ref().and_then(|k| {
+                    let kside = self.prev[k].side.clone();
+                    let i = assisters.iter().position(|(a, n)| *n > 0 && a != k && *a != victim && self.prev[a].side == kside)?;
+                    assisters[i].1 -= 1;
+                    Some(assisters[i].0.clone())
+                });
+                let who = |id: &str| {
+                    let p = &self.prev[id];
+                    json!({"steamid": id, "name": p.name, "side": p.side})
+                };
+                let (weapon, headshot, blind, smoke) = match &killer {
+                    Some(k) => {
+                        let before = prev.get(k).cloned().unwrap_or_default();
+                        let w = if before.active.is_empty() { self.prev[k].active.clone() } else { before.active.clone() };
+                        (w, hs.iter().any(|(h, _)| h == k), before.flashed > 0, before.smoked > 0 || prev.get(&victim).map(|v| v.smoked > 0).unwrap_or(false))
+                    }
+                    None => (String::from("world"), false, false, false),
+                };
+                self.kill_id += 1;
+                out.push(json!({
+                    "id": self.kill_id,
+                    "t": t,
+                    "round": num(get(get(body, "map"), "round")),
+                    "killer": killer.as_deref().map(who).unwrap_or(Value::Null),
+                    "victim": who(&victim),
+                    "assister": assister.as_deref().map(who).unwrap_or(Value::Null),
+                    "weapon": weapon,
+                    "headshot": headshot,
+                    "blind": blind,
+                    "smoke": smoke,
+                    "teamkill": killer.as_ref().map(|k| self.prev[k].side == self.prev[&victim].side).unwrap_or(false),
+                }));
+            }
+        }
+        for k in &out {
+            self.kills.push_back(k.clone());
+        }
+        while self.kills.len() > KEEP_KILLS {
+            self.kills.pop_front();
+        }
+        out
+    }
+
+    /// The kill feed's last `n` kills, with their age in seconds.
+    pub fn kills(&self, now: f64, n: usize) -> Vec<Value> {
+        self.kills
+            .iter()
+            .skip(self.kills.len().saturating_sub(n))
+            .map(|k| {
+                let mut k = k.clone();
+                k["age"] = json!(((now - k["t"].as_f64().unwrap_or(now)) * 10.0).round() / 10.0);
+                k
+            })
+            .collect()
     }
 
     /// Updates a second, now.
@@ -330,6 +474,7 @@ impl Tracker {
                    "countdown": float(get(bomb, "countdown"), 0.0)}),
         );
         out.insert("grenades".into(), Value::Array(grenades));
+        out.insert("kills".into(), Value::Array(self.kills(now, 10)));
         Value::Object(out)
     }
 
@@ -429,6 +574,39 @@ pub mod tests {
         t.feed(&sample(), 3.0);
         assert_eq!(t.status(4.0), "live");
         assert_eq!(t.status(3.0 + LOST_AFTER + 1.0), "lost");
+    }
+
+    #[test]
+    fn kill_feed_from_stats() {
+        let mut t = Tracker::new();
+        let mut b = sample();
+        t.feed(&b, 1.0);
+        // alpha (CT, M4 out) kills foxtrot (T) with a headshot; nobody assists
+        b["allplayers"]["76561198000000002"]["match_stats"]["kills"] = json!(12);
+        b["allplayers"]["76561198000000002"]["state"]["round_killhs"] = json!(2);
+        b["allplayers"]["76561198000000006"]["match_stats"]["deaths"] = json!(6);
+        b["allplayers"]["76561198000000006"]["state"]["health"] = json!(0);
+        let fed = t.feed(&b, 2.0);
+        assert_eq!(fed.kills.len(), 1);
+        let k = &fed.kills[0];
+        assert_eq!(k["killer"]["name"], "alpha");
+        assert_eq!(k["victim"]["name"], "foxtrot");
+        assert_eq!(k["weapon"], "m4a1_silencer");
+        assert_eq!(k["headshot"], true);
+        assert_eq!(k["teamkill"], false);
+        assert!(k["assister"].is_null());
+        // zulu (T) dies to the world (no kills went up)
+        b["allplayers"]["76561198000000010"]["match_stats"]["deaths"] = json!(8);
+        let fed = t.feed(&b, 3.0);
+        assert!(fed.kills[0]["killer"].is_null());
+        assert_eq!(fed.kills[0]["weapon"], "world");
+        let m = t.model(3.5);
+        assert_eq!(m["kills"].as_array().unwrap().len(), 2);
+        assert_eq!(m["kills"][0]["age"], 1.5);
+        // (a new map: the feed starts again)
+        b["map"]["name"] = json!("de_nuke");
+        t.feed(&b, 4.0);
+        assert!(t.model(4.0)["kills"].as_array().unwrap().is_empty());
     }
 
     #[test]

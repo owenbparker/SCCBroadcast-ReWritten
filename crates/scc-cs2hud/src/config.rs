@@ -50,8 +50,16 @@ pub fn defaults() -> Value {
         // The start screen: the role picked last, and whether to open it straight away.
         "start": {"last": "", "auto": false},
         // The match's two teams, as the GFX Engine's Global has them.
-        "left": {"name": "", "short": "", "color": ""},
-        "right": {"name": "", "short": "", "color": ""},
+        "left": {"name": "", "short": "", "color": "", "logo": ""},
+        "right": {"name": "", "short": "", "color": "", "logo": ""},
+        // Which CS2 team is Global's left team: "lineups" are the players
+        // (Steam IDs) on each Global side, taken when the map goes live and
+        // followed through halftime; "swap" flips it.
+        "sides": {"left": [], "right": [], "swap": false},
+        // The overlay's parts, on or off (every overlay, this PC's window too).
+        "show": {"top": true, "sides": true, "spec": true, "feed": true},
+        // The HUD over the game on this PC (Observer): open, which screen.
+        "overlay_window": {"open": false, "screen": 0},
         // The SCC GFX Engine this HUD sends to (scc_shared::enginelink).
         "gfx_engine": {"url": "", "name": "", "connected": false},
     })

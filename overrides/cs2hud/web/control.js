@@ -137,6 +137,7 @@ function renderState(s) {
   $("ov-data").innerHTML = `<div class="status-bar ${d.status}"><span class="dot"></span><div><b>${esc((STATUS[d.status] || STATUS.waiting)[0])}</b>
     <div class="note" style="margin:0">${d.updates} updates · ${d.rate}/s${d.map ? " · " + esc(d.map) : ""}${s.playing ? " · playing back " + esc(s.playing) : ""}</div></div></div>`;
   $("network").checked = !!s.config.allow_network;
+  renderHud(s);
   $("rec").textContent = s.recording ? `■ Stop recording (${s.recording.updates} updates)` : "● Record game data";
   $("recs").innerHTML = s.recordings.length ? s.recordings.map(r => `<div class="item"><div class="grow">${esc(r.file)}<br><small>${(r.bytes / 1048576).toFixed(1)} MB</small></div>
       <button data-play="${esc(r.file)}">${s.playing === r.file ? "Stop" : "Play back"}</button></div>`).join("") : '<span class="note">No recordings yet.</span>';
@@ -161,6 +162,42 @@ $("recs").onclick = async e => {
   if (d.error) alert(d.error);
   poll();
 };
+
+// --- The HUD ---------------------------------------------------------------------
+function renderHud(s) {
+  const ow = s.overlay_window || {};
+  const sel = $("ow-screen");
+  const want = (ow.screens || []).map((r, i) => `<option value="${i}">Screen ${i + 1} (${r[2]}x${r[3]})</option>`).join("") || '<option value="0">Main screen</option>';
+  if (sel.dataset.h !== want) { sel.innerHTML = want; sel.dataset.h = want; }
+  if (document.activeElement !== sel) sel.value = String((s.config.overlay_window || {}).screen || 0);
+  $("ow-open").textContent = ow.open ? "Hide HUD on game" : "Show HUD on game";
+  $("ow-open").disabled = ow.available === false && !ow.open;
+  if (ow.available === false) say($("ow-msg"), { error: "Needs the SCC Broadcast Engine window (start the engine normally)." });
+  $("ov-url").textContent = `http://${location.hostname}:${location.port}/overlay`;
+  const sh = s.config.show || {};
+  document.querySelectorAll("[data-show]").forEach(el => { el.checked = sh[el.dataset.show] !== false; });
+  const sd = s.sides || {}, g = s.config;
+  const nm = w => esc((g[w] && g[w].name) || (w === "left" ? "Left team" : "Right team"));
+  const HOW = { lineups: "from the lineups", names: "from the team names", default: "CT on the left until the lineups are taken" };
+  $("sides-now").innerHTML = sd.left ? `<b>${nm("left")}</b> on the left (${String(sd.left).toUpperCase()}), <b>${nm("right")}</b> on the right (${String(sd.right).toUpperCase()}) · ${esc(HOW[sd.how] || sd.how || "")}${g.sides && g.sides.swap ? " · swapped by hand" : ""}` : "";
+}
+$("ow-open").onclick = async () => {
+  const open = !(state && state.overlay_window && state.overlay_window.open);
+  const d = await post("/api/overlay-window", { open, screen: Number($("ow-screen").value) || 0 });
+  say($("ow-msg"), d, open ? "HUD shown on the game" : "HUD hidden");
+  if (!d.error) renderState(d);
+};
+$("ow-screen").onchange = async () => {
+  const d = await post("/api/overlay-window", { screen: Number($("ow-screen").value) || 0 });
+  if (!d.error) renderState(d); else say($("ow-msg"), d);
+};
+document.querySelectorAll("[data-show]").forEach(el => el.onchange = async () => {
+  const d = await post("/api/show", { [el.dataset.show]: el.checked });
+  if (!d.error) renderState(d);
+});
+for (const [id, what, ok] of [["sides-swap", "swap", "Sides swapped"], ["sides-capture", "capture", "Lineups taken"], ["sides-clear", "clear", "Lineups forgotten"]]) {
+  $(id).onclick = async () => { const d = await post("/api/sides", { do: what }); say($("sides-msg"), d, ok); if (!d.error) renderState(d); };
+}
 async function poll() {
   try { renderState(await (await fetch("/api/state")).json()); } catch (e) {}
 }

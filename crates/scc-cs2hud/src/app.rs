@@ -11,6 +11,9 @@
 //!             value the HUD reads), Overview (recordings, players seen, the
 //!             log), GFX Engine
 //! /observer   -> /control#/setup;  /live -> /control#/live
+//! /overlay    the HUD over the game (1920x1080, see-through): OBS browser
+//!             source, the GFX Engine's "In-game HUD (CS2 HUD)", and this PC's
+//!             Show HUD on game window
 //! ```
 //!
 //! CS2 posts its data to `/gsi` (with this PC's token, from the GSI file).
@@ -38,6 +41,20 @@ use std::time::Duration;
 
 pub const SOURCE: &str = "CS2 HUD";
 pub const SIDES: [&str; 2] = ["left", "right"];
+pub const OVERLAY_ID: &str = "cs2hud-overlay";
+
+trait IfEmpty {
+    fn if_empty(self, other: &str) -> String;
+}
+impl IfEmpty for String {
+    fn if_empty(self, other: &str) -> String {
+        if self.is_empty() {
+            other.to_string()
+        } else {
+            self
+        }
+    }
+}
 
 /// A path -> a redirect ("/...") or the web file it serves.
 pub fn page(path: &str) -> Option<&'static str> {
@@ -47,6 +64,7 @@ pub fn page(path: &str) -> Option<&'static str> {
         "/observer" => Some("/control#/setup"),
         "/live" => Some("/control#/live"),
         "/control" => Some("control.html"),
+        "/overlay" => Some("overlay.html"),
         _ => None,
     }
 }
@@ -196,6 +214,7 @@ impl Cs2App {
         if !fed.new_players.is_empty() {
             self.remember_players(&fed.new_players);
         }
+        self.capture_lineups(false);
         self.changes.bump();
         let fields = self.engine_fields().to_string();
         let mut sent = self.sent_fields.lock();
@@ -406,27 +425,174 @@ impl Cs2App {
         let observed = s(&m["observed"]);
         let name = m["players"].as_array().and_then(|ps| ps.iter().find(|p| s(&p["steamid"]) == observed)).map(|p| s(&p["name"])).unwrap_or_default();
         f.insert("observed".into(), json!(name));
+        let sides = self.sides(&m);
+        for side in SIDES {
+            let gs = s(&sides[side]);
+            f.insert(format!("{}_side", side), json!(gs));
+            f.insert(format!("{}_score", side), json!(m["teams"][gs.as_str()]["score"].to_string()));
+        }
         Value::Object(f)
     }
 
     pub fn engine_snapshot(&self) -> Value {
-        json!({"fields": self.engine_fields(), "series": {}})
+        let cfg = self.cfg();
+        let hud = json!({"port": self.port(&cfg), "network": self.network(&cfg),
+                         "graphics": [{"id": "hud", "name": "In-game HUD", "path": "/overlay", "kind": "overlay"}]});
+        json!({"fields": self.engine_fields(), "series": {}, "hud": hud})
     }
 
-    /// The GFX Engine's teams (names, short names, colours) into the HUD.
-    pub fn engine_apply_global(&self, g: &Value, _fetch: &enginelink::Fetch) -> Result<String, String> {
+    // --- which CS2 team is which Global team -------------------------------------------
+
+    /// `{"left": "ct" | "t", "right": ..., "how": "lineups" | "names" | "default"}`:
+    /// the CS2 side each Global team is on now. By the players (the lineups
+    /// taken at go live), else by the team names CS2 has, else CT on the left.
+    pub fn sides(&self, m: &Value) -> Value {
+        let cfg = self.cfg();
+        let sc = get(&cfg, "sides");
+        let ids = |k: &str| -> Vec<String> { get(sc, k).as_array().map(|a| a.iter().map(s).collect()).unwrap_or_default() };
+        let (left_ids, right_ids) = (ids("left"), ids("right"));
+        let players = m["players"].as_array().cloned().unwrap_or_default();
+        let count = |list: &[String], side: &str| players.iter().filter(|p| s(&p["side"]) == side && list.contains(&s(&p["steamid"]))).count() as i64;
+        let mut how = "default";
+        let mut left_ct = true;
+        let score = count(&left_ids, "ct") - count(&left_ids, "t") + count(&right_ids, "t") - count(&right_ids, "ct");
+        if score != 0 {
+            how = "lineups";
+            left_ct = score > 0;
+        } else {
+            let gl = s(get(get(&cfg, "left"), "name")).to_lowercase();
+            let gls = s(get(get(&cfg, "left"), "short")).to_lowercase();
+            let gr = s(get(get(&cfg, "right"), "name")).to_lowercase();
+            let is = |team: &str, n: &str, sh: &str| !team.is_empty() && (team == n || (!sh.is_empty() && team == sh));
+            let ct = s(&m["teams"]["ct"]["name"]).to_lowercase();
+            let tt = s(&m["teams"]["t"]["name"]).to_lowercase();
+            if is(&ct, &gl, &gls) || is(&tt, &gr, "") {
+                how = "names";
+            } else if is(&tt, &gl, &gls) || is(&ct, &gr, "") {
+                how = "names";
+                left_ct = false;
+            }
+        }
+        if truthy(get(sc, "swap")) {
+            left_ct = !left_ct;
+        }
+        let (l, r) = if left_ct { ("ct", "t") } else { ("t", "ct") };
+        json!({"left": l, "right": r, "how": how})
+    }
+
+    /// Takes the lineups (who is on each Global side) from the game now:
+    /// by force, or by itself once a live map has players on both sides and
+    /// no lineups are kept yet.
+    pub fn capture_lineups(&self, force: bool) -> bool {
+        let cfg = self.cfg();
+        let sc = get(&cfg, "sides");
+        let have = |k: &str| get(sc, k).as_array().map(|a| !a.is_empty()).unwrap_or(false);
+        if !force && (have("left") || have("right")) {
+            return false;
+        }
+        let m = self.live();
+        if !force && (s(&m["status"]) != "live" || s(&m["map"]["phase"]) != "live") {
+            return false;
+        }
+        let players = m["players"].as_array().cloned().unwrap_or_default();
+        let on = |side: &str| -> Vec<Value> { players.iter().filter(|p| s(&p["side"]) == side).map(|p| p["steamid"].clone()).collect() };
+        let (ct, t) = (on("ct"), on("t"));
+        if ct.is_empty() || t.is_empty() {
+            return false;
+        }
+        let sides = self.sides(&m);
+        let (l, r) = if s(&sides["left"]) == "ct" { (ct, t) } else { (t, ct) };
+        let _ = self.config.update(&json!({"sides": {"left": l, "right": r, "swap": false}}));
+        self.log.info(format!("Lineups taken: {} on the left, {} on the right (they're followed through halftime)",
+                              s(get(get(&cfg, "left"), "name")).if_empty("the CT team"), s(get(get(&cfg, "right"), "name")).if_empty("the T team")));
+        true
+    }
+
+    /// The overlay's state: the game state with each Global team's side,
+    /// the teams as Global has them, and the parts shown.
+    pub fn overlay_state(&self) -> Value {
+        let mut m = self.live();
+        let cfg = self.cfg();
+        m["sides"] = self.sides(&m);
+        m["global"] = json!({"left": get(&cfg, "left"), "right": get(&cfg, "right")});
+        m["show"] = get(&cfg, "show").clone();
+        m
+    }
+
+    // --- the HUD over the game on this PC ----------------------------------------------
+
+    pub fn monitors(&self) -> Vec<scc_core::window::Rect> {
+        scc_core::window::host().map(|h| h.monitors()).unwrap_or_default()
+    }
+
+    /// Opens (or moves) the see-through, click-through HUD window over the game.
+    pub fn open_overlay_window(&self) -> Result<(), String> {
+        let host = scc_core::window::host().ok_or("The HUD over the game needs the SCC Broadcast Engine window (it isn't running with one)")?;
+        let cfg = self.cfg();
+        let mons = host.monitors();
+        let i = int(get(get(&cfg, "overlay_window"), "screen"), 0).max(0) as usize;
+        let rect = mons.get(i).or(mons.first()).copied();
+        host.open(scc_core::window::WindowSpec {
+            id: OVERLAY_ID.into(),
+            title: "SCC CS2 HUD - on top of the game".into(),
+            url: format!("http://127.0.0.1:{}/overlay?window=1", self.port(&cfg)),
+            rect,
+            size: (1920, 1080),
+            overlay: true,
+            click_through: true,
+            resizable: false,
+            on_top: true,
+            background: None,
+        });
+        Ok(())
+    }
+
+    pub fn close_overlay_window(&self) {
+        if let Some(h) = scc_core::window::host() {
+            h.close(OVERLAY_ID);
+        }
+    }
+
+    pub fn overlay_window_open(&self) -> bool {
+        scc_core::window::host().map(|h| h.is_open(OVERLAY_ID)).unwrap_or(false)
+    }
+
+    /// The GFX Engine's teams (names, short names, colours, logos) into the
+    /// HUD. New teams: the old lineups are forgotten (taken again at go live).
+    pub fn engine_apply_global(&self, g: &Value, fetch: &enginelink::Fetch) -> Result<String, String> {
         let mut changes = Map::new();
         let mut done = Vec::new();
+        let cfg = self.cfg();
+        let logos = self.data_dir.join("logos");
+        let mut new_teams = false;
         for side in SIDES {
             let t = obj(get(g, side).clone());
             let name = s(get(&t, "name"));
             if !name.is_empty() {
                 done.push(format!("{}: {}", side, name));
             }
-            changes.insert(side.into(), json!({"name": name, "short": s(get(&t, "short")).chars().take(8).collect::<String>(), "color": s(get(&t, "color"))}));
+            if name.to_lowercase() != s(get(get(&cfg, side), "name")).to_lowercase() {
+                new_teams = true;
+            }
+            let short = s(get(&t, "short")).chars().take(8).collect::<String>();
+            let mut logo = String::new();
+            if truthy(get(&t, "logo_url")) {
+                let label = if short.is_empty() { name.clone() } else { short.clone() };
+                match fetch(&s(get(&t, "logo_url"))).and_then(|blob| {
+                    enginelink::save_logo_bytes(&logos, &format!("engine-{}-{}", side, if label.is_empty() { side.to_string() } else { label }), &blob)
+                        .map_err(|e| enginelink::py_oserror(&e))
+                }) {
+                    Ok(n) => logo = format!("logos/{}", n),
+                    Err(e) => self.log.warn(format!("Couldn't fetch the {} logo from the GFX Engine: {}", side, e)),
+                }
+            }
+            changes.insert(side.into(), json!({"name": name, "short": short, "color": s(get(&t, "color")), "logo": logo}));
         }
         if done.is_empty() {
             return Err("The engine's Global configuration has no teams yet".into());
+        }
+        if new_teams {
+            changes.insert("sides".into(), json!({"left": [], "right": [], "swap": false}));
         }
         self.config.update(&Value::Object(changes)).map_err(|e| e.to_string())?;
         self.changes.bump();
@@ -461,6 +627,9 @@ impl Cs2App {
             "console": {"connected": self.console.connected(), "port": self.netcon_port(&self.cfg())},
             "recording": self.recorder.recording(), "playing": self.recorder.playing(),
             "recordings": self.recorder.list(), "players": players,
+            "sides": self.sides(&self.live()),
+            "overlay_window": {"open": self.overlay_window_open(), "available": scc_core::window::host().is_some(),
+                               "screens": self.monitors().iter().map(|r| json!([r.0, r.1, r.2, r.3])).collect::<Vec<_>>()},
         })
     }
 
@@ -482,6 +651,7 @@ impl Cs2App {
             w.set();
         }
         self.console.close();
+        self.close_overlay_window();
         self.engine.stop();
         if let Some((srv, _)) = self.server.lock().take() {
             srv.stop();
@@ -547,7 +717,20 @@ impl Cs2App {
                 }
             }
         }
+        if truthy(get(get(&cfg, "overlay_window"), "open")) {
+            let w = Arc::downgrade(self);
+            // (the window loop may still be starting)
+            let _ = std::thread::Builder::new().name("cs2-overlay-window".into()).spawn(move || {
+                std::thread::sleep(Duration::from_secs(2));
+                if let Some(a) = w.upgrade() {
+                    if let Err(e) = a.open_overlay_window() {
+                        a.log.warn(e);
+                    }
+                }
+            });
+        }
         self.log.info(format!("CS2 HUD {} running - observer setup http://localhost:{}/observer", self.updater.current, port));
+        self.log.info(format!("Game HUD overlay (OBS browser source, 1920x1080): http://localhost:{}/overlay", port));
         Ok(port)
     }
 
@@ -618,6 +801,7 @@ impl Cs2App {
         match path.as_str() {
             "/api/state" => return Resp::json(&self.state()),
             "/api/live" => return Resp::json(&self.live()),
+            "/api/overlay" => return Resp::json(&self.overlay_state()),
             "/api/raw" => {
                 let mut raw = self.tracker.lock().raw.clone();
                 if let Some(o) = raw.as_object_mut() {
@@ -636,7 +820,12 @@ impl Cs2App {
             _ => {}
         }
         let rel = scc_core::util::unquote(&path);
-        match scc_core::paths::safe_join(&self.web_dir, rel.trim_start_matches('/')) {
+        let rel = rel.trim_start_matches('/');
+        let found = match rel.strip_prefix("logos/") {
+            Some(r) => scc_core::paths::safe_join(&self.data_dir.join("logos"), r),
+            None => scc_core::paths::safe_join(&self.web_dir, rel),
+        };
+        match found {
             Some(full) if full.is_file() => Resp::file(&full),
             _ => Resp::not_found(),
         }
@@ -658,7 +847,7 @@ impl Cs2App {
                 if v != last || t - sent >= 2.0 {
                     last = v;
                     sent = t;
-                    if !tx.event(&app.live()) {
+                    if !tx.event(&app.overlay_state()) {
                         return;
                     }
                 }
@@ -773,6 +962,52 @@ impl Cs2App {
                     }
                     self.config.update(&json!({"start": c})).map_err(|e| e.to_string())?;
                     Ok(json!({"ok": true}))
+                }
+                "/api/sides" => {
+                    match s(get(&body, "do")).as_str() {
+                        "swap" => {
+                            let now = truthy(get(get(&self.cfg(), "sides"), "swap"));
+                            self.config.update(&json!({"sides": {"swap": !now}})).map_err(|e| e.to_string())?;
+                            self.log.info("Sides swapped by hand");
+                        }
+                        "capture" => {
+                            if !self.capture_lineups(true) {
+                                return Err("Needs players on both sides first".into());
+                            }
+                        }
+                        "clear" => {
+                            self.config.update(&json!({"sides": {"left": [], "right": [], "swap": false}})).map_err(|e| e.to_string())?;
+                            self.log.info("Lineups forgotten: taken again when the map goes live");
+                        }
+                        _ => return Err("do must be swap, capture or clear".into()),
+                    }
+                    self.changes.bump();
+                    self.engine.send_now();
+                    Ok(self.state())
+                }
+                "/api/show" => {
+                    let mut c = Map::new();
+                    for k in ["top", "sides", "spec", "feed"] {
+                        if let Some(v) = body.get(k) {
+                            c.insert(k.into(), json!(truthy(v)));
+                        }
+                    }
+                    self.config.update(&json!({"show": c})).map_err(|e| e.to_string())?;
+                    self.changes.bump();
+                    Ok(self.state())
+                }
+                "/api/overlay-window" => {
+                    if let Some(sc) = body.get("screen") {
+                        self.config.update(&json!({"overlay_window": {"screen": int(sc, 0).max(0)}})).map_err(|e| e.to_string())?;
+                    }
+                    let open = body.get("open").map(truthy).unwrap_or_else(|| self.overlay_window_open());
+                    if open {
+                        self.open_overlay_window()?;
+                    } else {
+                        self.close_overlay_window();
+                    }
+                    self.config.update(&json!({"overlay_window": {"open": open}})).map_err(|e| e.to_string())?;
+                    Ok(self.state())
                 }
                 "/api/network" => {
                     self.set_network(truthy(get(&body, "on"))).map_err(|e| e.to_string())?;

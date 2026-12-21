@@ -183,6 +183,32 @@
     <pre class="raw" id="raw" hidden></pre>
   </section>
 
+  <!-- The HUD -->
+  <section data-page="hud">
+    <h2>Show HUD on game</h2>
+    <p class="note" style="margin-top:0">Puts the SCC HUD in a see-through, click-through window on top of CS2 on this PC. Run CS2 in windowed or borderless mode on that screen.</p>
+    <label for="ow-screen">Screen</label>
+    <select id="ow-screen"></select>
+    <div class="big"><button id="ow-open" type="button">Show HUD on game</button></div>
+    <div class="msg" id="ow-msg"></div>
+    <p class="note">For OBS: add a Browser source with <code id="ov-url"></code> at 1920x1080.</p>
+  </section>
+  <section data-page="hud">
+    <h2>Parts</h2>
+    <label class="toggle"><input type="checkbox" data-show="top"> Top bar (teams, score, clock)</label>
+    <label class="toggle"><input type="checkbox" data-show="sides"> Player side bars</label>
+    <label class="toggle"><input type="checkbox" data-show="spec"> Watched player</label>
+    <label class="toggle"><input type="checkbox" data-show="feed"> Kill feed</label>
+    <p class="note">Saved on this PC. Another copy can hide parts with <code>?hide=top,sides,spec,feed</code>.</p>
+  </section>
+  <section data-page="hud">
+    <h2>Teams and sides</h2>
+    <div id="sides-now" class="note" style="margin-top:0"></div>
+    <div class="row" style="margin-top:10px"><button id="sides-swap" type="button">Swap sides</button><button id="sides-capture" type="button">Take lineups now</button><button id="sides-clear" type="button">Forget lineups</button></div>
+    <div class="msg" id="sides-msg"></div>
+    <p class="note">Team names, logos and colours come from the GFX Engine's Global teams. The HUD keeps each team on its side of the screen through halftime by remembering who plays for whom (taken when the map goes live).</p>
+  </section>
+
   <!-- Overview -->
   <section data-page="overview">
     <h2>Game data</h2>
@@ -206,7 +232,7 @@
   </section>
 </main>
 </div>
-<script>window.SHELL = {"app": "CS2 HUD", "logo": "assets/app_icon.png", "pages": [{"id": "setup", "label": "Observer setup", "icon": "live"}, {"id": "live", "label": "Live data", "icon": "data"}, {"id": "overview", "label": "Overview"}, {"id": "engine", "label": "GFX Engine", "icon": "engine", "group": "Connections"}]};</script>
+<script>window.SHELL = {"app": "CS2 HUD", "logo": "assets/app_icon.png", "pages": [{"id": "setup", "label": "Observer setup", "icon": "live"}, {"id": "live", "label": "Live data", "icon": "data"}, {"id": "hud", "label": "HUD"}, {"id": "overview", "label": "Overview"}, {"id": "engine", "label": "GFX Engine", "icon": "engine", "group": "Connections"}]};</script>
 <script src="enginelink.js"></script>
 <script src="shell.js"></script>
 <script src="update.js"></script>
