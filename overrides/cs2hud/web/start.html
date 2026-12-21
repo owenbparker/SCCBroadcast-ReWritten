@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="assets/app_icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCC CS2 HUD</title>
+<!-- First screen of the CS2 HUD: this PC is the observer (runs CS2, the HUD
+     reads it here) or the control (status, recordings, the GFX Engine link).
+     Same look as every SCC HUD's start screen. -->
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
+  @font-face { font-family: "Barlow Condensed"; src: url("fonts/BarlowCondensed-700.woff2") format("woff2"); font-weight: 700; }
+  :root { --bg: #111113; --surface: #1c1c1e; --fill: #2c2c2e; --text: #fff; --muted: #8e8e93;
+          --gfx: #f5c518; --on-gfx: #1d1600; --obs: #30d158; --on-obs: #04210d; --blue: #0a84ff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Inter", system-ui, sans-serif;
+         -webkit-font-smoothing: antialiased; display: grid; place-items: center; padding: 24px; }
+  .sheet { width: min(820px, 100%); }
+  .hd { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 22px; }
+  .appi { width: 76px; height: 76px; border-radius: 20px; display: grid; place-items: center; margin-bottom: 16px;
+          background: linear-gradient(160deg, #2a2a2d, #161618); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.4); }
+  .appi img { width: 48px; height: 48px; object-fit: contain; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; }
+  .hd p { margin: 5px 0 0; color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .tile { position: relative; overflow: hidden; border-radius: 18px; min-height: 300px; padding: 22px; display: flex; flex-direction: column;
+          justify-content: flex-end; background: var(--surface); color: inherit; font: inherit; text-align: left; border: 0; cursor: pointer;
+          transition: transform .2s cubic-bezier(.2,.9,.3,1.2), box-shadow .2s ease; }
+  .tile::before { content: ""; position: absolute; inset: 0; }
+  .tile.gfx::before { background: radial-gradient(70% 60% at 30% 30%, rgba(245,197,24,.28), transparent 70%), linear-gradient(160deg, #1d1a10, #0d0c08 70%); }
+  .tile.observer::before { background: radial-gradient(70% 60% at 30% 25%, rgba(48,209,88,.24), transparent 70%), linear-gradient(160deg, #0f1d13, #080c09 70%); }
+  .tile > * { position: relative; }
+  .tile.gfx.last, .tile.gfx:hover, .tile.gfx:focus-visible { box-shadow: 0 0 0 2px var(--gfx); }
+  .tile.observer.last, .tile.observer:hover, .tile.observer:focus-visible { box-shadow: 0 0 0 2px var(--obs); }
+  .tile:hover, .tile:focus-visible { transform: translateY(-2px); outline: none; }
+  .tile:active { transform: none; }
+  .tag { position: absolute; top: 20px; left: 22px; display: none; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+  .tile.last .tag { display: inline-block; }
+  .gfx .tag { background: rgba(245,197,24,.15); color: var(--gfx); }
+  .observer .tag { background: rgba(48,209,88,.15); color: var(--obs); }
+  .ico { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; margin-bottom: 14px; }
+  .gfx .ico { background: var(--gfx); color: var(--on-gfx); }
+  .observer .ico { background: var(--obs); color: var(--on-obs); }
+  .ico svg { width: 24px; height: 24px; }
+  .tile h2 { margin: 0; font: 700 40px/.95 "Barlow Condensed", "Inter", sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+  .tile p { margin: 6px 0 0; color: #c7c7cc; font-size: 13.5px; }
+  .bt { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .go { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 9px 16px; font-weight: 700; }
+  .gfx .go { background: var(--gfx); color: var(--on-gfx); }
+  .observer .go { background: var(--obs); color: var(--on-obs); }
+  .go svg { width: 16px; height: 16px; }
+  .kbd { color: var(--muted); font-size: 12.5px; }
+  .kbd b { border: 1px solid #48484a; border-radius: 5px; padding: 1px 6px; color: #d1d1d6; font-weight: 600; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+  .grp { background: var(--surface); border-radius: 14px; display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 59px; }
+  .note { color: var(--muted); font-size: 12.5px; padding: 7px 16px 0; }
+  .sw { margin-left: auto; position: relative; width: 51px; height: 31px; flex: none; }
+  .sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .sw span { position: absolute; inset: 0; border-radius: 16px; background: #39393d; transition: background .2s; pointer-events: none; }
+  .sw span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+                    box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s; }
+  .sw input:checked + span { background: var(--obs); }
+  .sw input:checked + span::after { transform: translateX(20px); }
+  .sw input:focus-visible + span { box-shadow: 0 0 0 3px rgba(10,132,255,.6); }
+  .upd { align-self: start; }
+  .update { background: none; border: 0; padding: 0; color: var(--blue); font: 500 15px "Inter", system-ui, sans-serif; cursor: pointer; }
+  .update[disabled] { color: var(--muted); cursor: default; }
+  .update.error { color: #ff453a; }
+  .update:not(.check):not([disabled]):not(.error) { color: var(--gfx); font-weight: 700; }
+  .version { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 720px) { .tiles, .two { grid-template-columns: 1fr; } .tile { min-height: 240px; } }
+  /* Dark scroll bars (WebView2 otherwise draws the light Windows ones). */
+  ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #3a3d44; border: 3px solid transparent; border-radius: 8px; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #50545c; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-button { display: none; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <div class="hd">
+    <div class="appi"><img src="assets/app_icon.png" alt=""></div>
+    <h1>SCC CS2 HUD</h1>
+    <p>Choose how this PC takes part in the broadcast.</p>
+  </div>
+  <div class="tiles">
+    <button class="tile observer" data-role="observer">
+      <span class="tag">Last used</span>
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>
+      <h2>Observer PC</h2>
+      <p>Runs CS2 on this PC. Sets CS2 up, launches it with its HUD hidden, joins the match and reads every player's data.</p>
+      <span class="bt"><span class="go">Open observer setup <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><span class="kbd">press <b>1</b></span></span>
+    </button>
+    <button class="tile gfx" data-role="control">
+      <span class="tag">Last used</span>
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+      <h2>Control</h2>
+      <p>The HUD's live data, recordings, the players seen and the link to the GFX Engine.</p>
+      <span class="bt"><span class="go">Open control <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span><span class="kbd">press <b>2</b></span></span>
+    </button>
+  </div>
+  <div class="two">
+    <div>
+      <label class="grp"><span>Open this role next time</span><span class="sw"><input type="checkbox" id="auto"><span></span></span></label>
+      <div class="note">Skips this screen. "Change role" in the control panel comes back here.</div>
+    </div>
+    <div class="grp upd">
+      <button id="update" class="update" hidden></button>
+      <span class="version" id="version"></span>
+    </div>
+  </div>
+</main>
+<script src="update.js"></script>
+<script>
+const showUpdate = updateButton(document.getElementById("update"), document.getElementById("version"));
+const json = { method: "POST", headers: { "Content-Type": "application/json" } };
+const auto = document.getElementById("auto");
+const target = role => role === "observer" ? "/control#/setup" : "/control#/overview";
+let first = true;
+async function poll() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    showUpdate(s.app.update);
+    if (first) {
+      first = false;
+      const st = s.config.start || {};
+      auto.checked = !!st.auto;
+      const last = document.querySelector(`.tile[data-role="${st.last}"]`);
+      if (last) last.classList.add("last");
+      if (st.auto && st.last && !location.search.includes("pick")) location.href = target(st.last);
+    }
+  } catch (e) {}
+  setTimeout(poll, 2000);
+}
+poll();
+auto.onchange = () => fetch("/api/start", { ...json, body: JSON.stringify({ auto: auto.checked }) }).catch(() => {});
+async function choose(role) {
+  try { await fetch("/api/start", { ...json, body: JSON.stringify({ last: role, auto: auto.checked }) }); } catch (e) {}
+  location.href = target(role);
+}
+for (const b of document.querySelectorAll(".tile")) b.onclick = () => choose(b.dataset.role);
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if (e.key === "1") choose("observer");
+  else if (e.key === "2") choose("control");
+});
+</script>
+</body>
+</html>

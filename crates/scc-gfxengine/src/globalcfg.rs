@@ -179,6 +179,7 @@ pub fn game_logo_of(code: &str) -> Option<&'static str> {
         "overwatch" => "games/overwatch.png",
         "r6" => "games/r6.png",
         "eafc" => "games/eafc.png",
+        "cs2" => "games/cs2.png",
         _ => return None,
     })
 }
@@ -193,6 +194,7 @@ fn game_codes(low: &str) -> &'static str {
         "ow" | "ow2" | "overwatch2" => "overwatch",
         "rainbowsix" | "siege" | "rainbowsixsiege" | "r6siege" | "rainbow6" => "r6",
         "easportsfc" | "fc" | "fifa" | "eafc25" | "eafc26" | "fc25" | "fc26" => "eafc",
+        "counterstrike" | "counterstrike2" | "cs" | "csgo" => "cs2",
         _ => "",
     }
 }

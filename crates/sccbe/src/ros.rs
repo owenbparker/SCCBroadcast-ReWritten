@@ -24,7 +24,7 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub const GAMES: [(&str, &str); 9] = [
+pub const GAMES: [(&str, &str); 10] = [
     ("lol", "League of Legends"),
     ("val", "VALORANT"),
     ("cod", "Call of Duty"),
@@ -33,6 +33,7 @@ pub const GAMES: [(&str, &str); 9] = [
     ("ow", "Overwatch"),
     ("r6", "Rainbow Six Siege"),
     ("eafc", "EA SPORTS FC"),
+    ("cs2", "Counter-Strike 2"),
     ("any", "Any game"),
 ];
 pub const COLOURS: [&str; 7] = ["#ffffff", "#ffd60a", "#64d2ff", "#30d158", "#ff9f0a", "#ff375f", "#bf5af2"];
@@ -52,6 +53,7 @@ fn game_words() -> &'static [(&'static str, Regex)] {
             ("ow", r"overwatch|\bow\b"),
             ("r6", r"rainbow|siege|\br6\b"),
             ("eafc", r"ea ?sports ?fc|\beafc|\bea fc\b|fifa|\bfc ?2[4-9]\b"),
+            ("cs2", r"counter.?strike|\bcs ?2\b|\bcs:? ?go\b"),
         ]
         .iter()
         .map(|(k, p)| (*k, Regex::new(p).unwrap()))

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCC CS2 HUD</title>
+<!-- The CS2 HUD over the game, 1920x1080, see-through. Look: SCC 2027
+     (styled after the SCC 2027 VALORANT HUD). Parts: top bar (#top), the two
+     side bars (#side-left/#side-right), the watched player (#spec), our kill
+     feed (#feed), our radar (#radar), buy time economy + round history (#econ), round win banner (#win), the watched player's webcam (#cam, SCC Player Cam).
+     ?hide=top,sides,spec,feed,radar,econ,win,cams hides parts on this copy. -->
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="stage">
+  <div id="top" class="hidden">
+    <div class="half l"><div class="logo"><img alt=""></div><div class="name"><i></i></div><div class="tos"></div><div class="score"><i>0</i></div></div>
+    <div id="clock"><div class="time"><i>1:55</i></div><div class="label"><i></i></div><div class="bar"><b></b></div></div>
+    <div class="half r"><div class="score"><i>0</i></div><div class="tos"></div><div class="name"><i></i></div><div class="logo"><img alt=""></div></div>
+    <div id="strip"><i></i></div>
+  </div>
+  <div id="win" class="hidden"><div class="logo"><img alt=""></div><div class="txt"><b></b><small></small></div></div>
+  <div id="econ" class="hidden"><div class="team l"></div><div class="hist"></div><div class="team r"></div></div>
+  <div id="side-left" class="side l"></div>
+  <div id="side-right" class="side r"></div>
+  <div id="spec" class="hidden"></div>
+  <div id="cam"><div class="videos"></div></div>
+  <div id="feed"></div>
+  <div id="radar" class="hidden"><canvas width="720" height="720"></canvas><div class="lvl"><i></i></div></div>
+</div>
+<script src="overlay.js"></script>
+</body>
+</html>

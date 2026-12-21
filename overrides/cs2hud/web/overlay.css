@@ -1,0 +1,158 @@
+/* The SCC 2027 CS2 HUD (styled after the SCC 2027 VALORANT HUD: navy cells,
+   team colour edges, gold highlights, DIN 2014 / Tungsten). 1920x1080. */
+@font-face { font-family: "S27 Tungsten"; src: url("fonts/Tungsten-Bold.ttf"); }
+@font-face { font-family: "S27 Din"; src: url("fonts/DIN2014-Bold.woff2"); font-weight: 700; }
+@font-face { font-family: "S27 Din"; src: url("fonts/DIN2014-Regular.woff2"); font-weight: 400; }
+@font-face { font-family: "S27 Narrow"; src: url("fonts/DIN2014-Narrow-Bold.woff2"); font-weight: 700; }
+:root { --navy: #111823; --cell: #0d121a; --gold: #f0cb74; --line: #2b3442; --left: #66b5f4; --right: #ee5b58;
+        --ct: #66b5f4; --t: #f0b34a; --hp: #e8edf3; --dmg: #ee5b58; }
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: #fff; font-family: "S27 Din", sans-serif;
+         -webkit-font-smoothing: antialiased; }
+#stage div, #stage span, #stage img { box-sizing: border-box; }
+.hidden { display: none !important; }
+i { font-style: normal; }
+.tung { font-family: "S27 Tungsten", sans-serif; }
+.nar { font-family: "S27 Narrow", sans-serif; font-weight: 700; }
+
+/* ------------------------------------------------------------ top bar */
+#top { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; align-items: stretch; height: 72px; }
+#top .half { position: relative; display: flex; align-items: stretch; background: var(--navy); width: 400px; }
+#top .half.l { border-bottom: 4px solid var(--left); border-radius: 0 0 0 8px; }
+#top .half.r { border-bottom: 4px solid var(--right); border-radius: 0 0 8px 0; }
+#top .logo { width: 72px; display: grid; place-items: center; }
+#top .logo img { max-width: 54px; max-height: 54px; object-fit: contain; }
+#top .name { flex: 1; display: flex; align-items: center; padding: 0 12px; overflow: hidden; }
+#top .half.r .name { justify-content: flex-end; }
+#top .name i { font: 40px/1 "S27 Tungsten", sans-serif; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; transform: translateY(.04em); }
+#top .score { width: 76px; display: grid; place-items: center; background: var(--cell); }
+#top .score i { font: 54px/1 "S27 Tungsten", sans-serif; transform: translateY(.05em); }
+#top .half.l .score i { color: var(--left); } #top .half.r .score i { color: var(--right); }
+#top .tos { position: absolute; bottom: 8px; display: flex; gap: 5px; }
+#top .half.l .tos { right: 88px; } #top .half.r .tos { left: 88px; }
+#top .tos b { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+#top .tos b.used { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
+#clock { position: relative; width: 132px; background: var(--cell); display: flex; flex-direction: column; align-items: center; justify-content: center;
+         border-bottom: 4px solid #fff; transition: background .25s; }
+#clock .time i { font: 46px/1 "S27 Tungsten", sans-serif; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+#clock .label { height: 14px; margin-top: -1px; }
+#clock .label i { font: 700 12px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: var(--gold); text-transform: uppercase; }
+#clock .bar { position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: rgba(255,255,255,.2); display: none; }
+#clock .bar b { display: block; height: 100%; background: #fff; }
+#clock.bomb { background: #7a1717; border-bottom-color: #ee5b58; }
+#clock.bomb .label i { color: #ffd7d7; }
+#clock.bomb .bar, #clock.defuse .bar { display: block; }
+#clock.defuse { background: #12355a; border-bottom-color: var(--ct); }
+#clock.over .time i { font-size: 34px; }
+#strip { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); background: rgba(13,18,26,.92); padding: 5px 16px 4px; border-radius: 0 0 6px 6px; white-space: nowrap; }
+#strip i { font: 700 13px/1 "S27 Narrow", sans-serif; letter-spacing: .14em; color: var(--gold); text-transform: uppercase; }
+
+/* ------------------------------------------------------------ side bars */
+.side { position: absolute; bottom: 20px; width: 440px; display: flex; flex-direction: column; gap: 6px; }
+.side.l { left: 20px; } .side.r { right: 20px; }
+.pl { position: relative; height: 62px; background: rgba(17,24,35,.94); display: flex; align-items: stretch; overflow: hidden; transition: opacity .3s; }
+.side.l .pl { border-left: 4px solid var(--left); border-radius: 0 6px 6px 0; }
+.side.r .pl { border-right: 4px solid var(--right); border-radius: 6px 0 0 6px; flex-direction: row-reverse; }
+.pl.watched { box-shadow: inset 0 0 0 2px var(--gold); }
+.pl.dead { opacity: .5; }
+.pl .slot { width: 30px; display: grid; place-items: center; background: var(--cell); font: 700 15px/1 "S27 Narrow", sans-serif; color: #9aa6b6; }
+.pl .main { flex: 1; min-width: 0; padding: 7px 10px 0; display: flex; flex-direction: column; }
+.pl .row1, .pl .row2 { display: flex; align-items: center; gap: 8px; }
+.side.r .pl .row1, .side.r .pl .row2 { flex-direction: row-reverse; }
+.pl .nm { flex: 1; min-width: 0; font: 700 19px/1.1 "S27 Din", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side.r .pl .nm { text-align: right; }
+.pl .hpn { font: 30px/1 "S27 Tungsten", sans-serif; width: 44px; text-align: center; transform: translateY(.04em); }
+.pl .row2 { margin-top: 3px; font: 700 12px/1 "S27 Narrow", sans-serif; letter-spacing: .04em; color: #aeb8c6; height: 16px; }
+.pl .wp { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.side.r .pl .wp { text-align: right; }
+.pl .ic { display: flex; gap: 4px; align-items: center; }
+.pl .ic svg { width: 14px; height: 14px; fill: #d8dee7; }
+.pl .ic .bomb svg { fill: #ee5b58; }
+.pl .nades { display: flex; gap: 3px; }
+.pl .nades b { min-width: 14px; height: 14px; border-radius: 3px; background: #273142; color: #dfe5ee; font: 700 10px/14px "S27 Narrow", sans-serif; text-align: center; padding: 0 2px; }
+.pl .money { color: #8fdc8a; }
+.pl .kda { color: #fff; }
+.pl .hpbar { position: absolute; left: 34px; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.08); }
+.side.r .pl .hpbar { left: 0; right: 34px; }
+.pl .hpbar .trail, .pl .hpbar .now { position: absolute; top: 0; bottom: 0; left: 0; }
+.side.r .pl .hpbar .trail, .side.r .pl .hpbar .now { left: auto; right: 0; }
+.pl .hpbar .trail { background: var(--dmg); transition: width .6s ease .35s; }
+.pl .hpbar .now { background: var(--hp); transition: width .12s linear; }
+.pl.low .hpbar .now { background: #ee5b58; }
+.pl .skull { display: none; width: 44px; place-items: center; }
+.pl.dead .skull { display: grid; } .pl.dead .hpn { display: none; }
+.pl .skull svg { width: 22px; height: 22px; fill: #c9d1dc; }
+.pl .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .2s; }
+
+/* ------------------------------------------------------------ watched player */
+#spec { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 620px; height: 104px; background: rgba(17,24,35,.96);
+        border-radius: 8px; overflow: hidden; display: flex; }
+#spec .edge { width: 6px; background: var(--c, var(--left)); }
+#spec .who { flex: 1; min-width: 0; padding: 12px 16px 0; }
+#spec .who .nm { font: 38px/1 "S27 Tungsten", sans-serif; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#spec .who .st { margin-top: 8px; display: flex; gap: 12px; white-space: nowrap; font: 700 14px/1 "S27 Narrow", sans-serif; letter-spacing: .06em; color: #aeb8c6; }
+#spec .who .st b { color: #fff; font-weight: 700; margin-left: 4px; }
+#spec .hp { width: 150px; background: var(--cell); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
+#spec .hp .n { font: 54px/1 "S27 Tungsten", sans-serif; }
+#spec .hp .a { font: 700 13px/1 "S27 Narrow", sans-serif; color: #aeb8c6; letter-spacing: .06em; }
+#spec .wp { width: 170px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding-right: 16px; gap: 6px; }
+#spec .wp .w { font: 700 18px/1 "S27 Din", sans-serif; text-transform: uppercase; white-space: nowrap; }
+#spec .wp .am { font: 40px/1 "S27 Tungsten", sans-serif; }
+#spec .wp .am small { font-size: 24px; color: #8b96a6; }
+#spec .nades { display: flex; gap: 3px; }
+#spec .nades b { min-width: 16px; height: 16px; border-radius: 3px; background: #273142; color: #dfe5ee; font: 700 11px/16px "S27 Narrow", sans-serif; text-align: center; padding: 0 3px; }
+
+/* ------------------------------------------------------------ kill feed */
+#feed { position: absolute; right: 20px; top: 92px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.kill { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; background: rgba(17,24,35,.92); border-radius: 5px;
+        font: 700 16px/1 "S27 Din", sans-serif; white-space: nowrap; animation: kin .25s ease-out; transition: opacity .5s, transform .5s; }
+.kill.mine { box-shadow: inset 0 0 0 2px var(--gold); }
+.kill.old { opacity: 0; transform: translateX(30px); }
+.kill .w { font: 700 13px/1 "S27 Narrow", sans-serif; letter-spacing: .06em; color: var(--gold); text-transform: uppercase; display: flex; gap: 5px; align-items: center; }
+.kill .w em { font-style: normal; background: #273142; color: #fff; border-radius: 3px; padding: 2px 4px; font-size: 11px; }
+.kill .as { color: #aeb8c6; font-weight: 400; }
+@keyframes kin { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------ radar */
+#radar { position: absolute; left: 20px; top: 20px; width: 360px; height: 360px; background: rgba(13,18,26,.82); border-radius: 8px; overflow: hidden;
+         box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+#radar canvas { width: 360px; height: 360px; display: block; }
+#radar .lvl { position: absolute; left: 10px; bottom: 8px; display: none; }
+#radar .lvl i { font: 700 11px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: var(--gold); text-transform: uppercase; background: rgba(13,18,26,.9); padding: 4px 7px; border-radius: 4px; }
+#radar.levels .lvl { display: block; }
+
+/* ------------------------------------------------------------ economy + round history (buy time) */
+#econ { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); width: 932px; display: flex; flex-direction: column; gap: 6px; }
+#econ .row { display: flex; gap: 6px; }
+#econ .team { display: flex; align-items: stretch; height: 58px; background: rgba(17,24,35,.94); border-radius: 6px; overflow: hidden; }
+#econ .team.l { border-left: 4px solid var(--left); } #econ .team.r { border-right: 4px solid var(--right); flex-direction: row-reverse; }
+#econ .cell { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+#econ .team.r .cell { align-items: flex-end; }
+#econ .cell b { font: 30px/1 "S27 Tungsten", sans-serif; letter-spacing: .02em; }
+#econ .cell small { font: 700 11px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: #8b96a6; margin-top: 4px; text-transform: uppercase; }
+#econ .buy { width: 130px; display: grid; place-items: center; background: var(--cell); font: 700 14px/1 "S27 Narrow", sans-serif; letter-spacing: .12em; color: var(--gold); }
+#econ .hist { display: flex; justify-content: center; gap: 3px; background: rgba(13,18,26,.92); border-radius: 6px; padding: 7px 10px; }
+#econ .hist .gap { width: 10px; }
+#econ .hist .r { width: 28px; height: 28px; border-radius: 4px; background: #1c2431; display: grid; place-items: center; position: relative; }
+#econ .hist .r svg { width: 16px; height: 16px; fill: #0d121a; }
+#econ .hist .r.l { background: var(--left); } #econ .hist .r.rr { background: var(--right); }
+#econ .hist .r i { position: absolute; bottom: -1px; right: 2px; font: 700 8px/1 "S27 Narrow", sans-serif; color: rgba(13,18,26,.7); }
+#econ .hist .r.none i { color: #5b6677; }
+
+/* ------------------------------------------------------------ round win banner */
+#win { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); min-width: 620px; height: 92px; display: flex; align-items: stretch;
+       background: rgba(17,24,35,.96); border-radius: 8px; overflow: hidden; border-bottom: 5px solid var(--c, var(--left)); animation: winin .35s ease-out; }
+#win .logo { width: 110px; display: grid; place-items: center; background: var(--c, var(--left)); }
+#win .logo img { max-width: 70px; max-height: 70px; object-fit: contain; }
+#win .txt { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 26px; }
+#win .txt b { font: 52px/1 "S27 Tungsten", sans-serif; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+#win .txt small { margin-top: 6px; font: 700 14px/1 "S27 Narrow", sans-serif; letter-spacing: .14em; color: var(--gold); text-transform: uppercase; }
+@keyframes winin { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ------------------------------------------------------------ watched player's webcam */
+#cam { position: absolute; left: calc(50% - 310px - 196px); bottom: 20px; width: 186px; height: 104px; border-radius: 8px; overflow: hidden;
+       background: #0d121a; box-shadow: inset 0 0 0 2px var(--c, var(--left)); opacity: 0; transform: translateX(20px); transition: opacity .3s, transform .3s; }
+#cam.on { opacity: 1; transform: none; }
+#cam .videos, #cam video { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cam video { object-fit: cover; opacity: 0; }
+#cam video.on { opacity: 1; }

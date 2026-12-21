@@ -24,7 +24,8 @@ Only resource files: never Python code (.py, .pyc, __pycache__), tests or the
 checkout's tools. The parts are the ones in crates/sccbe/src/registry.rs.
 Then overrides/ of this repository goes over them (PORTING.md: a page that
 truly needs a change for Rust): overrides/web/... over web/,
-overrides/<part folder>/... over apps/<part folder>/....
+overrides/<part folder>/... over apps/<part folder>/.... A part that's only
+in the Rust app (the CS2 HUD) has all its files there.
 
 The checkout is only read. --check: also fail when a part's web folder is
 missing (as the spec does), and list what was copied.
@@ -94,7 +95,8 @@ def collect(sccbe, out, check=False, overrides=os.path.join(HERE, "overrides")):
         for res in RESOURCES.get(folder, ["web"]):
             src = os.path.join(sccbe, "apps", folder, res)
             if not os.path.isdir(src):
-                if res in OPTIONAL:
+                # (a part that's only in the Rust app: its files are in overrides/<folder>/)
+                if res in OPTIONAL or os.path.isdir(os.path.join(overrides, folder, res)):
                     continue
                 if check:
                     raise SystemExit(f"Missing {src}")
