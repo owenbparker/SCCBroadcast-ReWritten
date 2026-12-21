@@ -199,7 +199,8 @@
     <label class="toggle"><input type="checkbox" data-show="sides"> Player side bars</label>
     <label class="toggle"><input type="checkbox" data-show="spec"> Watched player</label>
     <label class="toggle"><input type="checkbox" data-show="feed"> Kill feed</label>
-    <p class="note">Saved on this PC. Another copy can hide parts with <code>?hide=top,sides,spec,feed</code>.</p>
+    <label class="toggle"><input type="checkbox" data-show="radar"> Radar</label>
+    <p class="note">Saved on this PC. Another copy can hide parts with <code>?hide=top,sides,spec,feed,radar</code>.</p>
   </section>
   <section data-page="hud">
     <h2>Teams and sides</h2>
@@ -207,6 +208,17 @@
     <div class="row" style="margin-top:10px"><button id="sides-swap" type="button">Swap sides</button><button id="sides-capture" type="button">Take lineups now</button><button id="sides-clear" type="button">Forget lineups</button></div>
     <div class="msg" id="sides-msg"></div>
     <p class="note">Team names, logos and colours come from the GFX Engine's Global teams. The HUD keeps each team on its side of the screen through halftime by remembering who plays for whom (taken when the map goes live).</p>
+  </section>
+
+  <section data-page="hud">
+    <h2>Radar</h2>
+    <label for="radar-map">Map</label>
+    <div class="row"><input id="radar-map" placeholder="de_mirage (empty: the map being played)"><button id="radar-load" style="flex:0 0 auto">Look</button></div>
+    <div id="radar-info" class="note"></div>
+    <div class="row" style="margin-top:10px"><button id="radar-refresh" type="button">Read the game files again</button>
+      <button id="radar-pick" type="button">Use my own picture…</button><input type="file" id="radar-file" accept="image/png,image/jpeg,image/webp" hidden></div>
+    <div class="msg" id="radar-msg"></div>
+    <p class="note">The radar reads each map's top-down picture and its position numbers from the installed CS2. Your own picture (1024x1024, same framing as CS2's radar) is used before the game's.</p>
   </section>
 
   <!-- Overview -->

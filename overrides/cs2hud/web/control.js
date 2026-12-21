@@ -198,6 +198,33 @@ document.querySelectorAll("[data-show]").forEach(el => el.onchange = async () =>
 for (const [id, what, ok] of [["sides-swap", "swap", "Sides swapped"], ["sides-capture", "capture", "Lineups taken"], ["sides-clear", "clear", "Lineups forgotten"]]) {
   $(id).onclick = async () => { const d = await post("/api/sides", { do: what }); say($("sides-msg"), d, ok); if (!d.error) renderState(d); };
 }
+// --- Radar ----------------------------------------------------------------------
+let radarShown = "";
+function renderRadar(v) {
+  const SRC = { game: "read from the game files", "built-in": "built-in numbers (the game files couldn't be read)", none: "no map data" };
+  const lv = (v.levels || []).map(l => `${esc(l.name)}: ${l.image ? (l.image.includes("/custom/") ? "your picture" : "game picture") : "no picture"}`).join(" · ");
+  $("radar-info").innerHTML = v.map ? `<b>${esc(v.map)}</b> · ${esc(SRC[v.source] || v.source)}${lv ? "<br>" + lv : ""}${v.problem ? `<br><span style="color:var(--warn,#e5b454)">${esc(v.problem)}</span>` : ""}` : "No map yet.";
+  radarShown = v.map || "";
+}
+async function loadRadar() {
+  try { renderRadar(await (await fetch("/api/radar?map=" + encodeURIComponent($("radar-map").value.trim()))).json()); } catch (e) {}
+}
+$("radar-load").onclick = loadRadar;
+$("radar-refresh").onclick = async () => { const d = await post("/api/radar/refresh", { map: $("radar-map").value.trim() || radarShown }); say($("radar-msg"), d, "Read again"); if (!d.error) renderRadar(d); };
+$("radar-pick").onclick = () => $("radar-file").click();
+$("radar-file").onchange = () => {
+  const f = $("radar-file").files[0];
+  if (!f) return;
+  const map = $("radar-map").value.trim() || radarShown;
+  if (!map) { say($("radar-msg"), { error: "Type the map name first" }); return; }
+  const rd = new FileReader();
+  rd.onload = async () => { const d = await post("/api/radar/picture", { map, data: rd.result }); say($("radar-msg"), d, "Picture saved"); if (!d.error) renderRadar(d); };
+  rd.readAsDataURL(f);
+  $("radar-file").value = "";
+};
+setInterval(() => { if (!$("radar-map").value.trim() && location.hash.includes("hud")) loadRadar(); }, 5000);
+loadRadar();
+
 async function poll() {
   try { renderState(await (await fetch("/api/state")).json()); } catch (e) {}
 }

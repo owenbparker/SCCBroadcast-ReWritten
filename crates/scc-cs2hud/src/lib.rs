@@ -15,9 +15,12 @@ pub mod config;
 pub mod console;
 pub mod gsi;
 pub mod launch;
+pub mod radar;
 pub mod record;
 pub mod steam;
+pub mod vtex;
 pub mod vdf;
+pub mod vpk;
 
 use std::sync::Arc;
 

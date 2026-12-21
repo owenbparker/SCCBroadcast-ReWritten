@@ -440,7 +440,9 @@ impl Tracker {
                         json!({"id": id, "type": s(get(g, "type")), "owner": s(get(g, "owner")),
                                "position": vec3(get(g, "position")), "lifetime": float(get(g, "lifetime"), 0.0),
                                "effecttime": float(get(g, "effecttime"), 0.0),
-                               "flames": get(g, "flames").as_object().map(|f| f.len()).unwrap_or(0)})
+                               "flames": get(g, "flames").as_object().map(|f| f.len()).unwrap_or(0),
+                               "flame_points": get(g, "flames").as_object().map(|f| f.values().map(vec3).filter(|v| !v.is_null()).collect::<Vec<_>>()).unwrap_or_default(),
+                               "velocity": vec3(get(g, "velocity"))})
                     })
                     .collect()
             })

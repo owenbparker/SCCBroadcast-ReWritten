@@ -237,6 +237,124 @@
     }
   }
 
+  // ------------------------------------------------------------------ radar
+  // Our own radar: the map picture from the game files (or one the user gave),
+  // player dots moved smoothly between updates, the watched player's view,
+  // smokes, fires, flying grenades and the bomb.
+  const R = { map: "", info: null, imgs: {}, shown: {}, dead: {}, round: -1, cv: null, ctx: null, last: 0 };
+  const UNITS = 1024; // radar pictures cover 1024 * scale game units
+  function loadRadar(map) {
+    R.map = map; R.info = null; R.imgs = {}; R.shown = {}; R.dead = {};
+    if (!map) return;
+    fetch("api/radar?map=" + encodeURIComponent(map)).then((r) => r.json()).then((info) => {
+      if (R.map !== map) return;
+      R.info = info;
+      for (const l of info.levels || []) {
+        if (!l.image) continue;
+        const im = new Image();
+        im.src = l.image;
+        R.imgs[l.name] = im;
+      }
+      $("#radar").classList.toggle("levels", (info.levels || []).length > 1);
+    }).catch(() => {});
+  }
+  function levelOf(z) {
+    const ls = (R.info && R.info.levels) || [];
+    for (const l of ls) if (z >= l.min && z < l.max) return l.name;
+    return "default";
+  }
+  function drawRadar(now) {
+    const box = $("#radar");
+    const info = R.info;
+    const on = shown("radar") && S && S.status === "live" && info && info.scale;
+    box.classList.toggle("hidden", !on);
+    if (!on) return;
+    if (!R.cv) { R.cv = $("canvas", box); R.ctx = R.cv.getContext("2d"); }
+    const c = R.ctx, W = R.cv.width, k = W / UNITS;
+    const dt = Math.min(0.2, (now - (R.last || now)) / 1000);
+    R.last = now;
+    const P = (x, y) => [((x - info.pos_x) / info.scale) * k, ((info.pos_y - y) / info.scale) * k];
+    const watched = (S.players || []).find((p) => p.steamid === S.observed);
+    const lvl = watched && watched.position ? levelOf(watched.position[2]) : "default";
+    setText($(".lvl i", box), lvl === "default" ? "UPPER" : lvl.toUpperCase());
+    c.clearRect(0, 0, W, W);
+    const im = R.imgs[lvl] || R.imgs.default;
+    if (im && im.complete && im.naturalWidth) c.drawImage(im, 0, 0, W, W);
+    else {
+      c.strokeStyle = "rgba(255,255,255,.06)"; c.lineWidth = 2;
+      for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo((i * W) / 8, 0); c.lineTo((i * W) / 8, W); c.moveTo(0, (i * W) / 8); c.lineTo(W, (i * W) / 8); c.stroke(); }
+    }
+    const rnd = (S.round || {}).number;
+    if (rnd !== R.round) { R.round = rnd; R.dead = {}; }
+    // Utility.
+    for (const g of S.grenades || []) {
+      const t = (g.type || "").toLowerCase();
+      if (t === "inferno") {
+        c.fillStyle = "rgba(255,120,40,.55)";
+        for (const f of g.flame_points || []) { const [x, y] = P(f[0], f[1]); c.beginPath(); c.arc(x, y, (60 / info.scale) * k, 0, 7); c.fill(); }
+        continue;
+      }
+      if (!g.position) continue;
+      const [x, y] = P(g.position[0], g.position[1]);
+      if (t === "smoke" && g.effecttime > 0) {
+        c.fillStyle = "rgba(200,206,214,.6)"; c.beginPath(); c.arc(x, y, (144 / info.scale) * k, 0, 7); c.fill();
+      } else {
+        c.fillStyle = t === "flashbang" ? "#fff" : t === "frag" ? "#ee5b58" : "#c9d1dc";
+        c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill();
+      }
+    }
+    // Players.
+    const ease = Math.min(1, dt * 14);
+    for (const p of S.players || []) {
+      if (!p.position) continue;
+      const tgt = P(p.position[0], p.position[1]);
+      const sh = R.shown[p.steamid] || (R.shown[p.steamid] = tgt.slice());
+      sh[0] += (tgt[0] - sh[0]) * ease; sh[1] += (tgt[1] - sh[1]) * ease;
+      if (!p.alive) R.dead[p.steamid] = R.dead[p.steamid] || sh.slice();
+    }
+    const dim = (p) => (p.position && levelOf(p.position[2]) !== lvl ? 0.4 : 1);
+    for (const p of S.players || []) {
+      if (p.alive || !R.dead[p.steamid]) continue;
+      const [x, y] = R.dead[p.steamid];
+      c.globalAlpha = 0.7 * dim(p); c.strokeStyle = sideColorHex(p.side); c.lineWidth = 4;
+      c.beginPath(); c.moveTo(x - 11, y - 11); c.lineTo(x + 11, y + 11); c.moveTo(x + 11, y - 11); c.lineTo(x - 11, y + 11); c.stroke();
+    }
+    c.globalAlpha = 1;
+    const order = (S.players || []).filter((p) => p.alive && R.shown[p.steamid]).sort((a, b) => (a.steamid === S.observed) - (b.steamid === S.observed));
+    for (const p of order) {
+      const [x, y] = R.shown[p.steamid];
+      const me = p.steamid === S.observed;
+      const col = sideColorHex(p.side);
+      c.globalAlpha = dim(p);
+      if (me && p.forward) {
+        const a = Math.atan2(-p.forward[1], p.forward[0]);
+        const g = c.createRadialGradient(x, y, 0, x, y, 110);
+        g.addColorStop(0, "rgba(255,255,255,.45)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 110, a - 0.45, a + 0.45); c.closePath(); c.fill();
+      }
+      c.fillStyle = col; c.beginPath(); c.arc(x, y, me ? 19 : 16, 0, 7); c.fill();
+      c.lineWidth = me ? 4 : 2; c.strokeStyle = me ? "#fff" : "rgba(0,0,0,.6)"; c.stroke();
+      if (p.has_bomb) { c.strokeStyle = "#ee5b58"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 25, 0, 7); c.stroke(); }
+      if ((p.flashed || 0) > 60) { c.fillStyle = "rgba(255,255,255,.8)"; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); }
+      c.fillStyle = "#0d121a"; c.font = "700 " + (me ? 22 : 20) + "px 'S27 Narrow', sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(String(p.slot === 0 ? 0 : p.slot), x, y + 1);
+    }
+    c.globalAlpha = 1;
+    const b = S.bomb || {};
+    if (b.position && b.state && b.state !== "carried") {
+      const [x, y] = P(b.position[0], b.position[1]);
+      const blink = b.state === "planted" || b.state === "defusing" ? 0.5 + 0.5 * Math.sin(now / 120) : 1;
+      c.globalAlpha = 0.5 + 0.5 * blink; c.fillStyle = b.state === "defusing" ? "#66b5f4" : "#ee5b58";
+      c.fillRect(x - 12, y - 12, 24, 24); c.strokeStyle = "#fff"; c.lineWidth = 3; c.strokeRect(x - 12, y - 12, 24, 24);
+      c.globalAlpha = 1;
+    }
+  }
+  // Canvas needs real colours, not CSS variables.
+  function sideColorHex(side) {
+    const which = team("left").side === side ? "left" : "right";
+    return getComputedStyle(document.documentElement).getPropertyValue("--" + which).trim() || "#fff";
+  }
+
   // ------------------------------------------------------------------ kill feed
   const KEEP = 7;
   function sideColor(side) {
@@ -291,6 +409,8 @@
     drawSpec();
     drawFeed();
     tickClock();
+    const mapName = (S.map || {}).name || "";
+    if (mapName !== R.map) loadRadar(mapName);
   }
 
   function connect() {
@@ -308,6 +428,8 @@
   }
 
   setInterval(tickClock, 100);
+  const frame = (t) => { try { drawRadar(t); } catch (e) { /* next frame */ } requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
   connect();
   // Test page: ?demo loads the state once from /api/overlay (no stream).
   if (Q.has("once")) fetch("api/overlay").then((r) => r.json()).then(apply).catch(() => {});

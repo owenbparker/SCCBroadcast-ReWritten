@@ -92,6 +92,9 @@ pub struct Cs2App {
     stopped: Arc<AtomicBool>,
     server: Mutex<Option<(Server, String)>>,
     browser_watch: Mutex<Option<WatchStop>>,
+    /// The radar's map data (numbers + pictures), per map, read once.
+    pub radar: crate::radar::Radar,
+    radar_cache: Mutex<std::collections::HashMap<String, Value>>,
 }
 
 fn obj(v: Value) -> Value {
@@ -145,6 +148,8 @@ impl Cs2App {
                 engine: EngineLink::start(opts),
                 log: log.clone(),
                 recorder: Arc::new(Recorder::new(data_dir.join("recordings"))),
+                radar: crate::radar::Radar::new(&data_dir),
+                radar_cache: Mutex::new(Default::default()),
                 data_dir,
                 web_dir,
                 tracker: Mutex::new(Tracker::new()),
@@ -521,6 +526,63 @@ impl Cs2App {
 
     // --- the HUD over the game on this PC ----------------------------------------------
 
+    // --- the radar's map data ------------------------------------------------------------
+
+    /// The radar description of `map` (the current map when empty).
+    pub fn radar_info(&self, map: &str) -> Value {
+        let map = if map.is_empty() { s(get(get(&self.live(), "map"), "name")) } else { map.to_string() };
+        let Some(map) = crate::radar::safe_map(&map) else {
+            return json!({"map": "", "levels": [], "source": "none"});
+        };
+        if let Some(v) = self.radar_cache.lock().get(&map) {
+            return v.clone();
+        }
+        let cfg = self.cfg();
+        let cs2 = self.cs2_dir(&cfg, steam::steam_dir().as_deref());
+        let v = self.radar.info(&map, cs2.as_deref());
+        match s(&v["source"]).as_str() {
+            "game" => self.log.info(format!("Radar: {map} read from the game files")),
+            "built-in" => self.log.warn(format!("Radar: {map} uses built-in numbers ({})", s(&v["problem"]))),
+            _ => self.log.warn(format!("Radar: no map data for {map} ({})", s(&v["problem"]))),
+        }
+        if !s(&v["problem"]).is_empty() && s(&v["source"]) == "game" {
+            self.log.warn(format!("Radar: {map}: {}", s(&v["problem"])));
+        }
+        self.radar_cache.lock().insert(map, v.clone());
+        v
+    }
+
+    /// Reads the map again from the game files (and forgets custom numbers).
+    pub fn radar_refresh(&self, map: &str) -> Value {
+        if let Some(m) = crate::radar::safe_map(map) {
+            let _ = std::fs::remove_file(self.radar.dir().join(format!("{m}.json")));
+            self.radar_cache.lock().remove(&m);
+        }
+        self.changes.bump();
+        self.radar_info(map)
+    }
+
+    /// A picture of the user's own for a map level (PNG/JPEG/WebP, as a data URL or base64).
+    pub fn radar_picture(&self, map: &str, level: &str, data: &str) -> Result<Value, String> {
+        use base64::Engine;
+        let m = crate::radar::safe_map(map).ok_or("Pick a map")?;
+        let level = crate::radar::safe_map(if level.is_empty() { "default" } else { level }).ok_or("Bad level")?;
+        let name = if level == "default" { format!("{m}.png") } else { format!("{m}_{level}.png") };
+        let path = self.radar.dir().join("custom").join(&name);
+        if data.is_empty() {
+            let _ = std::fs::remove_file(&path);
+        } else {
+            let b64 = data.split_once(',').map(|x| x.1).unwrap_or(data);
+            let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| "The picture can't be read")?;
+            let img = image::load_from_memory(&bytes).map_err(|e| format!("The picture can't be read: {e}"))?;
+            std::fs::create_dir_all(path.parent().unwrap_or(&path)).map_err(|e| e.to_string())?;
+            img.save_with_format(&path, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+        }
+        self.radar_cache.lock().remove(&m);
+        self.changes.bump();
+        Ok(self.radar_info(&m))
+    }
+
     pub fn monitors(&self) -> Vec<scc_core::window::Rect> {
         scc_core::window::host().map(|h| h.monitors()).unwrap_or_default()
     }
@@ -802,6 +864,7 @@ impl Cs2App {
             "/api/state" => return Resp::json(&self.state()),
             "/api/live" => return Resp::json(&self.live()),
             "/api/overlay" => return Resp::json(&self.overlay_state()),
+            "/api/radar" => return Resp::json(&self.radar_info(req.q("map").as_deref().unwrap_or(""))),
             "/api/raw" => {
                 let mut raw = self.tracker.lock().raw.clone();
                 if let Some(o) = raw.as_object_mut() {
@@ -821,9 +884,12 @@ impl Cs2App {
         }
         let rel = scc_core::util::unquote(&path);
         let rel = rel.trim_start_matches('/');
-        let found = match rel.strip_prefix("logos/") {
-            Some(r) => scc_core::paths::safe_join(&self.data_dir.join("logos"), r),
-            None => scc_core::paths::safe_join(&self.web_dir, rel),
+        let found = if let Some(r) = rel.strip_prefix("logos/") {
+            scc_core::paths::safe_join(&self.data_dir.join("logos"), r)
+        } else if let Some(r) = rel.strip_prefix("radar/") {
+            scc_core::paths::safe_join(self.radar.dir(), r)
+        } else {
+            scc_core::paths::safe_join(&self.web_dir, rel)
         };
         match found {
             Some(full) if full.is_file() => Resp::file(&full),
@@ -985,9 +1051,11 @@ impl Cs2App {
                     self.engine.send_now();
                     Ok(self.state())
                 }
+                "/api/radar/refresh" => Ok(self.radar_refresh(&s(get(&body, "map")))),
+                "/api/radar/picture" => self.radar_picture(&s(get(&body, "map")), &s(get(&body, "level")), &s(get(&body, "data"))),
                 "/api/show" => {
                     let mut c = Map::new();
-                    for k in ["top", "sides", "spec", "feed"] {
+                    for k in ["top", "sides", "spec", "feed", "radar"] {
                         if let Some(v) = body.get(k) {
                             c.insert(k.into(), json!(truthy(v)));
                         }
