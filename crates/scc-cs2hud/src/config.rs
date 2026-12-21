@@ -47,6 +47,17 @@ pub fn defaults() -> Value {
         // map ends) and the maps played in it.
         "series": {"left": 0, "right": 0, "best_of": 3, "auto": true},
         "maps_played": [],
+        // Map veto (sent to the GFX Engine's map bans like the VALORANT HUD's):
+        // side "attack" = starts T, "defence" = starts CT.
+        "veto": {
+            "pool": ["Ancient", "Anubis", "Dust2", "Inferno", "Mirage", "Nuke", "Train"],
+            "team_a": "left",
+            "form": "bo3",
+            "bo1": [{"action": "ban", "team": "a"}, {"action": "ban", "team": "b"}, {"action": "ban", "team": "a"}, {"action": "ban", "team": "b"},
+                    {"action": "ban", "team": "a"}, {"action": "ban", "team": "b"}, {"action": "decider", "team": ""}],
+            "bo3": [{"action": "ban", "team": "a"}, {"action": "ban", "team": "b"}, {"action": "pick", "team": "a"}, {"action": "pick", "team": "b"},
+                    {"action": "ban", "team": "a"}, {"action": "ban", "team": "b"}, {"action": "decider", "team": ""}],
+        },
         "cs2": {
             // CS2's folder when it isn't found by itself ("" = find it through Steam).
             "path": "",

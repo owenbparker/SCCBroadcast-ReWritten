@@ -151,6 +151,7 @@ function renderState(s) {
   $("network").checked = !!s.config.allow_network;
   renderHud(s);
   renderSeries(s);
+  renderVeto(s);
   $("rec").textContent = s.recording ? `■ Stop recording (${s.recording.updates} updates)` : "● Record game data";
   $("recs").innerHTML = s.recordings.length ? s.recordings.map(r => `<div class="item"><div class="grow">${esc(r.file)}<br><small>${(r.bytes / 1048576).toFixed(1)} MB</small></div>
       <button data-play="${esc(r.file)}">${s.playing === r.file ? "Stop" : "Play back"}</button></div>`).join("") : '<span class="note">No recordings yet.</span>';
@@ -194,6 +195,51 @@ function renderHud(s) {
   const HOW = { lineups: "from the lineups", names: "from the team names", default: "CT on the left until the lineups are taken" };
   $("sides-now").innerHTML = sd.left ? `<b>${nm("left")}</b> on the left (${String(sd.left).toUpperCase()}), <b>${nm("right")}</b> on the right (${String(sd.right).toUpperCase()}) · ${esc(HOW[sd.how] || sd.how || "")}${g.sides && g.sides.swap ? " · swapped by hand" : ""}` : "";
 }
+// --- Map veto -----------------------------------------------------------------------
+let vetoFilled = false;
+function renderVeto(s, force) {
+  const v = s.config.veto || {};
+  if (vetoFilled && !force) return;
+  vetoFilled = true;
+  $("veto-form").value = v.form || "bo3";
+  $("veto-a").value = v.team_a || "left";
+  $("veto-pool").value = (v.pool || []).join(", ");
+  drawVetoSteps(v);
+}
+function drawVetoSteps(v) {
+  const form = $("veto-form").value, steps = v[form] || [];
+  const g = (state && state.config) || {};
+  const a = $("veto-a").value, b = a === "left" ? "right" : "left";
+  const tn = t => t === "a" ? ((g[a] && g[a].name) || "Team A") : t === "b" ? ((g[b] && g[b].name) || "Team B") : "";
+  const pool = $("veto-pool").value.split(",").map(x => x.trim()).filter(Boolean);
+  const opt = (list, cur) => list.map(([val, label]) => `<option value="${esc(val)}"${val === cur ? " selected" : ""}>${esc(label)}</option>`).join("");
+  $("veto-steps").innerHTML = "<tr><th>#</th><th>Action</th><th>Team</th><th>Map</th><th>Side</th><th>Side picked by</th></tr>" + steps.map((st, i) => `<tr data-i="${i}">
+    <td>${i + 1}</td>
+    <td><select data-k="action">${opt([["ban", "Ban"], ["pick", "Pick"], ["decider", "Decider"]], st.action)}</select></td>
+    <td><select data-k="team">${opt([["a", tn("a")], ["b", tn("b")], ["", "—"]], st.team || "")}</select></td>
+    <td><select data-k="map">${opt([["", "—"]].concat(pool.map(m => [m, m])), st.map || "")}</select></td>
+    <td><select data-k="side">${opt([["", "—"], ["attack", "T (attack)"], ["defence", "CT (defence)"]], st.side || "")}</select></td>
+    <td><select data-k="side_team">${opt([["", "—"], ["a", tn("a")], ["b", tn("b")]], st.side_team || "")}</select></td></tr>`).join("");
+}
+function vetoSteps() {
+  return [...$("veto-steps").querySelectorAll("tr[data-i]")].map(tr => {
+    const o = {};
+    tr.querySelectorAll("select").forEach(sel => { o[sel.dataset.k] = sel.value; });
+    return o;
+  });
+}
+$("veto-form").onchange = () => drawVetoSteps((state && state.config.veto) || {});
+$("veto-a").onchange = () => { const v = JSON.parse(JSON.stringify((state && state.config.veto) || {})); v[$("veto-form").value] = vetoSteps(); drawVetoSteps(v); };
+$("veto-pool").onchange = $("veto-a").onchange;
+$("veto-save").onclick = async () => {
+  const body = { form: $("veto-form").value, team_a: $("veto-a").value, pool: $("veto-pool").value.split(",").map(x => x.trim()).filter(Boolean) };
+  body[$("veto-form").value] = vetoSteps();
+  const d = await post("/api/veto", body);
+  say($("veto-msg"), d, "Veto saved and sent to the GFX Engine");
+  if (!d.error) { renderState(d); renderVeto(d, true); }
+};
+$("veto-clear").onclick = async () => { const d = await post("/api/veto", { clear: true }); say($("veto-msg"), d, "Maps cleared"); if (!d.error) { renderState(d); renderVeto(d, true); } };
+
 function renderSeries(s) {
   const ser = s.config.series || {}, g = s.config;
   $("ser-lname").textContent = (g.left && g.left.name) || "Left team";

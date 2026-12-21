@@ -235,6 +235,18 @@
     <div class="row" style="margin-top:8px"><button id="ser-reset" type="button">Forget the maps played</button></div>
     <p class="note">The series score goes to the GFX Engine's Global teams (and comes back from it). The post-game and scoreboard graphics are in the engine's Game HUD graphics.</p>
   </section>
+  <section class="wide" data-page="hud">
+    <h2>Map veto</h2>
+    <div class="row">
+      <div style="flex:1"><label for="veto-form">Format</label><select id="veto-form"><option value="bo1">Best of 1</option><option value="bo3">Best of 3</option></select></div>
+      <div style="flex:1"><label for="veto-a">Team A (starts the veto)</label><select id="veto-a"><option value="left">Left team</option><option value="right">Right team</option></select></div>
+      <div style="flex:2"><label for="veto-pool">Map pool</label><input id="veto-pool" placeholder="Ancient, Anubis, Dust2, Inferno, Mirage, Nuke, Train"></div>
+    </div>
+    <div class="tablewrap" style="margin-top:10px"><table id="veto-steps"></table></div>
+    <div class="row" style="margin-top:10px"><button id="veto-save" type="button">Save veto</button><button id="veto-clear" type="button">Clear maps</button></div>
+    <div class="msg" id="veto-msg"></div>
+    <p class="note">Goes to the GFX Engine's map bans graphics (the same ones the VALORANT HUD fills). Side: the side the other team starts on (T = attack, CT = defence). Played maps and their scores come in by themselves.</p>
+  </section>
   <section data-page="hud">
     <h2>Radar</h2>
     <label for="radar-map">Map</label>

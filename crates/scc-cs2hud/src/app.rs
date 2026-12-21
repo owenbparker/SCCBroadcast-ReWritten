@@ -56,6 +56,16 @@ impl IfEmpty for String {
     }
 }
 
+/// "de_dust2" -> "Dust2" (the name the map bans graphic shows).
+pub fn nice_map(map: &str) -> String {
+    let n = map.trim_start_matches("de_").trim_start_matches("cs_");
+    let mut c = n.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}
+
 /// A path -> a redirect ("/...") or the web file it serves.
 pub fn page(path: &str) -> Option<&'static str> {
     match path {
@@ -481,11 +491,36 @@ impl Cs2App {
         let name = m["players"].as_array().and_then(|ps| ps.iter().find(|p| s(&p["steamid"]) == observed)).map(|p| s(&p["name"])).unwrap_or_default();
         f.insert("observed".into(), json!(name));
         let sides = self.sides(&m);
+        let players = m["players"].as_array().cloned().unwrap_or_default();
+        if let Some(p) = players.iter().find(|p| s(&p["steamid"]) == observed) {
+            for k in ["kills", "assists", "deaths", "health", "armor", "money", "round_kills"] {
+                f.insert(format!("observed_{k}"), json!(p[k].to_string()));
+            }
+            f.insert("observed_adr".into(), json!(format!("{:.0}", p["adr"].as_f64().unwrap_or(0.0))));
+            f.insert("observed_weapon".into(), json!(s(&p["active"])));
+        }
         for side in SIDES {
             let gs = s(&sides[side]);
             f.insert(format!("{}_side", side), json!(gs));
             f.insert(format!("{}_score", side), json!(m["teams"][gs.as_str()]["score"].to_string()));
+            let mine: Vec<&Value> = players.iter().filter(|p| s(&p["side"]) == gs).take(5).collect();
+            let sum = |k: &str| mine.iter().map(|p| p[k].as_i64().unwrap_or(0)).sum::<i64>();
+            f.insert(format!("{side}_money"), json!(sum("money").to_string()));
+            f.insert(format!("{side}_equipment"), json!(sum("equip_value").to_string()));
+            f.insert(format!("{side}_alive"), json!(mine.iter().filter(|p| p["alive"] == true).count().to_string()));
+            for (i, p) in mine.iter().enumerate() {
+                let n = i + 1;
+                f.insert(format!("{side}_p{n}_name"), json!(s(&p["name"])));
+                f.insert(format!("{side}_p{n}_kills"), json!(p["kills"].to_string()));
+                f.insert(format!("{side}_p{n}_deaths"), json!(p["deaths"].to_string()));
+                f.insert(format!("{side}_p{n}_adr"), json!(format!("{:.0}", p["adr"].as_f64().unwrap_or(0.0))));
+            }
         }
+        let r = &m["round"];
+        let win = s(&r["win_team"]);
+        f.insert("round_winner".into(), json!(if win.is_empty() { String::new() } else if s(&sides["left"]) == win { "left".into() } else { "right".to_string() }));
+        f.insert("round_win_how".into(), m["round_wins"].as_array().and_then(|a| a.last()).map(|w| w["how"].clone()).unwrap_or(json!("")));
+        f.insert("bomb_timer".into(), json!(if s(&m["bomb"]["state"]) == "planted" { format!("{:.0}", m["bomb"]["countdown"].as_f64().unwrap_or(0.0)) } else { String::new() }));
         Value::Object(f)
     }
 
@@ -497,7 +532,7 @@ impl Cs2App {
                                       {"id": "postgame", "name": "CS2 post-game stats", "path": "/scoreboard?post=1", "kind": "board", "backdrop": true}]});
         let ser = get(&cfg, "series");
         let series = json!({"left": {"score": int(get(ser, "left"), 0)}, "right": {"score": int(get(ser, "right"), 0)}, "best_of": int(get(ser, "best_of"), 3)});
-        json!({"fields": self.engine_fields(), "series": series, "hud": hud})
+        json!({"fields": self.engine_fields(), "series": series, "hud": hud, "map_bans": self.veto_snapshot(&cfg)})
     }
 
     // --- which CS2 team is which Global team -------------------------------------------
@@ -596,6 +631,64 @@ impl Cs2App {
             out.insert(w.into(), Value::Array(ps));
         }
         Value::Object(out)
+    }
+
+    /// The veto in the GFX Engine's map bans shape.
+    pub fn veto_snapshot(&self, cfg: &Value) -> Value {
+        let v = get(cfg, "veto");
+        let a = if s(get(v, "team_a")) == "right" { "right" } else { "left" };
+        let b = if a == "left" { "right" } else { "left" };
+        let side = |t: &str| match t { "a" => a, "b" => b, _ => "" };
+        let mut out = Map::new();
+        out.insert("team_a".into(), json!(a));
+        for form in ["bo1", "bo3"] {
+            let steps: Vec<Value> = get(v, form)
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .take(7)
+                .map(|st| json!({"action": s(get(st, "action")), "team": side(&s(get(st, "team"))), "map": s(get(st, "map")),
+                                 "side": s(get(st, "side")), "side_team": side(&s(get(st, "side_team")))}))
+                .collect();
+            out.insert(form.into(), Value::Array(steps));
+        }
+        let played = get(cfg, "maps_played").as_array().cloned().unwrap_or_default();
+        let series: Vec<Value> = played
+            .iter()
+            .map(|m| json!({"name": crate::app::nice_map(&s(get(m, "map"))), "winner": get(m, "winner"),
+                            "score": {"left": get(m, "left"), "right": get(m, "right")}}))
+            .collect();
+        out.insert("current".into(), json!((series.len() + 1).min(5)));
+        out.insert("series".into(), Value::Array(series));
+        Value::Object(out)
+    }
+
+    /// A map's art for the map bans graphic (`/map-art/<Name>`): the game's
+    /// loading screen picture, else the radar picture.
+    pub fn map_art(&self, name: &str) -> Option<PathBuf> {
+        let map = crate::radar::safe_map(&format!("de_{}", name.trim().to_lowercase().replace(' ', "")))?;
+        let dir = self.radar.dir().to_path_buf();
+        let art = dir.join(format!("art_{map}.png"));
+        if art.is_file() {
+            return Some(art);
+        }
+        let cfg = self.cfg();
+        if let Some(cs2) = self.cs2_dir(&cfg, steam::steam_dir().as_deref()) {
+            if let Ok(v) = crate::vpk::Vpk::open(&cs2.join("game").join("csgo").join("pak01_dir.vpk")) {
+                for p in [format!("panorama/images/map_icons/screenshots/1080p/{map}.vtex_c"), format!("panorama/images/map_icons/screenshots/720p/{map}.vtex_c")] {
+                    if let Ok(png) = v.read(&p).map_err(|e| e.to_string()).and_then(|b| crate::vtex::decode(&b).map_err(|e| e.to_string())).and_then(|i| crate::vtex::to_png(&i).map_err(|e| e.to_string())) {
+                        let _ = std::fs::create_dir_all(&dir);
+                        if std::fs::write(&art, png).is_ok() {
+                            return Some(art);
+                        }
+                    }
+                }
+            }
+        }
+        let info = self.radar_info(&map);
+        let img = s(&info["levels"][0]["image"]);
+        img.strip_prefix("radar/").map(|r| dir.join(r)).filter(|p| p.is_file())
     }
 
     /// Notes the screen side that won each round seen ending.
@@ -1129,6 +1222,12 @@ impl Cs2App {
         }
         let rel = scc_core::util::unquote(&path);
         let rel = rel.trim_start_matches('/');
+        if let Some(n) = rel.strip_prefix("map-art/") {
+            return match self.map_art(n) {
+                Some(p) => Resp::file(&p),
+                None => Resp::not_found(),
+            };
+        }
         let found = if let Some(r) = rel.strip_prefix("logos/") {
             scc_core::paths::safe_join(&self.data_dir.join("logos"), r)
         } else if let Some(r) = rel.strip_prefix("radar/") {
@@ -1293,6 +1392,46 @@ impl Cs2App {
                         _ => return Err("do must be swap, capture or clear".into()),
                     }
                     self.changes.bump();
+                    self.engine.send_now();
+                    Ok(self.state())
+                }
+                "/api/veto" => {
+                    let mut c = Map::new();
+                    if let Some(v) = body.get("team_a") {
+                        c.insert("team_a".into(), json!(if s(v) == "right" { "right" } else { "left" }));
+                    }
+                    if let Some(v) = body.get("form") {
+                        c.insert("form".into(), json!(if s(v) == "bo1" { "bo1" } else { "bo3" }));
+                    }
+                    if let Some(v) = body.get("pool").and_then(Value::as_array) {
+                        let pool: Vec<Value> = v.iter().map(|x| json!(s(x).trim().chars().take(30).collect::<String>())).filter(|x| x != "").take(12).collect();
+                        c.insert("pool".into(), Value::Array(pool));
+                    }
+                    for form in ["bo1", "bo3"] {
+                        if let Some(v) = body.get(form).and_then(Value::as_array) {
+                            let pick = |x: &Value, ok: &[&str]| { let t = s(x); if ok.contains(&t.as_str()) { t } else { String::new() } };
+                            let steps: Vec<Value> = v.iter().take(7).map(|st| {
+                                let a = pick(get(st, "action"), &["ban", "pick", "decider"]);
+                                let action = if a.is_empty() { "ban".to_string() } else { a };
+                                json!({
+                                "action": action,
+                                "team": pick(get(st, "team"), &["a", "b"]),
+                                "map": s(get(st, "map")).chars().take(30).collect::<String>(),
+                                "side": pick(get(st, "side"), &["attack", "defence"]),
+                                "side_team": pick(get(st, "side_team"), &["a", "b"]),
+                            })}).collect();
+                            c.insert(form.into(), Value::Array(steps));
+                        }
+                    }
+                    if truthy(get(&body, "clear")) {
+                        let cfg = self.cfg();
+                        for form in ["bo1", "bo3"] {
+                            let steps: Vec<Value> = get(get(&cfg, "veto"), form).as_array().cloned().unwrap_or_default().into_iter()
+                                .map(|mut st| { st["map"] = json!(""); st["side"] = json!(""); st["side_team"] = json!(""); st }).collect();
+                            c.insert(form.into(), Value::Array(steps));
+                        }
+                    }
+                    self.config.update(&json!({"veto": c})).map_err(|e| e.to_string())?;
                     self.engine.send_now();
                     Ok(self.state())
                 }
