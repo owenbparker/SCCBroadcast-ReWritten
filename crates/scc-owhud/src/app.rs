@@ -442,6 +442,7 @@ impl HudApp {
     /// `swap_sides(engine)`: the teams change sides: their names, colours,
     /// logos and records, the maps they've won, Team A and their stats.
     pub fn swap_sides(&self, engine: bool) {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg = self.cfg();
         let flip = |s: &Value| match s.as_str() {
             Some("left") => json!("right"),

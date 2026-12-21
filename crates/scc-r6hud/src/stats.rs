@@ -707,9 +707,7 @@ fn digits_key(k: &str) -> Option<String> {
 
 /// The saved stats, as `Stats.__init__` keeps them (None: start blank).
 pub fn load(path: &Path) -> Option<Value> {
-    let text = std::fs::read(path).ok()?;
-    let text = String::from_utf8(text).ok()?;
-    let saved = scc_core::pyjson::loads(&text).ok()?;
+    let saved = scc_core::safefile::read_settings(path)?;
     let saved = saved.as_object()?;
     let maps_v = saved.get("maps").filter(|v| truthy(v)).cloned().unwrap_or(json!({}));
     let maps_o = maps_v.as_object()?; // (a list: AttributeError, kept blank)

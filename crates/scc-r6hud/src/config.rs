@@ -5,7 +5,6 @@
 //! to that size before it's read, whatever resolution it runs at.
 
 use parking_lot::Mutex;
-use scc_core::pyjson::dumps_indent;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -188,19 +187,13 @@ pub struct Config {
 
 impl Config {
     /// `Config(path)`: only what this build has is kept of a saved file
-    /// (top level); an unreadable file is set aside as `.unreadable`.
+    /// (top level); an unreadable file is put back from its last
+    /// good copy (safefile).
     pub fn open(path: &Path) -> Config {
         let defaults = defaults();
         let mut data = defaults.clone();
         if path.exists() {
-            let saved = match std::fs::read(path).ok().and_then(|b| String::from_utf8(b).ok()).and_then(|t| scc_core::pyjson::loads(&t).ok()) {
-                Some(v) => v,
-                None => {
-                    // (never lose it: the unreadable file is kept beside the new one)
-                    let _ = std::fs::rename(path, format!("{}.unreadable", path.display()));
-                    json!({})
-                }
-            };
+            let saved = scc_core::safefile::read_settings(path).unwrap_or_else(|| json!({}));
             let kept: Map<String, Value> = match &saved {
                 Value::Object(o) => o.iter().filter(|(k, _)| defaults.get(k.as_str()).is_some()).map(|(k, v)| (k.clone(), v.clone())).collect(),
                 _ => Map::new(),
@@ -278,20 +271,7 @@ impl Config {
     }
 
     fn write(&self, snapshot: &Value) -> std::io::Result<()> {
-        // os.makedirs(dirname); json.dump(snapshot, f, indent=2) to <path>.tmp, then os.replace.
-        if let Some(d) = self.path.parent() {
-            if !d.as_os_str().is_empty() {
-                std::fs::create_dir_all(d)?;
-            }
-        }
-        // One write at a time: two threads saving at once shared <path>.tmp,
-        // and the second rename failed with "No such file" (a race the Python
-        // has too). Serialising them changes nothing else.
-        static WRITING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
-        let _w = WRITING.lock();
-        let tmp = PathBuf::from(format!("{}.tmp", self.path.display()));
-        std::fs::write(&tmp, dumps_indent(snapshot, 2))?;
-        std::fs::rename(&tmp, &self.path)
+        scc_core::safefile::write_settings(&self.path, snapshot)
     }
 }
 

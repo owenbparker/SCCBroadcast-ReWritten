@@ -447,19 +447,16 @@ impl Director {
     pub fn start(self: &Arc<Self>) {
         let me = Arc::downgrade(self);
         let stop = self.stop.clone();
-        std::thread::Builder::new()
-            .name("lol-director".into())
-            .spawn(move || {
-                while !stop.load(Ordering::SeqCst) {
-                    let Some(d) = me.upgrade() else { return };
-                    let wait = d.run_once();
-                    drop(d);
-                    if crate::draft::sleep_unless(&stop, wait) {
-                        return;
-                    }
+        scc_core::guard::spawn("lol-director", scc_core::log::get("lolhud"), move || {
+            while !stop.load(Ordering::SeqCst) {
+                let Some(d) = me.upgrade() else { return };
+                let wait = d.run_once();
+                drop(d);
+                if crate::draft::sleep_unless(&stop, wait) {
+                    return;
                 }
-            })
-            .expect("thread");
+            }
+        });
     }
 
     pub fn stop(&self) {

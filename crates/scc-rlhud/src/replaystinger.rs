@@ -122,7 +122,7 @@ impl ReplayStinger {
             wake: scc_core::signal::Signal::new(),
         });
         let w = Arc::downgrade(&me);
-        let _ = std::thread::Builder::new().name("replay-stinger".into()).spawn(move || run(w));
+        scc_core::guard::spawn("rl-replay-stinger", me.log.clone(), move || run(w.clone()));
         me
     }
 

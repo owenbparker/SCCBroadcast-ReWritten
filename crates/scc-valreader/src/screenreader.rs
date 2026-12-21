@@ -70,6 +70,38 @@ impl Event {
     }
 }
 
+/// A reading loop's thread that can be switched on and off at any moment:
+/// switched on again while the old run is still finishing, that run carries
+/// on (or is followed by a new one), so it's never "on" with nothing reading.
+#[derive(Default)]
+pub struct Loop {
+    pub stop: Event,
+    running: Mutex<bool>,
+}
+
+impl Loop {
+    /// `body` runs until [`Loop::stop`] is set; started again if it crashes.
+    pub fn on(self: &Arc<Self>, name: &'static str, mut body: impl FnMut() + Send + 'static) {
+        let mut running = self.running.lock();
+        self.stop.clear();
+        if std::mem::replace(&mut *running, true) {
+            return;
+        }
+        let l = self.clone();
+        let r = std::thread::Builder::new().name(name.into()).spawn(move || loop {
+            scc_core::guard::keep(name, |m| crate::log().error(m), &mut body);
+            let mut running = l.running.lock();
+            if l.stop.is_set() {
+                *running = false;
+                return;
+            }
+        });
+        if r.is_err() {
+            *running = false;
+        }
+    }
+}
+
 fn obj(v: &mut Value) -> &mut Map<String, Value> {
     if !v.is_object() {
         *v = Value::Object(Map::new());
@@ -729,12 +761,11 @@ pub struct ScreenReader {
     /// K/D/A through the round (scoreboard + deaths + kill feed).
     kda: Mutex<Arc<LiveKda>>,
     dead_reads: Mutex<HashMap<Seat, (bool, i64, f64)>>,
-    stop_ev: Event,
-    running: AtomicBool,
+    reading: Arc<Loop>,
+    alive: Arc<Loop>,
     spectate: AtomicBool,
     pub spectate_status: Mutex<String>,
-    spectate_stop: Event,
-    spectate_running: AtomicBool,
+    spectating: Arc<Loop>,
     pub ocr: Option<Arc<dyn Ocr>>,
     /// Agent select, when it's on screen.
     pub select: SelectTracker,
@@ -793,12 +824,11 @@ impl ScreenReader {
             banner: Mutex::new(BuyBanner::new()),
             kda: Mutex::new(Arc::new(LiveKda::new())),
             dead_reads: Mutex::new(HashMap::new()),
-            stop_ev: Event::default(),
-            running: AtomicBool::new(false),
+            reading: Default::default(),
+            alive: Default::default(),
             spectate: AtomicBool::new(false),
             spectate_status: Mutex::new("off".into()),
-            spectate_stop: Event::default(),
-            spectate_running: AtomicBool::new(false),
+            spectating: Default::default(),
             ocr,
             select: SelectTracker::new(send),
             recorder: Mutex::new(None),
@@ -867,20 +897,18 @@ impl ScreenReader {
     /// `set_enabled(on)`: the full read and the fast loop on or off.
     pub fn set_enabled(self: &Arc<Self>, on: bool) {
         let en = on && self.available;
-        self.enabled.store(en, Ordering::SeqCst);
-        if en && !self.running.load(Ordering::SeqCst) {
-            self.stop_ev.clear();
-            self.running.store(true, Ordering::SeqCst);
+        let was = self.enabled.swap(en, Ordering::SeqCst);
+        if en {
             let me = self.clone();
-            let _ = std::thread::Builder::new().name("val-reader".into()).spawn(move || {
-                me.run();
-                me.running.store(false, Ordering::SeqCst);
-            });
+            self.reading.on("val-reader", move || me.run());
             let me = self.clone();
-            let _ = std::thread::Builder::new().name("val-reader-alive".into()).spawn(move || me.run_alive());
-            crate::log().info("Reading VALORANT off the screen");
-        } else if !en {
-            self.stop_ev.set();
+            self.alive.on("val-reader-alive", move || me.run_alive());
+            if !was {
+                crate::log().info("Reading VALORANT off the screen");
+            }
+        } else {
+            self.reading.stop.set();
+            self.alive.stop.set();
             *self.status.lock() = "off".into();
         }
     }
@@ -901,8 +929,9 @@ impl ScreenReader {
 
     /// `stop()`: every loop stops.
     pub fn stop(&self) {
-        self.stop_ev.set();
-        self.spectate_stop.set();
+        self.reading.stop.set();
+        self.alive.stop.set();
+        self.spectating.stop.set();
     }
 
     /// `set_spectate(on)`: observer client: track who's being spectated.
@@ -910,18 +939,15 @@ impl ScreenReader {
         if on && !self.available {
             return Err(self.reason.clone());
         }
-        self.spectate.store(on, Ordering::SeqCst);
-        if on && !self.spectate_running.load(Ordering::SeqCst) {
-            self.spectate_stop.clear();
-            self.spectate_running.store(true, Ordering::SeqCst);
+        let was = self.spectate.swap(on, Ordering::SeqCst);
+        if on {
             let me = self.clone();
-            let _ = std::thread::Builder::new().name("val-spectate".into()).spawn(move || {
-                me.run_spectate();
-                me.spectate_running.store(false, Ordering::SeqCst);
-            });
-            crate::log().info("Scanning for the spectated player");
-        } else if !on {
-            self.spectate_stop.set();
+            self.spectating.on("val-spectate", move || me.run_spectate());
+            if !was {
+                crate::log().info("Scanning for the spectated player");
+            }
+        } else {
+            self.spectating.stop.set();
             *self.spectate_status.lock() = "off".into();
             let _ = (self.send)(json!({"source": "observer", "spectating": {"text": ""}}));
         }
@@ -935,9 +961,9 @@ impl ScreenReader {
     /// `_run_spectate`: the observer PC's look at who's spectated, 4-10 times a second.
     fn run_spectate(&self) {
         let mut st = SpectateLoop::new();
-        while !self.spectate_stop.is_set() {
+        while !self.spectating.stop.is_set() {
             if let Some(wait) = self.spectate_look(&mut st) {
-                self.spectate_stop.wait(wait);
+                self.spectating.stop.wait(wait);
             }
         }
     }
@@ -1190,14 +1216,14 @@ impl ScreenReader {
     /// about ten times a second.
     fn run_alive(&self) {
         let mut st = AliveLoop::default();
-        while !self.stop_ev.is_set() {
+        while !self.alive.stop.is_set() {
             let t_look = Instant::now();
             let got = crate::times().time("alive.capture", || capture_valorant(Some(Self::ALIVE_TOP), None));
             if let Err(e) = self.alive_look(&mut st, got) {
                 crate::log().log_once("alive-loop", format!("Health bar check failed: {e}"), "info", 60.0);
             }
             crate::times().add("alive_loop", t_look.elapsed().as_secs_f64() * 1000.0);
-            self.stop_ev.wait(Self::ALIVE_EVERY);
+            self.alive.stop.wait(Self::ALIVE_EVERY);
         }
     }
 
@@ -1747,7 +1773,7 @@ impl ScreenReader {
     /// `_run`: the full read, twice a second.
     fn run(&self) {
         let mut last_reason: Option<String> = None;
-        while !self.stop_ev.is_set() {
+        while !self.reading.stop.is_set() {
             let t_look = Instant::now();
             let reason = match self.look() {
                 Ok(reason) => reason,
@@ -1762,7 +1788,7 @@ impl ScreenReader {
                 }
                 last_reason = reason;
             }
-            self.stop_ev.wait(0.5);
+            self.reading.stop.wait(0.5);
         }
     }
 
@@ -1938,5 +1964,61 @@ impl ScreenReader {
         self.report_held(&img);
         (self.send)(update)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod loop_tests {
+    use super::*;
+    use std::sync::atomic::AtomicUsize;
+
+    fn until(what: &str, f: impl Fn() -> bool) {
+        let end = Instant::now() + Duration::from_secs(5);
+        while !f() {
+            assert!(Instant::now() < end, "{what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Off and straight on again, while the last look is still going: it
+    /// used to stay "on" with nothing reading.
+    #[test]
+    fn off_and_on_again_keeps_reading() {
+        let l = Arc::new(Loop::default());
+        let looks = Arc::new(AtomicUsize::new(0));
+        let on = || {
+            let (l2, n) = (l.clone(), looks.clone());
+            l.on("t-loop", move || {
+                while !l2.stop.is_set() {
+                    std::thread::sleep(Duration::from_millis(30)); // (a look takes a while)
+                    n.fetch_add(1, Ordering::SeqCst);
+                }
+            });
+        };
+        on();
+        until("it starts", || looks.load(Ordering::SeqCst) > 0);
+        for pause in [0, 5, 29, 31, 60] {
+            l.stop.set();
+            std::thread::sleep(Duration::from_millis(pause));
+            on();
+            let n = looks.load(Ordering::SeqCst);
+            until("it carries on", || looks.load(Ordering::SeqCst) > n + 2);
+        }
+        l.stop.set();
+        until("it stops", || !*l.running.lock());
+    }
+
+    #[test]
+    fn a_crash_doesnt_end_the_reading() {
+        let l = Arc::new(Loop::default());
+        let runs = Arc::new(AtomicUsize::new(0));
+        let n = runs.clone();
+        l.on("t-crash", move || {
+            if n.fetch_add(1, Ordering::SeqCst) == 0 {
+                panic!("bad picture");
+            }
+        });
+        until("it starts again", || runs.load(Ordering::SeqCst) > 1);
+        l.stop.set();
     }
 }

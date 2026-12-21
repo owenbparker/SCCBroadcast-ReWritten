@@ -142,7 +142,7 @@ impl Cs2App {
             let _ = config.save();
         }
         let log = scc_core::log::get(config::FOLDER);
-        let players = scc_core::safefile::load_json(&data_dir.join("players.json")).filter(Value::is_object).unwrap_or(json!({}));
+        let players = scc_core::safefile::read_settings(&data_dir.join("players.json")).unwrap_or(json!({}));
         Arc::new_cyclic(|me: &Weak<Cs2App>| {
             let (c_load, c_save) = (config.clone(), config.clone());
             let (w_snap, w_apply) = (me.clone(), me.clone());

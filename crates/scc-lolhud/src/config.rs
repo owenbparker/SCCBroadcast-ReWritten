@@ -234,9 +234,7 @@ impl Config {
     pub fn open(path: &Path, data_dir: &Path) -> Result<Config, ConfigError> {
         let mut data = defaults();
         if path.exists() {
-            let text = std::fs::read_to_string(path).map_err(|e| ConfigError(e.to_string()))?;
-            let text = text.trim_start_matches('\u{feff}');
-            let mut saved = scc_core::pyjson::loads(text).map_err(|e| ConfigError(e.to_string()))?;
+            let mut saved = scc_core::safefile::read_settings(path).unwrap_or_else(|| json!({}));
             if let Some(o) = saved.as_object_mut() {
                 // Settings saved before the app shipped a loop have no video:
                 // give them the default once (removing it afterwards sticks).
@@ -245,8 +243,6 @@ impl Config {
                 if !given && !has {
                     o.insert("bg_video".into(), json!(DEFAULT_BG_VIDEO));
                 }
-            } else {
-                return Err(ConfigError("'list' object has no attribute 'get'".into()));
             }
             data = merge(&defaults(), &saved);
         }
@@ -287,16 +283,7 @@ impl Config {
     }
 
     fn save_value(&self, v: &Value) -> std::io::Result<()> {
-        // One write at a time: two threads saving at once shared <path>.tmp,
-        // and the second rename failed with "No such file" (a race the Python
-        // has too). Serialising them changes nothing else.
-        static WRITING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
-        let _w = WRITING.lock();
-        let mut tmp = self.path.as_os_str().to_owned();
-        tmp.push(".tmp");
-        let tmp = PathBuf::from(tmp);
-        std::fs::write(&tmp, scc_core::pyjson::dumps_indent(v, 2))?;
-        std::fs::rename(&tmp, &self.path)
+        scc_core::safefile::write_settings(&self.path, v)
     }
 
     pub fn version(&self) -> u64 {

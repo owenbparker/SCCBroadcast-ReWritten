@@ -250,7 +250,7 @@ impl StatsClient {
 
     pub fn start(self: &Arc<Self>) {
         let me = self.clone();
-        let _ = std::thread::Builder::new().name("statsapi".into()).spawn(move || me.run());
+        scc_core::guard::spawn("rl-statsapi", self.log.clone(), move || me.clone().run());
     }
 
     pub fn stop(&self) {
