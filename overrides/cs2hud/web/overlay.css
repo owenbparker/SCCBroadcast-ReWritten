@@ -148,3 +148,11 @@ i { font-style: normal; }
 #win .txt b { font: 52px/1 "S27 Tungsten", sans-serif; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
 #win .txt small { margin-top: 6px; font: 700 14px/1 "S27 Narrow", sans-serif; letter-spacing: .14em; color: var(--gold); text-transform: uppercase; }
 @keyframes winin { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ------------------------------------------------------------ watched player's webcam */
+#cam { position: absolute; left: calc(50% - 310px - 196px); bottom: 20px; width: 186px; height: 104px; border-radius: 8px; overflow: hidden;
+       background: #0d121a; box-shadow: inset 0 0 0 2px var(--c, var(--left)); opacity: 0; transform: translateX(20px); transition: opacity .3s, transform .3s; }
+#cam.on { opacity: 1; transform: none; }
+#cam .videos, #cam video { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cam video { object-fit: cover; opacity: 0; }
+#cam video.on { opacity: 1; }

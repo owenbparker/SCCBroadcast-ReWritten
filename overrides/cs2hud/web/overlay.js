@@ -313,6 +313,88 @@
     el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
   }
 
+  // ------------------------------------------------------------------ player cams
+  // The watched player's webcam (SCC Player Cam app, Counter-Strike 2 mode):
+  // every connected cam is opened straight to this page (WebRTC on the local
+  // network; the HUD only passes the messages along) and kept open, so
+  // switching players is a straight cut. Shown only once its picture plays.
+  const CAM = { me: Math.random().toString(16).slice(2, 18), peers: {}, registered: false, key: "" };
+  const camPost = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then((r) => r.json().then((d) => { if (!r.ok) throw new Error(d.error || r.status); return d; }));
+  function camDrop(id) {
+    const p = CAM.peers[id];
+    if (!p) return;
+    delete CAM.peers[id];
+    try { p.pc.close(); } catch (e) { /* closed */ }
+    p.video.remove();
+  }
+  function gathered(pc) {
+    if (pc.iceGatheringState === "complete") return Promise.resolve();
+    return new Promise((res) => { pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") res(); }); setTimeout(res, 2500); });
+  }
+  // (a cam on another network: its hidden "<id>.local" address -> where its messages came from)
+  function unhide(sdp, ip) {
+    if (ip && /^(127\.|::1$|::ffff:127\.)/.test(ip)) ip = /^localhost$/i.test(location.hostname) ? "127.0.0.1" : location.hostname;
+    if (!sdp || !ip || !/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return sdp;
+    return sdp.replace(/^(a=candidate:\S+ \d+ \S+ \d+ )\S+\.local( \d+ typ host)/gm, "$1" + ip + "$2");
+  }
+  function camConnect(id) {
+    const video = document.createElement("video");
+    video.autoplay = video.muted = video.playsInline = true;
+    $("#cam .videos").appendChild(video);
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    CAM.peers[id] = { pc, video, started: Date.now() };
+    pc.addTransceiver("video", { direction: "recvonly" });
+    pc.ontrack = (e) => { video.srcObject = e.streams[0] || new MediaStream([e.track]); video.play().catch(() => {}); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === "failed" || pc.connectionState === "closed") camDrop(id); };
+    pc.createOffer().then((o) => pc.setLocalDescription(o)).then(() => gathered(pc))
+      .then(() => camPost("api/cam/send", { to: id, from: CAM.me, data: { type: "offer", sdp: pc.localDescription.sdp } }))
+      .catch(() => camDrop(id));
+  }
+  (async function camInbox() {
+    if (HIDE.has("cams") || typeof RTCPeerConnection === "undefined") return;
+    for (;;) {
+      try {
+        const r = await camPost("api/cam/poll", { id: CAM.me, wait: CAM.registered ? 20 : 0 });
+        CAM.registered = true;
+        for (const m of r.messages || []) {
+          const p = CAM.peers[m.from];
+          if (!p) continue;
+          if (m.type === "answer" && p.pc.signalingState === "have-local-offer") p.pc.setRemoteDescription({ type: "answer", sdp: unhide(m.sdp, m.ip) }).catch(() => camDrop(m.from));
+          else if (m.type === "bye") camDrop(m.from);
+        }
+      } catch (e) { await new Promise((res) => setTimeout(res, 2000)); }
+    }
+  })();
+  addEventListener("pagehide", () => {
+    for (const id of Object.keys(CAM.peers)) navigator.sendBeacon && navigator.sendBeacon("api/cam/send", new Blob([JSON.stringify({ to: id, from: CAM.me, data: { type: "bye" } })], { type: "text/plain" }));
+  });
+  function drawCam() {
+    const box = $("#cam");
+    const on = !HIDE.has("cams") && shown("cams");
+    const pubs = on ? S.cams || [] : [];
+    const key = pubs.map((p) => p.id).join(",") + "|" + CAM.registered;
+    if (key !== CAM.key) {
+      CAM.key = key;
+      const want = {};
+      for (const p of pubs) { want[p.id] = true; if (CAM.registered && !CAM.peers[p.id]) camConnect(p.id); }
+      for (const id of Object.keys(CAM.peers)) if (!want[id]) camDrop(id);
+    }
+    for (const p of pubs) {
+      const peer = CAM.peers[p.id];
+      if (peer && peer.pc.connectionState !== "connected" && Date.now() - peer.started > 10000) { camDrop(p.id); CAM.key = ""; }
+    }
+    const w = (S.players || []).find((p) => p.steamid === S.observed);
+    const cam = w && w.alive && S.status === "live" && shown("spec") ? pubs.find((p) => p.player && p.player.name === w.name) : null;
+    const peer = cam && CAM.peers[cam.id];
+    const ready = !!(peer && peer.video.readyState >= 2);
+    if (ready) {
+      for (const id of Object.keys(CAM.peers)) CAM.peers[id].video.classList.toggle("on", id === cam.id);
+      box.style.setProperty("--c", "var(--" + (team("left").side === w.side ? "left" : "right") + ")");
+    }
+    box.classList.toggle("on", ready);
+  }
+
   // ------------------------------------------------------------------ radar
   // Our own radar: the map picture from the game files (or one the user gave),
   // player dots moved smoothly between updates, the watched player's view,
@@ -489,6 +571,7 @@
     drawFeed();
     drawEcon();
     drawWin();
+    drawCam();
     tickClock();
     const mapName = (S.map || {}).name || "";
     if (mapName !== R.map) loadRadar(mapName);

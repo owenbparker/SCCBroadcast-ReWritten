@@ -6,8 +6,8 @@
 <!-- The CS2 HUD over the game, 1920x1080, see-through. Look: SCC 2027
      (styled after the SCC 2027 VALORANT HUD). Parts: top bar (#top), the two
      side bars (#side-left/#side-right), the watched player (#spec), our kill
-     feed (#feed), our radar (#radar), buy time economy + round history (#econ), round win banner (#win).
-     ?hide=top,sides,spec,feed,radar,econ,win hides parts on this copy. -->
+     feed (#feed), our radar (#radar), buy time economy + round history (#econ), round win banner (#win), the watched player's webcam (#cam, SCC Player Cam).
+     ?hide=top,sides,spec,feed,radar,econ,win,cams hides parts on this copy. -->
 <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
@@ -23,6 +23,7 @@
   <div id="side-left" class="side l"></div>
   <div id="side-right" class="side r"></div>
   <div id="spec" class="hidden"></div>
+  <div id="cam"><div class="videos"></div></div>
   <div id="feed"></div>
   <div id="radar" class="hidden"><canvas width="720" height="720"></canvas><div class="lvl"><i></i></div></div>
 </div>

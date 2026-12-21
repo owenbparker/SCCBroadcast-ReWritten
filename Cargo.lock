@@ -2841,6 +2841,7 @@ dependencies = [
  "rand",
  "rustls",
  "ruzstd",
+ "scc-codhud",
  "scc-core",
  "scc-shared",
  "serde_json",

@@ -117,6 +117,8 @@ pub struct Cs2App {
     pub director: Mutex<crate::director::Director>,
     /// When the camera was last moved by the auto observer.
     last_auto: Mutex<f64>,
+    /// Player cams (the SCC Player Cam app, Counter-Strike 2 mode: by in-game name).
+    pub cams: scc_codhud::cams::Hub,
 }
 
 fn obj(v: Value) -> Value {
@@ -177,6 +179,7 @@ impl Cs2App {
                 counted: Mutex::new(String::new()),
                 director: Mutex::new(crate::director::Director::new()),
                 last_auto: Mutex::new(-100.0),
+                cams: scc_codhud::cams::Hub::new(log.clone()),
                 hlae_token: Arc::new(Mutex::new(String::new())),
                 data_dir,
                 web_dir,
@@ -639,6 +642,66 @@ impl Cs2App {
         Value::Object(out)
     }
 
+    // --- player cams ------------------------------------------------------------------------
+
+    /// The players as the cams see them: `[{team: left|right, slot: 1-5, name, also: [FACEIT nickname]}]`.
+    pub fn cam_players(&self) -> Vec<Value> {
+        let m = self.live();
+        let sides = self.sides(&m);
+        let known = self.players.lock().clone();
+        let mut out = Vec::new();
+        for w in SIDES {
+            let side = s(&sides[w]);
+            let mine: Vec<Value> = m["players"].as_array().cloned().unwrap_or_default().into_iter().filter(|p| s(&p["side"]) == side).collect();
+            for (i, p) in mine.iter().enumerate() {
+                let also: Vec<Value> = [&known[s(&p["steamid"]).as_str()]["faceit"]].into_iter().filter(|v| truthy(v)).cloned().collect();
+                out.push(json!({"team": w, "slot": i + 1, "name": p["name"], "steamid": p["steamid"], "also": also}));
+            }
+        }
+        out
+    }
+
+    /// The cams on the overlay: `[{id, riot_id (their name), player: {team, slot, name}}]`.
+    pub fn cam_publishers(&self) -> Vec<Value> {
+        self.cams.publishers(&self.cam_players(), get(get(&self.cfg(), "cams"), "assign"))
+    }
+
+    fn cam_post(&self, path: &str, body: &Value, client: &str) -> Result<Value, String> {
+        let s_or = |v: &Value| if truthy(v) { s(v) } else { String::new() };
+        match path {
+            "/api/cam/poll" => {
+                let wait = scc_shared::cams::wait_secs(body.get("wait"), 20.0)?;
+                let mut r = self.cams.poll(&s_or(get(body, "id")), body.get("riot_id"), body.get("label"), wait)?;
+                if truthy(&r["riot_id"]) {
+                    let id = get(body, "id");
+                    r["player"] = self.cam_publishers().into_iter().find(|p| p["id"] == *id).map(|p| p["player"].clone()).unwrap_or(Value::Null);
+                    if truthy(&r["player"]) {
+                        let team = s(&r["player"]["team"]);
+                        r["player"]["team_name"] = get(get(&self.cfg(), &team), "name").clone();
+                    }
+                }
+                self.changes.bump();
+                Ok(r)
+            }
+            "/api/cam/send" => self.cams.send(&s_or(get(body, "to")), &s_or(get(body, "from")), get(body, "data"), Some(client)).map(|_| json!({"ok": true})),
+            _ => {
+                let cfg = self.cfg();
+                let cams: Vec<Value> = self
+                    .cams
+                    .all_cams(&self.cam_players(), get(get(&cfg, "cams"), "assign"))
+                    .into_iter()
+                    .map(|p| {
+                        let who = if truthy(&p["player"]) { p["player"].clone() } else { json!({}) };
+                        let team = get(get(&cfg, &s(&who["team"])), "short").clone();
+                        let name = [&who["name"], &p["riot_id"]].into_iter().find(|v| truthy(v)).cloned().unwrap_or(json!("No name yet"));
+                        json!({"id": p["id"], "label": p["label"], "riot_id": p["riot_id"], "team": team, "name": name})
+                    })
+                    .collect();
+                Ok(json!({"game": "cs2", "cams": cams}))
+            }
+        }
+    }
+
     // --- observer suggestions ---------------------------------------------------------------
 
     pub fn suggestions(&self) -> Vec<Value> {
@@ -881,6 +944,7 @@ impl Cs2App {
         m["series"] = get(&cfg, "series").clone();
         m["maps_played"] = json!(get(&cfg, "maps_played").as_array().map(|a| a.iter().map(|x| { let mut x = x.clone(); if let Some(o) = x.as_object_mut() { o.remove("players"); } x }).collect::<Vec<_>>()).unwrap_or_default());
         m["postgame"] = self.postgame_players(&m, &m["sides"]);
+        m["cams"] = Value::Array(self.cam_publishers());
         m["global"] = json!({"left": get(&cfg, "left"), "right": get(&cfg, "right")});
         m["show"] = get(&cfg, "show").clone();
         m
@@ -1394,6 +1458,14 @@ impl Cs2App {
         if let Some(r) = appearance::handle(req, &self.data_dir) {
             return r;
         }
+        if ["/api/cam/poll", "/api/cam/send", "/api/cam/list"].contains(&path) {
+            // Player cams, from the players' PCs (needs "Let other PCs reach the HUD").
+            let r = req.json().and_then(|b| self.cam_post(path, &obj(b), &req.client));
+            return match r {
+                Ok(v) => Resp::json(&v),
+                Err(e) => Resp::error(&e, 400),
+            };
+        }
         if !req.is_local() {
             return Resp::error("settings can only be changed on the HUD's own PC", 403);
         }
@@ -1551,7 +1623,7 @@ impl Cs2App {
                         }
                         "show" => {
                             let part = s(get(&body, "part"));
-                            if !["top", "sides", "spec", "feed", "radar", "econ", "win"].contains(&part.as_str()) {
+                            if !["top", "sides", "spec", "feed", "radar", "econ", "win", "cams"].contains(&part.as_str()) {
                                 return Err("part must be top, sides, spec, feed, radar, econ or win".into());
                             }
                             let now = truthy(get(get(&self.cfg(), "show"), &part));
@@ -1700,7 +1772,7 @@ impl Cs2App {
                 "/api/radar/picture" => self.radar_picture(&s(get(&body, "map")), &s(get(&body, "level")), &s(get(&body, "data"))),
                 "/api/show" => {
                     let mut c = Map::new();
-                    for k in ["top", "sides", "spec", "feed", "radar", "econ", "win"] {
+                    for k in ["top", "sides", "spec", "feed", "radar", "econ", "win", "cams"] {
                         if let Some(v) = body.get(k) {
                             c.insert(k.into(), json!(truthy(v)));
                         }
