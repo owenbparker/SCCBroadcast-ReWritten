@@ -2818,6 +2818,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-cs2hud"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "parking_lot",
+ "rand",
+ "scc-core",
+ "scc-shared",
+ "serde_json",
+ "tempfile",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "scc-eafchud"
 version = "0.1.0"
 dependencies = [
