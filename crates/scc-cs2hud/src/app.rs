@@ -6,9 +6,11 @@
 //!
 //! ```text
 //! /start      pick this PC's role: Observer (runs CS2) or Control
-//! /observer   the observer's setup: readiness checklist, Launch CS2, Join, console
-//! /live       every value the HUD reads, live (to check against the game)
-//! /control    the HUD's status, the GFX Engine link, recordings, players seen, the log
+//! /control    the control panel, its pages: Observer setup (#/setup: readiness
+//!             checklist, Launch CS2, Join, console), Live data (#/live: every
+//!             value the HUD reads), Overview (recordings, players seen, the
+//!             log), GFX Engine
+//! /observer   -> /control#/setup;  /live -> /control#/live
 //! ```
 //!
 //! CS2 posts its data to `/gsi` (with this PC's token, from the GSI file).
@@ -42,8 +44,8 @@ pub fn page(path: &str) -> Option<&'static str> {
     match path {
         "/" => Some("/start"),
         "/start" => Some("start.html"),
-        "/observer" => Some("observer.html"),
-        "/live" => Some("live.html"),
+        "/observer" => Some("/control#/setup"),
+        "/live" => Some("/control#/live"),
         "/control" => Some("control.html"),
         _ => None,
     }

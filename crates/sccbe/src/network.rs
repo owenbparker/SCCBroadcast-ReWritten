@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 /// Every port another SCC Broadcast Engine PC may use on this one: (port, what, part key or "").
-pub const PORTS: [(u16, &str, &str); 14] = [
+pub const PORTS: [(u16, &str, &str); 15] = [
     (8771, "SCC Broadcast Engine (finding PCs, run of show, browser control)", ""),
     (8782, "GFX Engine (HUDs connect here, Control, Companion, Send to engine)", "engine"),
     (8777, "League of Legends HUD", "lol"),
@@ -34,9 +34,10 @@ pub const PORTS: [(u16, &str, &str); 14] = [
     (8786, "Rainbow Six Siege HUD", "r6"),
     (8796, "Rainbow Six Siege HUD (https, cam links)", "r6"),
     (8789, "EA SPORTS FC HUD (player cams)", "eafc"),
+    (8802, "Counter-Strike 2 HUD", "cs2"),
 ];
 pub const UDP_PORT: u16 = 8783;
-pub const GAMES: [&str; 8] = ["lol", "val", "cod", "rl", "smash", "ow", "r6", "eafc"];
+pub const GAMES: [&str; 9] = ["lol", "val", "cod", "rl", "smash", "ow", "r6", "eafc", "cs2"];
 pub const RULE_NAME: &str = "SCC Broadcast Engine";
 
 /// For IT: what has to be let through between the VLANs.

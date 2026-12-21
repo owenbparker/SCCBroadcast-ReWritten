@@ -99,7 +99,7 @@ jobs:
         shell: pwsh
         run: |
           $env:SCCBE_RESOURCES = "$env:GITHUB_WORKSPACE\sccbe-src"
-          cargo test --release -p sccbe -p scc-core -p scc-shared -p scc-gfxengine -p scc-eafchud -p scc-hudbuilder
+          cargo test --release -p sccbe -p scc-core -p scc-shared -p scc-gfxengine -p scc-eafchud -p scc-cs2hud -p scc-hudbuilder
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Fetch MediaMTX and FFmpeg (Multistream; FFmpeg also for the GFX Engine's loop bakes)

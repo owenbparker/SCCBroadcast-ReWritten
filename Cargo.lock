@@ -3190,6 +3190,7 @@ dependencies = [
  "rustls",
  "scc-codhud",
  "scc-core",
+ "scc-cs2hud",
  "scc-eafchud",
  "scc-gfxengine",
  "scc-hudbuilder",

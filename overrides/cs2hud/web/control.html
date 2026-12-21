@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="assets/app_icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS2 HUD Control</title>
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
+  :root { --bg: #0e1012; --panel: #171a1d; --line: #2a2f34; --text: #e8eaed; --muted: #8b939b; --accent: #00d565; --good: #31c392; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Inter", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; height: 54px; padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .version { font-size: 12px; color: var(--muted); }
+  .update { background: var(--accent); color: #04140e; border: 0; font-weight: 700; padding: 6px 12px; }
+  .update.check { background: #252a2f; color: var(--text); border: 1px solid var(--line); font-weight: 600; }
+  .update[disabled] { background: #2c3a35; color: var(--text); cursor: default; }
+  .update.error { background: #6b2a2a; color: #fff; }
+  .layout { height: calc(100% - 54px); overflow-y: auto; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; padding: 16px; align-content: start; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
+  input, select { width: 100%; padding: 8px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  input[type=checkbox] { width: auto; }
+  button { padding: 8px 12px; background: #252a2f; color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+  .note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .warn { color: #ffcf66; }
+  .toggle { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; margin: 6px 0 10px; cursor: pointer; }
+  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .out { margin-bottom: 10px; }
+  .out > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  .out .row { align-items: stretch; }
+  .out code { display: flex; align-items: center; padding: 6px 8px; min-width: 0; }
+  .out button { flex: 0 0 auto; }
+  .log { height: 220px; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+         font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .log .t { color: var(--muted); margin-right: 6px; }
+  .log .warn { color: #ffcf66; } .log .error { color: #ff7b7b; }
+  [hidden] { display: none !important; }
+
+  
+  /* Observer setup: the readiness checklist. */
+  .checks { display: flex; flex-direction: column; gap: 8px; }
+  .check { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.02); }
+  .check .dot { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: #3a3f45; color: #fff; }
+  .check.ok .dot { background: var(--good); color: #04140e; }
+  .check.bad .dot { background: #e3475a; }
+  .check.unknown .dot { background: #6b737c; }
+  .check b { display: block; }
+  .check small { color: var(--muted); word-break: break-word; }
+  .big { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .big button { padding: 14px 22px; font-size: 16px; font-weight: 800; border-radius: 10px; }
+  #launch { background: var(--accent); color: #04140e; border: 0; }
+  #launch[disabled] { opacity: .5; cursor: default; }
+  .msg { margin-top: 10px; font-size: 13px; }
+  .msg.err { color: #ff7b7b; } .msg.ok { color: var(--good); }
+  .status-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); }
+  .status-bar .dot { width: 12px; height: 12px; border-radius: 50%; background: #6b737c; flex: 0 0 12px; }
+  .status-bar.live .dot { background: var(--good); box-shadow: 0 0 0 4px rgba(49,195,146,.2); }
+  .status-bar.player .dot, .status-bar.lost .dot { background: #ffb02e; }
+  .status-bar b { font-size: 15px; }
+  .console { height: 180px; }
+
+  /* Live data. */
+  .scoreline { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; text-align: center; }
+  .scoreline .tm b { display: block; font-size: 18px; }
+  .scoreline .sc { font: 700 44px/1 "Barlow Condensed", "Inter", sans-serif; letter-spacing: .02em; }
+  .ct { color: #7fb4ff; } .tt { color: #f3b55a; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; color: var(--muted); font-size: 13px; justify-content: center; }
+  .facts b { color: var(--text); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.dead td { opacity: .45; }
+  tr.observed td { background: rgba(0,213,101,.08); }
+  .hp { display: inline-block; width: 70px; height: 6px; background: #2a2f34; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .hp i { display: block; height: 100%; border-radius: 3px; background: var(--good); }
+  .tablewrap { overflow-x: auto; }
+  .rounds { display: flex; gap: 3px; flex-wrap: wrap; }
+  .rounds span { width: 26px; height: 26px; border-radius: 5px; display: grid; place-items: center; font-size: 10px; font-weight: 700; background: #2a2f34; color: var(--muted); }
+  .rounds span.ct { background: rgba(127,180,255,.22); color: #a9cbff; }
+  .rounds span.t { background: rgba(243,181,90,.22); color: #f6c985; }
+  pre.raw { max-height: 360px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 11px; }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .list .item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .list .item .grow { flex: 1; min-width: 0; }
+  .list .item small { color: var(--muted); }
+</style>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="appearance.css">
+<script src="appearance.js"></script>
+</head>
+<body>
+<header>
+  <img src="assets/app_icon.png" alt="" style="height:38px;margin-right:-4px">
+  <h1>CS2 HUD</h1>
+  <div class="status" style="margin-left:auto;display:flex;gap:10px;align-items:center">
+    <a href="/start?pick=1" style="color:var(--muted);font-size:12px">Change role</a>
+    <button id="update" class="update" hidden></button>
+    <span class="version" id="version"></span>
+  </div>
+</header>
+<div class="layout">
+<main>
+  <!-- Observer setup -->
+  <section class="wide" data-page="setup">
+    <div class="status-bar" id="status-bar"><span class="dot"></span><div class="grow"><b id="status-title">Waiting for CS2</b><div class="note" id="status-text" style="margin:0"></div></div></div>
+  </section>
+  <section data-page="setup">
+    <h2>Ready to observe</h2>
+    <div class="checks" id="checks"></div>
+    <div class="big">
+      <button id="launch" type="button" title="Installs the files when needed, then starts CS2 with the console link and its HUD hidden">Launch CS2</button>
+      <button id="install" type="button">Install files</button>
+    </div>
+    <div class="msg" id="setup-msg"></div>
+    <p class="note">Launch CS2 starts the game through Steam with <code id="launch-opts"></code>. CS2's own HUD, kill feed and radar stay hidden (the SCC HUD draws its own), and the settings run again on every map.</p>
+  </section>
+  <section data-page="setup">
+    <h2>Join the match</h2>
+    <label for="join-text">Server address, CSTV / FACEIT Playcast link, connect command or demo file</label>
+    <input id="join-text" placeholder="connect 1.2.3.4:27015; password abc   or   https://…   or   C:\demos\final.dem">
+    <label for="join-pw">Password (when not in the command)</label>
+    <input id="join-pw" type="password" autocomplete="off">
+    <div class="big"><button id="join" type="button">Join</button></div>
+    <div class="msg" id="join-msg"></div>
+    <p class="note">FACEIT: copy the CSTV connect command or the Playcast link from the match page (spectating needs no FACEIT Anti-Cheat). The HUD gets every player only as a spectator, through CSTV / Playcast or in a demo.</p>
+  </section>
+  <section data-page="setup">
+    <h2>CS2 console</h2>
+    <div class="row"><input id="cmd" placeholder="Type a console command (e.g. spec_player 3)"><button id="send" style="flex:0 0 auto">Send</button></div>
+    <div class="row" style="margin-top:8px"><button id="hud-off">Hide CS2's HUD</button><button id="hud-on">Show CS2's HUD</button></div>
+    <div class="log console" id="console" style="margin-top:10px"></div>
+    <p class="note" id="console-note"></p>
+  </section>
+  <section data-page="setup">
+    <h2>Setup</h2>
+    <label for="cs2-path">CS2 folder (leave empty to find it through Steam)</label>
+    <div class="row"><input id="cs2-path" placeholder="…\steamapps\common\Counter-Strike Global Offensive"><button id="save-path" style="flex:0 0 auto">Save</button></div>
+    <label for="opts">Extra launch options</label>
+    <input id="opts" placeholder="-novid">
+    <label for="netcon">Console port</label>
+    <input id="netcon" type="number" min="1024" max="65535">
+    <label class="toggle"><input type="checkbox" id="auto-exec"> Hide CS2's HUD again on every map load</label>
+    <p class="note" id="paths"></p>
+  </section>
+
+  <!-- Live data -->
+  <section class="wide" data-page="live">
+    <div class="scoreline">
+      <div class="tm"><b class="ct" id="ct-name">CT</b><span class="note" id="ct-info"></span></div>
+      <div class="sc"><span class="ct" id="ct-score">0</span> : <span class="tt" id="t-score">0</span></div>
+      <div class="tm"><b class="tt" id="t-name">T</b><span class="note" id="t-info"></span></div>
+    </div>
+    <div class="facts" id="facts"></div>
+  </section>
+  <section class="wide" data-page="live">
+    <h2>Players</h2>
+    <div class="tablewrap"><table id="players"></table></div>
+    <p class="note">Highlighted: the player being watched. Order: the observer slot keys (1-9, 0).</p>
+  </section>
+  <section data-page="live">
+    <h2>Rounds</h2>
+    <div class="rounds" id="rounds"></div>
+  </section>
+  <section data-page="live">
+    <h2>Bomb &amp; utility</h2>
+    <div id="bomb" class="note" style="margin-top:0"></div>
+    <div class="tablewrap"><table id="nades"></table></div>
+  </section>
+  <section class="wide" data-page="live">
+    <h2>Everything CS2 sent last</h2>
+    <label class="toggle"><input type="checkbox" id="show-raw"> Show the raw game data</label>
+    <pre class="raw" id="raw" hidden></pre>
+  </section>
+
+  <!-- Overview -->
+  <section data-page="overview">
+    <h2>Game data</h2>
+    <div id="ov-data"></div>
+    <label class="toggle" style="margin-top:12px"><input type="checkbox" id="network"> Let other PCs on the network reach the HUD</label>
+  </section>
+  <section data-page="overview">
+    <h2>Recordings</h2>
+    <div class="row"><button id="rec" type="button">● Record game data</button></div>
+    <p class="note">Records what CS2 sends, to play it back later without CS2 (to test the HUD, or to send it for a fix).</p>
+    <div class="list" id="recs" style="margin-top:10px"></div>
+  </section>
+  <section data-page="overview">
+    <h2>Players seen</h2>
+    <div class="list" id="seen"></div>
+    <p class="note">Every player the HUD has seen, by Steam ID (kept in players.json). Their team and photo links come with the HUD's overlay.</p>
+  </section>
+  <section class="wide" data-page="overview">
+    <h2>Log</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+</div>
+<script>window.SHELL = {"app": "CS2 HUD", "logo": "assets/app_icon.png", "pages": [{"id": "setup", "label": "Observer setup", "icon": "live"}, {"id": "live", "label": "Live data", "icon": "data"}, {"id": "overview", "label": "Overview"}, {"id": "engine", "label": "GFX Engine", "icon": "engine", "group": "Connections"}]};</script>
+<script src="enginelink.js"></script>
+<script src="shell.js"></script>
+<script src="update.js"></script>
+<script src="control.js"></script>
+</body>
+</html>
