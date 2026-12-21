@@ -2839,6 +2839,7 @@ dependencies = [
  "lz4_flex",
  "parking_lot",
  "rand",
+ "rustls",
  "ruzstd",
  "scc-core",
  "scc-shared",

@@ -19,6 +19,7 @@ lz4_flex = { version = "0.11", default-features = false, features = ["std", "saf
 ruzstd = "0.9"
 base64 = "0.22"
 sha1 = "0.10"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 ureq = { version = "3", default-features = false, features = ["json", "rustls-no-provider", "rustls-webpki-roots"] }
 texture2ddecoder = "0.1"
 

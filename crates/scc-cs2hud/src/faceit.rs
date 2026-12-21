@@ -37,13 +37,26 @@ pub fn teams_of(m: &Value) -> Value {
     json!({"id": m["match_id"], "teams": teams, "maps": maps, "status": m["status"], "competition": m["competition_name"]})
 }
 
+/// The internet (system proxy), TLS with ring like the other parts.
+#[allow(deprecated)] // (ring: no post-quantum key exchange; fine here)
+fn web() -> &'static ureq::Agent {
+    static A: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
+    A.get_or_init(|| {
+        let tls = ureq::tls::TlsConfig::builder()
+            .provider(ureq::tls::TlsProvider::Rustls)
+            .unversioned_rustls_crypto_provider(std::sync::Arc::new(rustls::crypto::ring::default_provider()))
+            .build();
+        ureq::Agent::config_builder().http_status_as_error(false).user_agent("SCC-CS2-HUD").tls_config(tls).build().new_agent()
+    })
+}
+
 /// Fetches a match from the Data API.
 pub fn fetch(id: &str, key: &str) -> Result<Value, String> {
     if key.trim().is_empty() {
         return Err("Add your FACEIT Data API key first (developers.faceit.com > App Studio > API keys, Server side)".into());
     }
     let url = format!("https://open.faceit.com/data/v4/matches/{id}");
-    let resp = scc_shared::enginelink::agent()
+    let resp = web()
         .get(&url)
         .header("Authorization", &format!("Bearer {}", key.trim()))
         .header("Accept", "application/json")
