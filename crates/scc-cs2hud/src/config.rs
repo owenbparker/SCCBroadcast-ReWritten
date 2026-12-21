@@ -47,6 +47,9 @@ pub fn defaults() -> Value {
         // map ends) and the maps played in it.
         "series": {"left": 0, "right": 0, "best_of": 3, "auto": true},
         "maps_played": [],
+        // The map end already counted ("de_mirage:13-8"; "" = none): not again
+        // when the app is started again on the end screen.
+        "map_counted": "",
         // Observer suggestions; auto: put the camera on the best one by itself
         // (at most every `hold` seconds, only when clearly better).
         "director": {"auto": false, "hold": 6},
