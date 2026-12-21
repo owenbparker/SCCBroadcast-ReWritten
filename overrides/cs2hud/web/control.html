@@ -183,6 +183,15 @@
     <div class="facts" id="facts"></div>
   </section>
   <section class="wide" data-page="live">
+    <h2>Who to watch</h2>
+    <div class="list" id="suggest"></div>
+    <div class="row" style="margin-top:10px;align-items:center">
+      <label class="toggle" style="margin:0;flex:1"><input type="checkbox" id="auto-obs"> Auto observer: move the camera to the best player by itself</label>
+      <label for="auto-hold" style="margin:0;flex:0 0 auto">Hold (s)</label><input id="auto-hold" type="number" min="2" max="60" style="width:80px;flex:0 0 auto">
+    </div>
+    <p class="note">Clutches, defuses, the bomb, fights (health lost, or shooting in HLAE mode) and kills this round. Watch puts CS2's camera on them through the console link.</p>
+  </section>
+  <section class="wide" data-page="live">
     <h2>Players</h2>
     <div class="tablewrap"><table id="players"></table></div>
     <p class="note">Highlighted: the player being watched. Order: the observer slot keys (1-9, 0).</p>
@@ -284,6 +293,21 @@
     <h2>Players seen</h2>
     <div class="list" id="seen"></div>
     <p class="note">Every player the HUD has seen, by Steam ID (kept in players.json). Their team and photo links come with the HUD's overlay.</p>
+  </section>
+  <section data-page="overview">
+    <h2>Health</h2>
+    <div class="checks" id="health"></div>
+  </section>
+  <section data-page="overview">
+    <h2>Companion / Stream Deck</h2>
+    <p class="note" style="margin-top:0">Bitfocus Companion on this PC: Generic HTTP. Variables: GET <code id="cp-get"></code>. Actions: POST <code id="cp-post"></code> with JSON, e.g.</p>
+    <pre class="raw" style="max-height:none">{"action": "swap_sides"}
+{"action": "watch_best"}
+{"action": "watch", "name": "ZywOo"}   or {"action": "watch", "slot": 3}
+{"action": "auto_observer", "on": true}
+{"action": "show", "part": "radar", "on": false}
+{"action": "cs2_hud", "on": false}
+{"action": "scoreboard", "on": true}</pre>
   </section>
   <section class="wide" data-page="overview">
     <h2>Log</h2>

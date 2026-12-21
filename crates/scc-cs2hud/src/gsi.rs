@@ -120,7 +120,7 @@ fn weapons(w: &Value) -> (Vec<Value>, Vec<String>, String) {
 fn rate(times: &VecDeque<f64>, now: f64) -> f64 {
     let recent: Vec<&f64> = times.iter().filter(|t| now - **t <= 3.0).collect();
     if recent.len() < 2 {
-        return recent.len() as f64 / 3.0;
+        return (recent.len() as f64 / 3.0 * 10.0).round() / 10.0;
     }
     (recent.len() as f64 / 3.0 * 10.0).round() / 10.0
 }

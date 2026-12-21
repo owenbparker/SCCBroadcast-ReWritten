@@ -114,6 +114,9 @@ pub struct Cs2App {
     round_log: Mutex<(String, std::collections::BTreeMap<i64, String>)>,
     /// The map whose end was counted in the series ("" until one ends).
     counted: Mutex<String>,
+    pub director: Mutex<crate::director::Director>,
+    /// When the camera was last moved by the auto observer.
+    last_auto: Mutex<f64>,
 }
 
 fn obj(v: Value) -> Value {
@@ -172,6 +175,8 @@ impl Cs2App {
                 hlae: Mutex::new(None),
                 round_log: Mutex::new(Default::default()),
                 counted: Mutex::new(String::new()),
+                director: Mutex::new(crate::director::Director::new()),
+                last_auto: Mutex::new(-100.0),
                 hlae_token: Arc::new(Mutex::new(String::new())),
                 data_dir,
                 web_dir,
@@ -248,6 +253,7 @@ impl Cs2App {
         self.capture_lineups(false);
         self.note_rounds();
         self.check_map_end();
+        self.direct(t);
         self.changes.bump();
         let fields = self.engine_fields().to_string();
         let mut sent = self.sent_fields.lock();
@@ -633,6 +639,105 @@ impl Cs2App {
         Value::Object(out)
     }
 
+    // --- observer suggestions ---------------------------------------------------------------
+
+    pub fn suggestions(&self) -> Vec<Value> {
+        let m = self.live();
+        self.director.lock().suggest(&m, monotonic())
+    }
+
+    /// Puts CS2's camera on a player (by Steam ID, name or observer slot).
+    pub fn watch(&self, who: &Value) -> Result<String, String> {
+        let m = self.live();
+        let players = m["players"].as_array().cloned().unwrap_or_default();
+        let w = s(who);
+        let p = players
+            .iter()
+            .find(|p| s(&p["steamid"]) == w || (!w.is_empty() && s(&p["name"]) == w) || (who.is_number() && p["slot"] == *who))
+            .ok_or("That player isn't in the game")?;
+        let cmd = crate::director::watch_command(&s(&p["name"])).ok_or("That player has no name")?;
+        self.console.send(self.netcon_port(&self.cfg()), &cmd)?;
+        Ok(format!("Watching {}", s(&p["name"])))
+    }
+
+    /// The auto observer: after an update, moves the camera when someone is clearly worth more.
+    fn direct(&self, t: f64) {
+        let m = self.live();
+        self.director.lock().update(&m, t);
+        let cfg = self.cfg();
+        let d = get(&cfg, "director");
+        if !truthy(get(d, "auto")) || !self.console.connected() {
+            return;
+        }
+        let hold = get(d, "hold").as_f64().unwrap_or(6.0).max(2.0);
+        if t - *self.last_auto.lock() < hold {
+            return;
+        }
+        let list = self.director.lock().suggest(&m, t);
+        let Some(best) = list.first() else { return };
+        if best["watched"] == true {
+            return;
+        }
+        let cur = list.iter().find(|x| x["watched"] == true).and_then(|x| x["score"].as_f64()).unwrap_or(0.0);
+        if best["score"].as_f64().unwrap_or(0.0) - cur < 20.0 {
+            return;
+        }
+        *self.last_auto.lock() = t;
+        match self.watch(&best["steamid"]) {
+            Ok(_) => self.log.info(format!("Auto observer: {} ({})", s(&best["name"]), best["why"].as_array().map(|w| w.iter().map(s).collect::<Vec<_>>().join(", ")).unwrap_or_default())),
+            Err(e) => self.log.warn(format!("Auto observer: {e}")),
+        }
+    }
+
+    // --- health -------------------------------------------------------------------------------
+
+    /// What's working: `[{key, label, ok, detail}]` (ok: true / false / null = not needed).
+    pub fn health(&self) -> Value {
+        let cfg = self.cfg();
+        let t = monotonic();
+        let (status, age, rate) = {
+            let tr = self.tracker.lock();
+            (tr.status(t), tr.age(t), tr.rate(t))
+        };
+        let hlae_on = truthy(get(get(&cfg, "hlae"), "on"));
+        let eng = self.engine.status();
+        let m = self.live();
+        let radar = if s(&m["map"]["name"]).is_empty() { Value::Null } else { self.radar_info("") };
+        let list = vec![
+            json!({"key": "data", "label": "Game data", "ok": status == "live",
+                   "detail": match status { "live" => format!("{rate}/s"), "player" => "Only one player's data (not spectating)".into(),
+                                            "lost" => format!("Nothing for {} s", age.unwrap_or(0.0) as i64), _ => "Waiting for CS2".into() }}),
+            json!({"key": "console", "label": "CS2 console link", "ok": self.console.connected(),
+                   "detail": if self.console.connected() { "Connected".to_string() } else { "Not connected (Launch CS2 from the HUD for Join, auto observer and the HUD-hiding settings)".into() }}),
+            json!({"key": "hlae", "label": "HLAE", "ok": if hlae_on { json!(self.hlae_connected()) } else { Value::Null },
+                   "detail": if !hlae_on { "Off (kill feed from game data)".to_string() } else if self.hlae_connected() { "Connected".into() } else { "Not connected".into() }}),
+            json!({"key": "engine", "label": "GFX Engine", "ok": if truthy(&eng["url"]) { json!(eng["ok"] == true) } else { Value::Null },
+                   "detail": if truthy(&eng["url"]) { format!("{} {}", s(&eng["name"]), if eng["ok"] == true { "connected" } else { "not answering" }) } else { "Not paired".into() }}),
+            json!({"key": "radar", "label": "Radar", "ok": if radar.is_null() { Value::Null } else { json!(radar["scale"].is_number()) },
+                   "detail": if radar.is_null() { "No map yet".to_string() } else { format!("{}: {}", s(&radar["map"]), s(&radar["source"])) }}),
+            json!({"key": "overlay", "label": "HUD on game", "ok": if truthy(get(get(&cfg, "overlay_window"), "open")) { json!(self.overlay_window_open()) } else { Value::Null },
+                   "detail": if self.overlay_window_open() { "Shown".to_string() } else { "Not shown on this PC".into() }}),
+        ];
+        let ok = list.iter().all(|c| c["ok"] != false);
+        json!({"ok": ok, "checks": list})
+    }
+
+    /// Bitfocus Companion / Stream Deck: the variables.
+    pub fn companion(&self) -> Value {
+        let m = self.live();
+        let sides = self.sides(&m);
+        let cfg = self.cfg();
+        let sug = self.suggestions();
+        let observed = m["players"].as_array().and_then(|ps| ps.iter().find(|p| p["steamid"] == m["observed"])).map(|p| s(&p["name"])).unwrap_or_default();
+        json!({"variables": {
+            "map": s(&m["map"]["name"]), "round": m["round"]["number"], "phase": s(&m["round"]["phase_name"]),
+            "left_score": m["teams"][s(&sides["left"]).as_str()]["score"], "right_score": m["teams"][s(&sides["right"]).as_str()]["score"],
+            "left_side": sides["left"], "right_side": sides["right"], "watched": observed,
+            "best": sug.first().map(|x| s(&x["name"])).unwrap_or_default(),
+            "auto_observer": truthy(get(get(&cfg, "director"), "auto")),
+        }, "actions": ["swap_sides", "watch_best", "watch (name or slot)", "auto_observer (on)", "show (part, on)", "cs2_hud (on)", "scoreboard (on)"]})
+    }
+
     /// The veto in the GFX Engine's map bans shape.
     pub fn veto_snapshot(&self, cfg: &Value) -> Value {
         let v = get(cfg, "veto");
@@ -828,6 +933,11 @@ impl Cs2App {
                 }
             }
             "event" => {
+                if m["name"] == "player_hurt" {
+                    let a = s(&m["ids"]["attacker"]["steamid"]);
+                    self.director.lock().hurt_event(&a, t);
+                    return;
+                }
                 let kill = {
                     let tr = self.tracker.lock();
                     crate::hlae::kill_from_event(&m, &|id| tr.side_of(id))
@@ -1207,6 +1317,9 @@ impl Cs2App {
             "/api/state" => return Resp::json(&self.state()),
             "/api/live" => return Resp::json(&self.live()),
             "/api/overlay" => return Resp::json(&self.overlay_state()),
+            "/api/suggest" => return Resp::json(&json!({"list": self.suggestions(), "auto": truthy(get(get(&self.cfg(), "director"), "auto"))})),
+            "/api/health" => return Resp::json(&self.health()),
+            "/api/companion" => return Resp::json(&self.companion()),
             "/api/radar" => return Resp::json(&self.radar_info(req.q("map").as_deref().unwrap_or(""))),
             "/api/raw" => {
                 let mut raw = self.tracker.lock().raw.clone();
@@ -1399,6 +1512,64 @@ impl Cs2App {
                     self.changes.bump();
                     self.engine.send_now();
                     Ok(self.state())
+                }
+                "/api/watch" => {
+                    let who = body.get("steamid").or(body.get("name")).or(body.get("slot")).cloned().unwrap_or(Value::Null);
+                    Ok(msg(self.watch(&who)?))
+                }
+                "/api/director" => {
+                    let mut c = Map::new();
+                    if let Some(v) = body.get("auto") {
+                        c.insert("auto".into(), json!(truthy(v)));
+                    }
+                    if let Some(v) = body.get("hold") {
+                        c.insert("hold".into(), json!(int(v, 6).clamp(2, 60)));
+                    }
+                    self.config.update(&json!({"director": c})).map_err(|e| e.to_string())?;
+                    Ok(json!({"list": self.suggestions(), "auto": truthy(get(get(&self.cfg(), "director"), "auto"))}))
+                }
+                "/api/companion" => {
+                    let on = body.get("on").map(truthy);
+                    match s(get(&body, "action")).as_str() {
+                        "swap_sides" => {
+                            let now = truthy(get(get(&self.cfg(), "sides"), "swap"));
+                            self.config.update(&json!({"sides": {"swap": !now}})).map_err(|e| e.to_string())?;
+                            self.changes.bump();
+                            self.engine.send_now();
+                        }
+                        "watch_best" => {
+                            let best = self.suggestions().first().map(|x| x["steamid"].clone()).ok_or("Nobody to watch")?;
+                            self.watch(&best)?;
+                        }
+                        "watch" => {
+                            let who = body.get("name").or(body.get("slot")).cloned().unwrap_or(Value::Null);
+                            self.watch(&who)?;
+                        }
+                        "auto_observer" => {
+                            let now = truthy(get(get(&self.cfg(), "director"), "auto"));
+                            self.config.update(&json!({"director": {"auto": on.unwrap_or(!now)}})).map_err(|e| e.to_string())?;
+                        }
+                        "show" => {
+                            let part = s(get(&body, "part"));
+                            if !["top", "sides", "spec", "feed", "radar", "econ", "win"].contains(&part.as_str()) {
+                                return Err("part must be top, sides, spec, feed, radar, econ or win".into());
+                            }
+                            let now = truthy(get(get(&self.cfg(), "show"), &part));
+                            self.config.update(&json!({"show": {part: on.unwrap_or(!now)}})).map_err(|e| e.to_string())?;
+                            self.changes.bump();
+                        }
+                        "cs2_hud" => {
+                            let cfg = if on.unwrap_or(false) { "scc_observer_off" } else { cfgfiles::OBSERVER_CFG };
+                            self.console.send(self.netcon_port(&self.cfg()), &format!("exec {cfg}"))?;
+                        }
+                        "scoreboard" => {
+                            // CS2's own scoreboard on the observer's screen (+showscores / -showscores).
+                            let c = if on.unwrap_or(true) { "+showscores" } else { "-showscores" };
+                            self.console.send(self.netcon_port(&self.cfg()), c)?;
+                        }
+                        a => return Err(format!("Unknown action {a:?}")),
+                    }
+                    Ok(self.companion())
                 }
                 "/api/veto" => {
                     let mut c = Map::new();

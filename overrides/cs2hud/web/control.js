@@ -153,6 +153,7 @@ function renderState(s) {
   renderSeries(s);
   renderVeto(s);
   renderFaceit(s);
+  if (document.activeElement !== $("auto-hold")) $("auto-hold").value = (s.config.director || {}).hold || 6;
   $("rec").textContent = s.recording ? `■ Stop recording (${s.recording.updates} updates)` : "● Record game data";
   $("recs").innerHTML = s.recordings.length ? s.recordings.map(r => `<div class="item"><div class="grow">${esc(r.file)}<br><small>${(r.bytes / 1048576).toFixed(1)} MB</small></div>
       <button data-play="${esc(r.file)}">${s.playing === r.file ? "Stop" : "Play back"}</button></div>`).join("") : '<span class="note">No recordings yet.</span>';
@@ -317,6 +318,43 @@ $("radar-file").onchange = () => {
 };
 setInterval(() => { if (!$("radar-map").value.trim() && location.hash.includes("hud")) loadRadar(); }, 5000);
 loadRadar();
+
+// --- Who to watch ---------------------------------------------------------------------
+async function loadSuggest() {
+  if (!location.hash.includes("live")) return;
+  try {
+    const d = await (await fetch("/api/suggest")).json();
+    $("suggest").innerHTML = d.list.length ? d.list.slice(0, 4).map(p => `<div class="item"><div class="grow"><b class="${p.side === "t" ? "tt" : "ct"}">${esc(p.name)}</b> <small>slot ${p.slot}${p.watched ? " · watched now" : ""}</small><br><small>${esc((p.why || []).join(" · ") || "—")}</small></div>
+      <button data-watch="${esc(p.steamid)}"${p.watched ? " disabled" : ""}>Watch</button></div>`).join("") : '<span class="note">Nobody alive.</span>';
+    if (document.activeElement !== $("auto-obs")) $("auto-obs").checked = !!d.auto;
+  } catch (e) {}
+}
+$("suggest").onclick = async e => {
+  const id = e.target.dataset.watch;
+  if (!id) return;
+  const d = await post("/api/watch", { steamid: id });
+  if (d.error) alert(d.error);
+  loadSuggest();
+};
+$("auto-obs").onchange = () => post("/api/director", { auto: $("auto-obs").checked });
+$("auto-hold").onchange = () => post("/api/director", { hold: Number($("auto-hold").value) || 6 });
+setInterval(loadSuggest, 1000);
+
+// --- Health -------------------------------------------------------------------------------
+async function loadHealth() {
+  if (!location.hash.includes("overview")) return;
+  try {
+    const d = await (await fetch("/api/health")).json();
+    $("health").innerHTML = d.checks.map(c => {
+      const cls = c.ok === true ? "ok" : c.ok === false ? "bad" : "unknown";
+      const mark = c.ok === true ? "✓" : c.ok === false ? "!" : "–";
+      return `<div class="check ${cls}"><span class="dot">${mark}</span><div><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></div></div>`;
+    }).join("");
+  } catch (e) {}
+}
+setInterval(loadHealth, 3000);
+$("cp-get").textContent = `http://127.0.0.1:${location.port}/api/companion`;
+$("cp-post").textContent = `http://127.0.0.1:${location.port}/api/companion`;
 
 async function poll() {
   try { renderState(await (await fetch("/api/state")).json()); } catch (e) {}
