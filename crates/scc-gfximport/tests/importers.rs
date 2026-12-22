@@ -162,6 +162,9 @@ fn figma_import() {
     let t = by["TEAM NAME"];
     assert_eq!((t["type"].as_str(), t["text"].as_str(), t["font"].as_str()), (Some("text"), Some("SCC"), Some("Inter-Bold")));
     assert_eq!((t["size"].as_f64(), t["weight"].as_i64(), t["field"].as_str()), (Some(32.0), Some(700), Some("TEAM NAME")));
+    // (outlined letters with no fill: just the outline, as wide as Figma's)
+    let ol = by["OUTLINED"];
+    assert_eq!((&ol["color"], &ol["outline"]), (&serde_json::json!("transparent"), &serde_json::json!({"width": 0.5, "color": "#ffffff"})));
     let dot = by["Ellipse 2"];
     assert_eq!((dot["type"].as_str(), dot["x"].as_f64(), dot["w"].as_f64()), (Some("image"), Some(600.0), Some(50.0)));
     assert!(dot["src"].as_str().unwrap().ends_with(".svg"));

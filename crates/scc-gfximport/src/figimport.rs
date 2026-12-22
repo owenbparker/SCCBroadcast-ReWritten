@@ -1399,6 +1399,9 @@ impl<'a> Job<'a> {
                 self.note("gradient on text (its first colour used)");
             }
             col
+        } else if !visible(node.get("strokePaints")).is_empty() {
+            // (outlined letters with no fill: only the outline shows)
+            "transparent".to_string()
         } else {
             "#ffffff".to_string()
         };
@@ -1478,8 +1481,22 @@ impl<'a> Job<'a> {
             let y = f(m(&lines[0], "position"), "y", 0.0);
             layer.insert("baseline".into(), fv(round_n(y * sy, 2)));
         }
-        if !visible(node.get("strokePaints")).is_empty() && f0(node, "strokeWeight") > 0.0 {
-            self.note("outline on text");
+        let all_strokes = visible(node.get("strokePaints"));
+        let weight = f0(node, "strokeWeight");
+        if weight > 0.0 {
+            if let Some(p) = all_strokes.iter().rev().find(|p| s(p, "type") == "SOLID") {
+                // Outlined letters (the browser draws the outline across the
+                // letters' edge, under the fill: twice as wide for Figma's outside
+                // outline, unless there's no fill to hide its inner half).
+                let twice = !fills.is_empty() && s(node, "strokeAlign") != "INSIDE";
+                let sw = weight * sy * if twice { 2.0 } else { 1.0 };
+                let mut outline = serde_json::Map::new();
+                outline.insert("width".into(), fv(round_n(sw, 2)));
+                outline.insert("color".into(), hex(p.get("color"), f(p, "opacity", 1.0)).into());
+                layer.insert("outline".into(), Value::Object(outline));
+            } else if !all_strokes.is_empty() {
+                self.note("outline on text");
+            }
         }
         if effects(node).iter().any(|e| s(e, "type") == "DROP_SHADOW") {
             layer.insert("shadow".into(), true.into());

@@ -573,6 +573,10 @@
       "italic": true,
       "scroll": 0,
       "baseline": 30.0,
+      "outline": {
+       "width": 2.0,
+       "color": "#000000"
+      },
       "shadow": true
      },
      {
@@ -905,7 +909,7 @@
   [
    "the frame's background is a hidden layer (turn it on if you want it)",
    "1 picture weren't in the file",
-   "left out: background blur (1), gradient on text (its first colour used) (1), inner shadow (1), outline on text (1), shadow on a group (1)"
+   "left out: background blur (1), gradient on text (its first colour used) (1), inner shadow (1), shadow on a group (1)"
   ]
  ],
  "files": {
