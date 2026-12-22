@@ -722,6 +722,7 @@ mod imp {
         // (a port nothing listens on yet)
         let addr = std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(|e| e.to_string())?;
         let mut kept = Instant::now();
+        let (mut next_look, mut clicked) = (24.0, 0.0);
         let screen = monitors().first().copied().unwrap_or((0, 0, 1920, 1080));
         let start = Instant::now();
         let clicks = Arc::new(AtomicI64::new(-1));
@@ -771,7 +772,8 @@ mod imp {
                     serve_test_page(addr);
                     step = 21;
                 }
-                21 if t > 24.0 => {
+                21 if t > next_look => {
+                    next_look = t + 2.0;
                     let shot = grab_screen(screen);
                     save_bmp(&out.join("overlay-test.bmp"), w, h, &shot);
                     let px = |fx: f64, fy: f64| {
@@ -783,7 +785,10 @@ mod imp {
                     let empties: Vec<_> = EMPTY_POINTS.iter().map(|&(fx, fy)| px(fx, fy)).collect();
                     let hud = px(HUD_POINT.0, HUD_POINT.1);
                     seen = format!("method {}: empty parts {:?}, HUD box {:?}", overlay_method(), empties, hud);
-                    if !empties.iter().all(|&p| red(p)) {
+                    if (!empties.iter().all(|&p| red(p)) || red(hud)) && t < 70.0 {
+                        // Not drawn yet: WebView2 can take long to start on a busy
+                        // machine, so it's looked at again until it is.
+                    } else if !empties.iter().all(|&p| red(p)) {
                         result = Err(format!("the HUD window isn't see-through ({seen})"));
                         step = 9;
                     } else if red(hud) {
@@ -792,10 +797,11 @@ mod imp {
                     } else {
                         let (cx, cy) = at(0.5, 0.6);
                         click_at(x + cx, y + cy);
+                        clicked = t;
                         step = 3;
                     }
                 }
-                3 if t > 26.0 => {
+                3 if t > clicked + 2.0 => {
                     if let Some(e) = lp.entries.get("overlay-test-red") {
                         let c = clicks.clone();
                         let _ = e.webview.evaluate_script_with_callback("window.clicks||0", move |v| {
@@ -804,7 +810,7 @@ mod imp {
                     }
                     step = 4;
                 }
-                4 if t > 28.0 => {
+                4 if t > clicked + 4.0 => {
                     let n = clicks.load(Ordering::SeqCst);
                     result = if n > 0 { Ok(format!("{seen}; the click reached the window underneath")) } else { Err(format!("a click on the HUD window didn't reach the window underneath ({seen}; clicks {n})")) };
                     step = 9;
@@ -813,7 +819,7 @@ mod imp {
                     lp.close_all();
                     *flow = ControlFlow::Exit;
                 }
-                _ if t > 60.0 => {
+                _ if t > 90.0 => {
                     lp.close_all();
                     *flow = ControlFlow::Exit;
                 }
