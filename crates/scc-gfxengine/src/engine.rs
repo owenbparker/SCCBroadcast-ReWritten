@@ -340,7 +340,7 @@ impl Engine {
         }));
         *engine.beacon.lock() = Some(beacon);
         let w = engine.me.clone();
-        std::thread::Builder::new().name("gfx-watch-stats".into()).spawn(move || Engine::watch_stats(w))?;
+        scc_core::guard::spawn("gfx-watch-stats", crate::log(), move || Engine::watch_stats(w.clone()));
         Ok(engine)
     }
 

@@ -103,41 +103,38 @@ impl PostGameReader {
         let me = Arc::new(PostGameReader { game: Mutex::new(None), stop: Arc::new(AtomicBool::new(false)) });
         let w = Arc::downgrade(&me);
         let stop = me.stop.clone();
-        std::thread::Builder::new()
-            .name("lol-postgame".into())
-            .spawn(move || {
-                let mut wait = POLL_EVERY;
-                let mut client: Option<LcuClient> = None;
-                let mut seen: Option<Value> = None;
-                while !sleep_unless(&stop, wait) {
-                    wait = POLL_EVERY;
-                    let Some(me) = w.upgrade() else { return };
-                    if client.is_none() {
-                        match find_client(&extra_paths()) {
-                            Some((port, pw)) => client = Some(LcuClient::new(port, &pw)),
-                            None => {
-                                wait = 30.0; // (looking for the client starts a process: not every few seconds)
-                                continue;
-                            }
+        scc_core::guard::spawn("lol-postgame", log.clone(), move || {
+            let mut wait = POLL_EVERY;
+            let mut client: Option<LcuClient> = None;
+            let mut seen: Option<Value> = None;
+            while !sleep_unless(&stop, wait) {
+                wait = POLL_EVERY;
+                let Some(me) = w.upgrade() else { return };
+                if client.is_none() {
+                    match find_client(&extra_paths()) {
+                        Some((port, pw)) => client = Some(LcuClient::new(port, &pw)),
+                        None => {
+                            wait = 30.0; // (looking for the client starts a process: not every few seconds)
+                            continue;
                         }
-                    }
-                    match client.as_ref().unwrap().get("/lol-end-of-game/v1/eog-stats-block") {
-                        Ok(block) => {
-                            if let Some(mut game) = parse(block.as_ref()) {
-                                if game["game_id"] != *seen.as_ref().unwrap_or(&Value::Null) {
-                                    seen = Some(game["game_id"].clone());
-                                    let n = game["players"].as_object().map(|o| o.len()).unwrap_or(0);
-                                    game["at"] = fnum(now());
-                                    *me.game.lock() = Some(game);
-                                    log.info(format!("End-of-game stats read for {} players (damage, gold)", n));
-                                }
-                            }
-                        }
-                        Err(_) => client = None, // (the client closed or restarted: found again later)
                     }
                 }
-            })
-            .expect("thread");
+                match client.as_ref().unwrap().get("/lol-end-of-game/v1/eog-stats-block") {
+                    Ok(block) => {
+                        if let Some(mut game) = parse(block.as_ref()) {
+                            if game["game_id"] != *seen.as_ref().unwrap_or(&Value::Null) {
+                                seen = Some(game["game_id"].clone());
+                                let n = game["players"].as_object().map(|o| o.len()).unwrap_or(0);
+                                game["at"] = fnum(now());
+                                *me.game.lock() = Some(game);
+                                log.info(format!("End-of-game stats read for {} players (damage, gold)", n));
+                            }
+                        }
+                    }
+                    Err(_) => client = None, // (the client closed or restarted: found again later)
+                }
+            }
+        });
         me
     }
 

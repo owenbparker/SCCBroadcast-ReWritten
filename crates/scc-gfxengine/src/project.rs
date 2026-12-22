@@ -570,7 +570,7 @@ impl Workspace {
             closed: std::sync::atomic::AtomicBool::new(false),
         });
         let weak = Arc::downgrade(&ws);
-        std::thread::Builder::new().name("gfx-ws-save".into()).spawn(move || saver(weak)).ok();
+        scc_core::guard::spawn("gfx-ws-save", crate::log(), move || saver(weak.clone()));
         ws
     }
 

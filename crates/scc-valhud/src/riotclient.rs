@@ -405,7 +405,7 @@ impl RiotClient {
         self.stop.store(false, Ordering::SeqCst);
         let w = Arc::downgrade(self);
         let _ = std::thread::Builder::new().name("val-riotclient".into()).spawn(move || {
-            RiotClient::run(w.clone());
+            scc_core::guard::keep("val-riotclient", |m| scc_core::log::get("valhud").error(m), || RiotClient::run(w.clone()));
             if let Some(me) = w.upgrade() {
                 me.running.store(false, Ordering::SeqCst);
             }

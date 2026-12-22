@@ -502,7 +502,7 @@ impl HudApp {
                 self.stats.clear(n)?;
                 let url = self.engine.url();
                 if self.engine.connected() && !url.is_empty() {
-                    if let Err(e) = scc_shared::enginelink::http_post(&format!("{}/api/stats/clear", url), &json!({}), 5.0, "") {
+                    if let Err(e) = scc_shared::enginelink::http_post(&format!("{}/api/stats/clear", url), &json!({}), 5.0, &self.engine.key()) {
                         self.log.warn(format!("Couldn't clear the stats on the GFX Engine: {}", e.reason()));
                     }
                 }

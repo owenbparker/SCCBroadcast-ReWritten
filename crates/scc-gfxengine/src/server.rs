@@ -1153,10 +1153,11 @@ fn post_inner(e: &Arc<Engine>, req: &Req, path: &str) -> R<Resp> {
         "/api/runofshow" => e.set_run_of_show(g(&body, "rows"))?,
         "/api/timer" => result = json!({"global": e.timer(&s_or(body.get("action")), opt(&body, "secs"), opt(&body, "down"))?}),
         "/api/teams" => {
+            // (never without a list: that would erase every team)
             let teams = match body.get("teams") {
                 Some(Value::Array(a)) => a.clone(),
                 Some(v) if py::truthy(v) => iter_values(v)?,
-                _ => Vec::new(),
+                _ => return Err(Error::Value("teams must be a list".into())),
             };
             result = json!({"teams": e.save_teams(&teams)?});
         }

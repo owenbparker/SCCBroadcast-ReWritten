@@ -620,7 +620,7 @@ pub fn start(app: &Arc<HudApp>) -> std::io::Result<()> {
     ));
     app.apply_reading();
     let a = app.clone();
-    let _ = std::thread::Builder::new().name("rl-send".into()).spawn(move || a.send_loop());
+    scc_core::guard::spawn("rl-send", app.log.clone(), move || a.send_loop());
     app.updater.check_in_background();
     // Custom design: design your own HUD (or bring in a .psd / .fig / .sccgfx) on this HUD's data.
     let w = Arc::downgrade(app);

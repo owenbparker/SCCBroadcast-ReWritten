@@ -437,7 +437,7 @@ impl DraftReader {
                 let me = Arc::downgrade(self);
                 std::thread::Builder::new()
                     .name("lol-draft-reader".into())
-                    .spawn(move || run(me, stop))
+                    .spawn(move || scc_core::guard::keep("lol-draft-reader", |m| scc_core::log::get("lolhud").error(m), || run(me.clone(), stop.clone())))
                     .expect("thread");
             }
         } else {

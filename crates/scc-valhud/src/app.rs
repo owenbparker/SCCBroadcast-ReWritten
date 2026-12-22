@@ -2126,6 +2126,7 @@ impl HudApp {
     }
 
     pub(crate) fn swap_sides_in(&self, core: &mut Core, engine: bool) {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg = self.cfg();
         let fl = |v: &Value| -> Value {
             match v.as_str().and_then(flip) {

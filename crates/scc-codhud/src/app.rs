@@ -328,28 +328,9 @@ impl HudApp {
     pub fn swap_sides(&self) -> Result<(), PyErr> {
         let cfg = self.cfg();
         let m = py::item(&cfg, "match")?.clone();
-        let (connected, url) = (self.engine.connected(), self.engine.url());
-        if connected && !url.is_empty() {
-            let r = (|| -> Result<(), String> {
-                let body = enginelink::http_get(&format!("{}/api/global", url), 5.0).map_err(|e| e.reason())?;
-                let text = String::from_utf8_lossy(&body);
-                let v = scc_core::pyjson::loads(&text).map_err(|e| scc_core::pyjson::loads_error(&text).unwrap_or_else(|| e.to_string()))?;
-                let g = v.get("global").filter(|x| truthy(x)).cloned().unwrap_or(json!({}));
-                let keys = ["name", "short", "logo", "color", "score", "game"];
-                let pick = |s: &str| -> Value {
-                    let t = get(&g, s);
-                    Value::Object(keys.iter().filter_map(|k| t.get(*k).map(|v| (k.to_string(), v.clone()))).collect())
-                };
-                let (left, right) = (pick("left"), pick("right"));
-                enginelink::http_post(&format!("{}/api/global", url), &json!({"global": {"left": right, "right": left}}), 5.0, "")
-                    .map_err(|e| e.reason())?;
-                Ok(())
-            })();
-            match r {
-                Ok(()) => self.log.info(format!("Swapped the sides in {}'s Global information too", self.engine.name())),
-                Err(e) => self.log.warn(format!("Couldn't swap the sides on the GFX Engine: {}", e)),
-            }
-        }
+        // (held: following Global stops until the HUD's own sides have swapped too)
+        let _hold = self.engine.hold_for_swap();
+        self.engine.swap_global();
         {
             let mut st = self.st.lock();
             let a = |k: &str| st.applied.get(k).cloned().unwrap_or(Value::Null);
@@ -478,7 +459,7 @@ impl HudApp {
         self.scanner.postgame.clear();
         let url = self.engine.url();
         if self.engine.connected() && !url.is_empty() {
-            if let Err(e) = enginelink::http_post(&format!("{}/api/stats/clear", url), &json!({}), 5.0, "") {
+            if let Err(e) = enginelink::http_post(&format!("{}/api/stats/clear", url), &json!({}), 5.0, &self.engine.key()) {
                 self.log.warn(format!("Couldn't clear the stats on the GFX Engine: {}", e.reason()));
             }
         }
@@ -1086,11 +1067,15 @@ impl HudApp {
             if !follow || now() - self.st.lock().local_change < 4.0 {
                 continue;
             }
+            let mark = self.engine.swap_mark();
             let fetch = |u: &str| enginelink::http_get(u, 10.0).map_err(|e| e.to_string());
             let r = enginelink::http_get(&format!("{}/api/global", url), 5.0).map_err(|e| e.to_string()).and_then(|body| {
                 let text = String::from_utf8_lossy(&body);
                 let v = scc_core::pyjson::loads(&text).map_err(|e| e.to_string())?;
                 let g = enginelink::for_hud(v.get("global").filter(|x| truthy(x)).unwrap_or(&json!({})));
+                if !self.engine.unswapped_since(mark) {
+                    return Ok(String::new()); // (read before the sides were swapped)
+                }
                 self.engine_apply_global(&g, &fetch, false).map_err(|e| e.to_string())
             });
             // (the engine's away: the link's status says so)

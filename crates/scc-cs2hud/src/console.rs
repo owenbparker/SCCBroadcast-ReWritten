@@ -83,6 +83,15 @@ impl Console {
         Ok(s)
     }
 
+    /// Connects when it isn't yet (nothing is typed).
+    pub fn open(&self, port: u16) -> Result<(), String> {
+        let mut slot = self.stream.lock();
+        if slot.is_none() || !self.connected() {
+            *slot = Some(self.connect(port)?);
+        }
+        Ok(())
+    }
+
     /// Types `cmd` into CS2's console (connecting first, and once more if the
     /// old connection broke).
     pub fn send(&self, port: u16, cmd: &str) -> Result<(), String> {

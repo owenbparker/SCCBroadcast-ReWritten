@@ -60,10 +60,12 @@ pub fn observer_cfg() -> String {
     [
         "// SCC Broadcast Engine: CS2 HUD observer settings. Written by the app (changes here are overwritten).",
         "// Hides CS2's own HUD, kill feed and radar so the SCC HUD shows over the game.",
-        "cl_drawhud 0",
+        "// (on a match server or CSTV: all but the kill feed and the radar goes, then those two)",
+        "cl_draw_only_deathnotices 1",
         "cl_drawhud_force_deathnotices -1",
         "cl_drawhud_force_radar -1",
-        "cl_draw_only_deathnotices 0",
+        "// (the whole HUD at once: only where sv_cheats is on, e.g. a demo; ignored elsewhere)",
+        "cl_drawhud 0",
         "cl_showfps 0",
         "r_show_build_info 0",
         "cl_spec_show_bindings 0",
@@ -79,6 +81,7 @@ pub fn observer_off_cfg() -> String {
     [
         "// SCC Broadcast Engine: puts CS2's own HUD back (exec scc_observer_off).",
         "cl_drawhud 1",
+        "cl_draw_only_deathnotices 0",
         "cl_drawhud_force_deathnotices 0",
         "cl_drawhud_force_radar 0",
         "cl_spec_show_bindings 1",

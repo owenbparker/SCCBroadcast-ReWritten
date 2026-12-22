@@ -108,6 +108,24 @@ fn the_huds_sides_can_be_the_other_way_round() {
 }
 
 #[test]
+fn swap_sides_on_the_end_screen_puts_the_save_right() {
+    let dir = tempfile::tempdir().unwrap();
+    let e = start(&dir);
+    send(&e, "cs2", (0, 0), end("m1", 13, 7, ["SCC", "GMU"], cs2_fields(20, "90")));
+    assert_eq!(saves(&e)[0]["winner"], "left");
+    // the HUD had the two CS2 teams the wrong way round: the names stay, the rest turns
+    let mut f = Map::new();
+    for (k, v) in cs2_fields(20, "90") {
+        let k = if let Some(x) = k.strip_prefix("left") { format!("right{x}") } else { format!("left{}", k.strip_prefix("right").unwrap()) };
+        f.insert(k, v);
+    }
+    send(&e, "cs2", (0, 0), end("m1", 7, 13, ["SCC", "GMU"], f));
+    let s = saves(&e);
+    assert_eq!((s.len(), s[0]["winner"].as_str(), &s[0]["map_score"]), (1, Some("right"), &json!({"left": 7, "right": 13})));
+    assert_eq!((s[0]["left"]["name"].as_str(), s[0]["stats"]["right"]["players"][0]["name"].as_str()), (Some("SCC"), Some("left1")));
+}
+
+#[test]
 fn record_stats_off_and_deleted_games_stay_out() {
     let dir = tempfile::tempdir().unwrap();
     let e = start(&dir);

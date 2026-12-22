@@ -8,7 +8,7 @@
 //! build has is kept).
 
 use parking_lot::Mutex;
-use scc_core::pyjson::{dumps_indent, py_str};
+use scc_core::pyjson::py_str;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -217,11 +217,7 @@ impl Config {
         let mut data = defaults.clone();
         let mut save_now = false;
         if path.exists() {
-            let saved = std::fs::read_to_string(path)
-                .ok()
-                .and_then(|t| scc_core::pyjson::loads(t.trim_start_matches('\u{feff}')).ok())
-                .filter(Value::is_object)
-                .unwrap_or_else(|| json!({}));
+            let saved = scc_core::safefile::read_settings(path).unwrap_or_else(|| json!({}));
             let kept: Map<String, Value> =
                 saved.as_object().unwrap().iter().filter(|(k, _)| defaults.get(k.as_str()).is_some()).map(|(k, v)| (k.clone(), v.clone())).collect();
             data = merge(&defaults, &Value::Object(kept));
@@ -322,15 +318,7 @@ impl Config {
     }
 
     fn write(&self, snapshot: &Value) -> std::io::Result<()> {
-        // json.dump(snapshot, f, indent=2) to <path>.tmp, then os.replace.
-        // One write at a time: two threads saving at once shared <path>.tmp,
-        // and the second rename failed with "No such file" (a race the Python
-        // has too). Serialising them changes nothing else.
-        static WRITING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
-        let _w = WRITING.lock();
-        let tmp = PathBuf::from(format!("{}.tmp", self.path.display()));
-        std::fs::write(&tmp, dumps_indent(snapshot, 2))?;
-        std::fs::rename(&tmp, &self.path)
+        scc_core::safefile::write_settings(&self.path, snapshot)
     }
 }
 

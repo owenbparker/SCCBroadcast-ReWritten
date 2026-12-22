@@ -637,10 +637,8 @@ impl HudApp {
                     return Ok(Some(Resp::json(&json!({"path": saved}))));
                 }
                 "/api/sponsors" => {
-                    let list = match g("sponsors")? {
-                        Some(v) => v.clone(),
-                        None => json!([]),
-                    };
+                    // (never without a list: that would take every sponsor out)
+                    let Some(list) = g("sponsors")? else { return Err("sponsors must be a list".into()) };
                     let items: Vec<Value> = match &list {
                         Value::Array(a) => a.clone(),
                         Value::String(t) => t.chars().map(|c| json!(c.to_string())).collect(),
@@ -789,7 +787,7 @@ pub fn start(app: &Arc<HudApp>) -> std::io::Result<()> {
         fonts::installed(false, None); // (the font list, ready for the panel)
     });
     let a = app.clone();
-    let _ = std::thread::Builder::new().name("val-poller".into()).spawn(move || a.run_poller());
+    scc_core::guard::spawn("val-poller", app.log.clone(), move || a.run_poller());
     // Custom design: design your own HUD on this HUD's data.
     let w = Arc::downgrade(app);
     let builder = hud_builder::start(hud_builder::Options {

@@ -341,9 +341,13 @@ impl Engine {
             return;
         }
         // (the teams may have changed since: the save's own are what counts)
-        let turned = players_flipped(g(rec, "stats"), &e.stats)
-            .or_else(|| names_flipped(g(end, "teams"), &rec["left"]["name"], &rec["right"]["name"]))
-            .unwrap_or_else(|| py::truthy(g(rec, "flipped")));
+        let names = names_flipped(g(end, "teams"), &rec["left"]["name"], &rec["right"]["name"]);
+        let turned = match (players_flipped(g(rec, "stats"), &e.stats), names) {
+            // (only the players changed sides, not the names: Swap sides in the
+            // HUD put right which team is which, so the save is put right too)
+            (Some(true), Some(false)) => false,
+            (players, names) => players.or(names).unwrap_or_else(|| py::truthy(g(rec, "flipped"))),
+        };
         if turned {
             e.turn();
         }

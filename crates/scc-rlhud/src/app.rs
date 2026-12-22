@@ -181,8 +181,12 @@ impl HudApp {
             let w = me.clone();
             let swap = move || {
                 let Some(a) = w.upgrade() else { return };
+                let hold = a.engine.hold_for_swap();
                 a.swap_sides(false);
-                let _ = std::thread::Builder::new().name("auto-swap".into()).spawn(move || a.engine.swap_global());
+                let _ = std::thread::Builder::new().name("auto-swap".into()).spawn(move || {
+                    a.engine.swap_global();
+                    drop(hold);
+                });
             };
             let l = log.clone();
             let eng = engine.clone();
@@ -924,6 +928,7 @@ impl HudApp {
     /// names, tricodes, regions, logos, colours and games won (a team keeps
     /// its colour, as the engine's Global teams do when they swap).
     pub fn swap_sides(&self, engine: bool) {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg = self.cfg();
         let mut left = cfg["right"].clone();
         let mut right = cfg["left"].clone();
