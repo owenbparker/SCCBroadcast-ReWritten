@@ -253,3 +253,16 @@ fn links_reach_the_overlay_and_https() {
     let (s, _) = get_raw(&format!("https://127.0.0.1:{}/overlay", t.port + 1));
     assert_eq!(s, 200);
 }
+
+#[test]
+fn a_map_that_ends_goes_to_the_engine() {
+    let t = make(json!({}), false, false);
+    assert!(t.app.engine_snapshot().unwrap().get("game_end").is_none());
+    t.app.read_score(6, 5);
+    assert!(t.app.engine_snapshot().unwrap().get("game_end").is_none());
+    t.app.read_score(7, 5);
+    let end = t.app.engine_snapshot().unwrap()["game_end"].clone();
+    assert_eq!((&end["winner"], &end["score"]), (&json!("left"), &json!({"left": 7, "right": 5})));
+    t.app.read_score(0, 0); // (the next map: still the last one that ended)
+    assert_eq!(t.app.engine_snapshot().unwrap()["game_end"]["key"], end["key"]);
+}

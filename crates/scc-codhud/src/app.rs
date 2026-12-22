@@ -882,7 +882,14 @@ impl HudApp {
             // (following: the engine's series first, so connecting doesn't overwrite it with the HUD's)
             series = Map::new();
         }
-        Ok(json!({"fields": fields, "series": series,
+        // The game whose scoreboard was read, for the engine to save (who won
+        // isn't on it: that comes with the series score).
+        let end = self.scanner.postgame.game_at().filter(|_| !self.scanner.demo()).map(|at| {
+            json!({"key": format!("{:.0}", at), "at": at, "map": "", "mode": "", "winner": "",
+                   "teams": {"left": fields["left_name"], "right": fields["right_name"]},
+                   "fields": fields.iter().filter(|(k, _)| k.contains("_p") || k.as_str() == "postgame").map(|(k, v)| (k.clone(), v.clone())).collect::<Map<_, _>>()})
+        });
+        let mut out = json!({"fields": fields, "series": series,
             "hud": {"port": port, "network": truthy(get(&cfg, "allow_network")),
                 // The map picks and bans graphics: added to the engine's graphics (Game HUD)
                 "graphics": [{"id": "map-picks-bans", "name": "Map picks & bans", "path": "/map-bans",
@@ -892,7 +899,11 @@ impl HudApp {
                              {"id": "map-bans", "name": "Map bans", "path": "/map-bans?show=bans",
                               "kind": "board"}]},
             // Hardpoint / Hijack: the score over time, for the engine's Game flow graphic ({}: none yet)
-            "gameflow": self.scanner.gameflow.summary()}))
+            "gameflow": self.scanner.gameflow.summary()});
+        if let Some(end) = end {
+            out["game_end"] = end;
+        }
+        Ok(out)
     }
 
     /// `_engine_apply_global(g, fetch, force)`: the GFX Engine's Global

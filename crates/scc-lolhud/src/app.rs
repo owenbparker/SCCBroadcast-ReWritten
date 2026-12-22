@@ -136,6 +136,18 @@ pub fn py_type(v: &Value) -> &'static str {
     }
 }
 
+/// The game being played, for telling when it's really over (not the API
+/// gone for a moment, or a game left in its first minutes).
+#[derive(Default, Clone)]
+struct Playing {
+    /// when it was first seen: its name for the GFX Engine
+    since: f64,
+    /// the game's own clock
+    clock: f64,
+    /// the game said it ended
+    ended: bool,
+}
+
 /// What a refresh keeps between polls (`_log_changes`' memory and the
 /// readers that build_state updates).
 struct Core {
@@ -145,6 +157,7 @@ struct Core {
     dragon_banner_at: f64,
     /// (the players' fields of the last game, and when it ended)
     last_game: Option<(Map<String, Value>, Option<f64>)>,
+    playing: Playing,
     was_connected: Option<bool>,
     last_error: Option<String>,
     seen_unknown: HashSet<String>,
@@ -299,6 +312,7 @@ impl HudApp {
                     cooldowns: CooldownTracker::new(),
                     dragon_banner_at: 0.0,
                     last_game: None,
+                    playing: Playing::default(),
                     was_connected: None,
                     last_error: None,
                     seen_unknown: HashSet::new(),
@@ -453,6 +467,18 @@ impl HudApp {
                         .collect()
                 })
                 .unwrap_or_default();
+            let clock = py::float(core.raw.as_ref().and_then(|r| r.get("gameData")).and_then(|g| g.get("gameTime")));
+            let ended = core
+                .raw
+                .as_ref()
+                .and_then(|r| r["events"]["Events"].as_array())
+                .is_some_and(|evs| evs.iter().any(|e| e["EventName"] == "GameEnd"));
+            let away = matches!(&core.last_game, Some((_, Some(t))) if now() - t > 600.0);
+            if core.playing.since == 0.0 || clock + 30.0 < core.playing.clock || (core.playing.ended && !ended) || away {
+                core.playing = Playing { since: now(), ..Default::default() };
+            }
+            core.playing.clock = clock;
+            core.playing.ended = ended;
             core.last_game = Some((players, None));
         } else if let Some((_, ended @ None)) = core.last_game.as_mut() {
             *ended = Some(now());
@@ -893,7 +919,11 @@ impl HudApp {
         let mut fields = self.shown.read().state["fields"].as_object().cloned().unwrap_or_default();
         // After the game: its players again, with the end-of-game damage and gold.
         let game = self.postgame.game.lock().clone();
-        let last = self.core.lock().last_game.clone();
+        let (last, playing) = {
+            let core = self.core.lock();
+            (core.last_game.clone(), core.playing.clone())
+        };
+        let end = self.game_end(&cfg, last.as_ref(), &playing, game.as_ref());
         if let (Some(game), Some((players, Some(ended)))) = (game, last) {
             if py::float(game.get("at")) > ended - 5.0 && !truthy(fields.get("P1 NAME").unwrap_or(&Value::Null)) {
                 let mut post = players;
@@ -916,7 +946,42 @@ impl HudApp {
         }
         let bo = get(&cfg, "best_of");
         series.insert("best_of".into(), json!(if truthy(bo) { py::int(Some(bo)) } else { 3 }));
-        json!({"fields": fields, "series": series})
+        let mut out = json!({"fields": fields, "series": series});
+        if let Some(end) = end {
+            out["game_end"] = end;
+        }
+        out
+    }
+
+    /// The last game, once it's over, for the GFX Engine to save (see
+    /// scc-gfxengine's gamelog.rs): from the live game's numbers, then with
+    /// the end-of-game screen's damage, gold and winner when the client has
+    /// them. The game gone without saying it ended counts after 15 minutes
+    /// of play (a remake or a restarted lobby doesn't).
+    fn game_end(&self, cfg: &Value, last: Option<&(Map<String, Value>, Option<f64>)>, playing: &Playing, post: Option<&Value>) -> Option<Value> {
+        let (players, ended) = last?;
+        let at = (*ended)?;
+        let mut f = players.clone();
+        let mut winner = "";
+        let mut read = false;
+        if let Some(post) = post.filter(|p| py::float(p.get("at")) > at - 5.0) {
+            if postgame::apply(&mut f, post, &|g| py::fmt_g(g)) >= 5 {
+                winner = postgame::winner(&f, post);
+                read = true;
+            }
+        }
+        let left = playing.clock >= 900.0 && now() - at > 60.0;
+        if !(playing.ended || read || left) || self.mode() != "live" {
+            return None;
+        }
+        let kills = |from: usize| -> i64 {
+            (from..from + 5).map(|n| py::int(Some(&json!(py_str(f.get(&format!("P{} KDA", n)).unwrap_or(&Value::Null)).split('/').next().unwrap_or(""))))).sum()
+        };
+        let (left, right) = (kills(1), kills(6));
+        f.insert("KILLS LEFT".into(), json!(left));
+        f.insert("KILLS RIGHT".into(), json!(right));
+        Some(json!({"key": format!("{:.0}", playing.since), "at": at, "map": "", "mode": "", "winner": winner,
+                    "teams": {"left": get(get(cfg, "left"), "name"), "right": get(get(cfg, "right"), "name")}, "fields": f}))
     }
 
     /// `_engine_apply_global(g, fetch)`: the GFX Engine's teams (names, short

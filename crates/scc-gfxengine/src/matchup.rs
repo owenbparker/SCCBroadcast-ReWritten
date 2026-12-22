@@ -2,7 +2,7 @@
 //! (the "Spotlight" table) and two players head to head (the "Head to head"
 //! table).
 
-use crate::matchstats;
+use crate::matchstats::{self, Unit, Window};
 use crate::py::{self, g, list};
 use crate::stats::{self, is_int, kd, pstat, show, values};
 use crate::teams::player_picture;
@@ -20,6 +20,7 @@ fn row_defs(game: &str) -> [&'static str; 4] {
         "overwatch" => ["kda", "dmg", "kp", "healing"],
         "cod" => ["kda", "dmg", "kp", "kd"],
         "r6" => ["kdl", "entry", "kost", "eps"],
+        "cs2" => ["kda", "adr", "hs", "kd"],
         _ => ["kda", "adr|fk", "kp", "acs"],
     }
 }
@@ -28,6 +29,7 @@ fn title_of(k: &str) -> String {
     match k {
         "kda" => "K/D/A",
         "adr" => "ADR",
+        "hs" => "HS%",
         "fk" => "FK",
         "kp" => "KP%",
         "acs" => "ACS",
@@ -84,6 +86,15 @@ fn four(xs: &Value) -> Value {
     Value::Array(out)
 }
 
+/// Averages against "any" team, or only "this" match's opponent.
+pub fn clean_opp(v: &Value) -> &'static str {
+    if v == "this" {
+        "this"
+    } else {
+        "any"
+    }
+}
+
 pub fn clean_h2h(v: &Value) -> Value {
     let e = py::obj();
     let v = if v.is_object() { v } else { &e };
@@ -94,6 +105,9 @@ pub fn clean_h2h(v: &Value) -> Value {
     }
     out.insert("mode".into(), json!(if g(v, "mode") == "manual" { "manual" } else { "recent" }));
     out.insert("count".into(), json!(matchstats::clean_count(v.get("count").unwrap_or(&json!(0)))));
+    // (saved before there was a choice: they counted series, against anyone)
+    out.insert("unit".into(), json!(Unit::of(g(v, "unit"), Unit::Series).key()));
+    out.insert("opp".into(), json!(clean_opp(g(v, "opp"))));
     let m = if g(v, "manual").is_object() { g(v, "manual") } else { &e };
     out.insert("manual".into(), json!({"titles": four(g(m, "titles")), "left": four(g(m, "left")), "right": four(g(m, "right"))}));
     Value::Object(out)
@@ -223,7 +237,7 @@ fn value(key: &str, game: &str, p: Option<&Value>, team_kills: i64) -> String {
     show(key, Some(v.get(key).unwrap_or(&json!(""))))
 }
 
-fn game_key(name: &str) -> Option<&'static str> {
+pub fn game_key(name: &str) -> Option<&'static str> {
     let low = name.trim().to_lowercase();
     for (k, n) in stats::GAMES {
         if n.to_lowercase() == low {
@@ -289,6 +303,8 @@ pub fn h2h_rows(
     let mode = py::pystr(&h["mode"]);
     let count = h["count"].as_i64().unwrap_or(0);
     let recent = mode == "recent" && count != 0;
+    let unit = Unit::of(&h["unit"], Unit::Series);
+    let only_this = h["opp"] == "this";
     let game = if recent || mode == "manual" {
         game_of(gl, st, saved)
     } else {
@@ -313,9 +329,9 @@ pub fn h2h_rows(
         titles = list(&h["manual"]["titles"]).iter().enumerate().map(|(i, t)| { let t = py::pystr(t); if t.is_empty() { titles[i].clone() } else { t } }).collect();
         ("MANUAL".to_string(), String::new())
     } else if recent {
-        ("RECENT".to_string(), matchstats::count_label(count))
+        ("RECENT".to_string(), String::new())
     } else {
-        (if st.is_some() { "LIVE" } else { "" }.to_string(), if st.is_some() { matchstats::count_label(0) } else { String::new() })
+        (if st.is_some() { "LIVE" } else { "" }.to_string(), if st.is_some() { matchstats::count_label(0, unit, &game) } else { String::new() })
     };
     let mut out = vec![
         r("Field", "Value"),
@@ -328,6 +344,7 @@ pub fn h2h_rows(
     for (i, t) in titles.iter().enumerate() {
         out.push(r(format!("Row {} title", i + 1), t.clone()));
     }
+    let mut found = 0;
     for side in SIDES {
         let sn = py::title(side);
         let team = find(side).unwrap_or_else(py::obj);
@@ -343,7 +360,10 @@ pub fn h2h_rows(
             vals = list(&h["manual"][side]).iter().enumerate().map(|(i, v)| { let v = py::pystr(v); if v.is_empty() { empty_of(&keys[i]).to_string() } else { v } }).collect();
             roster_p = rp;
         } else if recent {
-            let (rp, agg, n) = recent_player(saved, &game, &team, &team_name, &pick, count, &keys, ign_match);
+            let other = py::or_str(g(&gl[if side == "left" { "right" } else { "left" }], "name"));
+            let w = Window { unit, n: count, vs: only_this.then_some(other.as_str()) };
+            let (rp, agg, n, units) = recent_player(saved, &game, &team, &team_name, &pick, w, &keys, ign_match);
+            found = found.max(units);
             let rp = rp.unwrap_or_else(py::obj);
             let aname = agg.get("_name").map(py::pystr).unwrap_or_default();
             name = first(&[s(&rp, "name"), s(&rp, "ign"), aname.clone()]);
@@ -403,7 +423,14 @@ pub fn h2h_rows(
             out.push(r(format!("{} row {}", sn, i + 1), v.clone()));
         }
     }
-    let (w1, w2, played) = matchstats::meetings(saved, g(&gl["left"], "name"), g(&gl["right"], "name"), if recent { count } else { -1 });
+    if recent {
+        // (how many there really were: fewer than asked for are averaged as they are)
+        let label = matchstats::found_label(count, found, unit, &game);
+        if let Some(row) = out.iter_mut().find(|x| x[0] == "Source") {
+            row[1] = label;
+        }
+    }
+    let (w1, w2, played) = matchstats::meetings(saved, &game, g(&gl["left"], "name"), g(&gl["right"], "name"), unit, if recent { count } else { -1 });
     out.push(r("Left series wins", w1.to_string()));
     out.push(r("Right series wins", w2.to_string()));
     out.push(r("Meetings", played.to_string()));
@@ -418,26 +445,27 @@ fn recent_player(
     team: &Value,
     team_name: &str,
     pick: &str,
-    count: i64,
+    w: Window,
     keys: &[String],
     ign_match: &dyn Fn(&Value, &str) -> Option<Value>,
-) -> (Option<Value>, Map<String, Value>, usize) {
+) -> (Option<Value>, Map<String, Value>, usize, usize) {
+    let units = |games: &[matchstats::Game]| matchstats::units_in(&games.iter().map(|x| x.0).collect::<Vec<_>>(), w.unit);
     if pick != "auto" {
-        let Some(rp) = player(team, pick.parse().unwrap_or(1)) else { return (None, Map::new(), 0) };
+        let Some(rp) = player(team, pick.parse().unwrap_or(1)) else { return (None, Map::new(), 0, 0) };
         let ids = [g(&rp, "ign").clone(), g(&rp, "name").clone()];
         let refs: Vec<&Value> = ids.iter().collect();
-        let games = matchstats::player_games(saved, game, &refs, count);
+        let games = matchstats::player_games(saved, game, &refs, w);
         let (mut agg, n) = matchstats::aggregate(game, &games);
         if let Some(gm) = games.first() {
             agg.insert("_character".into(), json!(py::str_or_blank(gm.2.get("character").unwrap_or(&json!("")))));
         }
-        return (Some(rp), agg, n);
+        return (Some(rp), agg, n, units(&games));
     }
-    type Best = Option<((f64, f64), String, Map<String, Value>, usize)>;
+    type Best = Option<((f64, f64), String, Map<String, Value>, usize, usize)>;
     let mut best: Best = None;
-    for ign in matchstats::team_players(saved, game, team_name, count) {
+    for ign in matchstats::team_players(saved, game, team_name, w) {
         let iv = json!(ign);
-        let games = matchstats::player_games(saved, game, &[&iv], count);
+        let games = matchstats::player_games(saved, game, &[&iv], w);
         let (mut agg, n) = matchstats::aggregate(game, &games);
         if n == 0 {
             continue;
@@ -446,12 +474,12 @@ fn recent_player(
         agg.insert("_character".into(), json!(py::str_or_blank(games[0].2.get("character").unwrap_or(&json!("")))));
         let rk = matchstats::rank_key(&agg, keys);
         if best.as_ref().map(|b| rk > b.0).unwrap_or(true) {
-            best = Some((rk, ign, agg, n));
+            best = Some((rk, ign, agg, n, units(&games)));
         }
     }
     match best {
-        None => (player(team, 1), Map::new(), 0),
-        Some((_, ign, agg, n)) => (ign_match(team, &ign), agg, n),
+        None => (player(team, 1), Map::new(), 0, 0),
+        Some((_, ign, agg, n, u)) => (ign_match(team, &ign), agg, n, u),
     }
 }
 

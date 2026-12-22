@@ -280,10 +280,17 @@ fn overlay_stream_and_settings() {
         json!([1, 23, 4, 4, 2188, 1188, ""])
     );
     assert_eq!(fields["left_p1_ign"], "Zett7abyte"); // (no text recognition: the in-game scoreboard's names)
+    assert!(t.app.engine_snapshot().unwrap().get("game_end").is_none()); // (the demo's never saved)
+    // Live, the GFX Engine saves it as a game that ended, until it's cleared.
+    t.app.scanner.set_demo(false);
+    let end = t.app.engine_snapshot().unwrap()["game_end"].clone();
+    assert_eq!((&end["fields"]["left_p4_kills"], &end["fields"]["postgame"], &end["winner"]), (&json!(23), &json!(1), &json!("")));
+    assert_eq!(t.app.engine_snapshot().unwrap()["game_end"]["key"], end["key"]);
     post(&t, "/api/postgame/swap", json!({})).unwrap();
     assert_eq!(t.app.engine_snapshot().unwrap()["fields"]["right_p4_kills"], 23);
     post(&t, "/api/postgame/clear", json!({})).unwrap();
     assert!(t.app.engine_snapshot().unwrap()["fields"].get("postgame").is_none());
+    assert!(t.app.engine_snapshot().unwrap().get("game_end").is_none());
     assert!(post(&t, "/api/postgame/screenshot", json!({"data": PNG})).is_err()); // (not the scoreboard)
 }
 

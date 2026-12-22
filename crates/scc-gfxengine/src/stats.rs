@@ -13,7 +13,7 @@ pub const LIVE_FOR: f64 = 10.0;
 /// Each game's three numbers every player has.
 pub fn base(game: &str) -> Option<[&'static str; 3]> {
     Some(match game {
-        "lol" | "valorant" | "overwatch" | "cod" | "r6" => ["kills", "deaths", "assists"],
+        "lol" | "valorant" | "overwatch" | "cod" | "r6" | "cs2" => ["kills", "deaths", "assists"],
         "rl" => ["goals", "saves", "score"],
         _ => return None,
     })
@@ -27,6 +27,7 @@ pub fn layout(game: &str) -> (&'static [&'static str], &'static [&'static str]) 
         "overwatch" => (&["dmg", "kills", "deaths"], &["dmg", "kills", "deaths", "healing"]),
         "cod" => (&["kda", "dmg", "kd"], &["kills", "deaths", "assists", "dmg"]),
         "r6" => (&["eps", "kdl", "kost"], &["eps", "kdl", "entry", "kost"]),
+        "cs2" => (&["kda", "adr", "kd"], &["kda", "adr", "hs", "kd"]),
         _ => (&["kills", "deaths", "assists"], &["kills", "deaths", "assists", "fk"]),
     }
 }
@@ -34,6 +35,8 @@ pub fn layout(game: &str) -> (&'static [&'static str], &'static [&'static str]) 
 pub fn name_of(k: &str) -> Option<&'static str> {
     Some(match k {
         "acs" => "ACS",
+        "adr" => "ADR",
+        "hs" => "HS%",
         "kda" => "K/D/A",
         "kd" => "K/D",
         "cs" => "CS",
@@ -55,7 +58,7 @@ pub fn name_of(k: &str) -> Option<&'static str> {
 }
 
 /// The games there are HUDs for (code, name), in the Python's order.
-pub const GAMES: [(&str, &str); 7] = [
+pub const GAMES: [(&str, &str); 9] = [
     ("lol", "League of Legends"),
     ("valorant", "VALORANT"),
     ("rl", "Rocket League"),
@@ -63,6 +66,8 @@ pub const GAMES: [(&str, &str); 7] = [
     ("smash", "Super Smash Bros. Ultimate"),
     ("overwatch", "Overwatch"),
     ("r6", "Rainbow Six Siege"),
+    ("cs2", "Counter-Strike 2"),
+    ("eafc", "EA SPORTS FC"),
 ];
 
 pub fn game_name(code: &str) -> Option<&'static str> {
@@ -181,6 +186,19 @@ fn valorant(f: &Value) -> Map<String, Value> {
     teams
 }
 
+/// Assists, and the numbers only newer HUDs send (shots, demos, touches).
+fn rl_values(f: &Value, k: &dyn Fn(&str) -> String) -> Map<String, Value> {
+    let mut m = Map::new();
+    m.insert("assists".into(), json!(int(get(f, &k("assists")))));
+    for x in ["shots", "demos", "touches"] {
+        let v = get(f, &k(x));
+        if !v.is_null() && !blank_num(v) {
+            m.insert(x.into(), json!(int(v)));
+        }
+    }
+    m
+}
+
 fn rl(f: &Value) -> Map<String, Value> {
     let mut teams = Map::new();
     for side in SIDES {
@@ -190,7 +208,7 @@ fn rl(f: &Value) -> Map<String, Value> {
                 let name = or(get(f, &k("ign")), &or(get(f, &k("name")), &empty()));
                 json!({"name": name, "character": "",
                     "stats": [int(get(f, &k("goals"))), int(get(f, &k("saves"))), int(get(f, &k("score")))],
-                    "extra": get_or(f, &k("assists"), empty()), "values": {"assists": int(get(f, &k("assists")))}})
+                    "extra": get_or(f, &k("assists"), empty()), "values": Value::Object(rl_values(f, &k))})
             })
             .collect();
         teams.insert(side.into(), json!({"score": int(get(f, &format!("{}_goals", side))), "players": players}));
@@ -232,6 +250,88 @@ fn cod(f: &Value) -> Map<String, Value> {
         teams.insert(side.into(), json!({"score": int(get(f, &format!("{}_wins", side))), "players": players}));
     }
     teams
+}
+
+fn cs2(f: &Value) -> Map<String, Value> {
+    let mut teams = Map::new();
+    for side in SIDES {
+        let players: Vec<Value> = (1..=5)
+            .map(|n| {
+                let k = |x: &str| format!("{}_p{}_{}", side, n, x);
+                let opt = |x: &str| {
+                    let v = get(f, &k(x));
+                    if blank_num(v) { Value::Null } else { json!(int(v)) }
+                };
+                json!({"name": or(get(f, &k("name")), &empty()), "character": "", "steamid": py::or_str(get(f, &k("steamid"))),
+                    "stats": [int(get(f, &k("kills"))), int(get(f, &k("deaths"))), int(get(f, &k("assists")))],
+                    "extra": "", "values": {"adr": opt("adr"), "hs": opt("hs_pct"), "mvps": opt("mvps")}})
+            })
+            .collect();
+        teams.insert(side.into(), json!({"score": int(get(f, &format!("{}_score", side))), "players": players}));
+    }
+    teams
+}
+
+/// Not there, or sent blank: a number the HUD couldn't read (a 0 is a number).
+fn blank_num(v: &Value) -> bool {
+    match v {
+        Value::Null => true,
+        Value::String(s) => s.trim().is_empty(),
+        _ => false,
+    }
+}
+
+/// The names of the HUD's fields behind a player's three main numbers and
+/// the game's own, for telling the ones it couldn't read.
+fn number_fields(game: &str, side: usize, n: usize) -> Vec<(&'static str, String)> {
+    let s = SIDES[side];
+    let at = |pairs: &[(&'static str, &str)]| -> Vec<(&'static str, String)> { pairs.iter().map(|(k, x)| (*k, format!("{}_p{}_{}", s, n, x))).collect() };
+    match game {
+        "lol" => {
+            let p = n + side * 5;
+            vec![("kda", format!("P{} KDA", p)), ("cs", format!("P{} CS", p)), ("vision", format!("P{} VISION", p)), ("gold", format!("P{} GOLD RAW", p))]
+        }
+        "valorant" => ["K", "D", "A"].iter().zip(["kills", "deaths", "assists"]).map(|(x, k)| (k, format!("{} P{} {}", s.to_uppercase(), n, x))).collect(),
+        "rl" => at(&[("goals", "goals"), ("saves", "saves"), ("score", "score"), ("assists", "assists")]),
+        "overwatch" => at(&[("kills", "kills"), ("deaths", "deaths"), ("assists", "assists"), ("dmg", "damage"), ("healing", "healing")]),
+        "cod" => at(&[("kills", "kills"), ("deaths", "deaths"), ("assists", "assists"), ("dmg", "damage"), ("ntk", "ntk"), ("streak", "streak")]),
+        "r6" | "cs2" => at(&[("kills", "kills"), ("deaths", "deaths"), ("assists", "assists")]),
+        _ => vec![],
+    }
+}
+
+/// `read`, with each named player's numbers the HUD couldn't read listed in
+/// "missing" (only on a player missing some): averages leave those out,
+/// where the graphics count them as 0.
+pub fn read_marked(game: &str, fields: &Value) -> Option<Value> {
+    let mut st = read(game, fields)?;
+    for (i, side) in SIDES.iter().enumerate() {
+        let Some(players) = st[*side]["players"].as_array_mut() else { continue };
+        for (n, p) in players.iter_mut().enumerate() {
+            if !py::truthy(&p["name"]) {
+                continue;
+            }
+            let mut missing: Vec<&str> = vec![];
+            for (k, field) in number_fields(game, i, n + 1) {
+                if blank_num(g(fields, &field)) {
+                    if k == "kda" {
+                        missing.extend(["kills", "deaths", "assists"]);
+                    } else {
+                        missing.push(k);
+                    }
+                }
+            }
+            if !missing.is_empty() {
+                p["missing"] = json!(missing);
+            }
+        }
+    }
+    Some(st)
+}
+
+/// Was this number of a saved player's never read?
+pub fn is_missing(p: &Value, key: &str) -> bool {
+    list(g(p, "missing")).iter().any(|k| k == key)
 }
 
 fn op_icon(name: &str) -> String {
@@ -292,6 +392,7 @@ pub fn read(game: &str, fields: &Value) -> Option<Value> {
         "overwatch" => overwatch(f),
         "cod" => cod(f),
         "r6" => r6(f),
+        "cs2" => cs2(f),
         _ => return None,
     };
     if !SIDES.iter().any(|s| list(&teams[*s]["players"]).iter().any(|p| py::truthy(&p["name"]))) {
@@ -387,6 +488,11 @@ fn vint(x: &Map<String, Value>, k: &str) -> i64 {
     }
 }
 
+/// Rates, where a team's number is its players' average.
+pub fn per_player(key: &str) -> bool {
+    matches!(key, "adr" | "hs" | "acs")
+}
+
 pub fn total(key: &str, players: &[Value], game: &str) -> String {
     let vals: Vec<Map<String, Value>> = players.iter().filter(|p| py::truthy(&p["name"])).map(|p| values(game, p)).collect();
     let sum = |i: usize| players.iter().map(|p| pstat(p, i)).sum::<i64>();
@@ -429,7 +535,13 @@ pub fn total(key: &str, players: &[Value], game: &str) -> String {
     if !vals.is_empty() && vals.iter().all(|x| x.get(key).map(Value::is_null).unwrap_or(true)) {
         return show(key, None);
     }
-    show(key, Some(&json!(vals.iter().map(|x| vint(x, key)).sum::<i64>())))
+    let sum_v = vals.iter().map(|x| vint(x, key)).sum::<i64>();
+    if per_player(key) {
+        // (a rate: the team's is its players' average, not their sum)
+        let n = vals.iter().filter(|x| x.get(key).is_some_and(|v| !v.is_null())).count().max(1);
+        return show(key, Some(&json!(py::round0(sum_v as f64 / n as f64))));
+    }
+    show(key, Some(&json!(sum_v)))
 }
 
 /// A League champion's small square icon (Data Dragon) -> its big square art.
@@ -442,7 +554,7 @@ pub fn champion_art(icon: &str) -> String {
     }
 }
 
-fn title(k: &str) -> String {
+pub fn title(k: &str) -> String {
     name_of(k).map(str::to_string).unwrap_or_else(|| k.to_uppercase())
 }
 
@@ -661,7 +773,7 @@ impl Stats {
 
     /// Returns true if the stats changed.
     pub fn update(&self, source: &str, game: &str, fields: &Value) -> bool {
-        let Some(mut new) = read(game, fields) else { return false };
+        let Some(mut new) = read_marked(game, fields) else { return false };
         if !py::truthy(g(fields, "stats_final")) {
             *self.heard.lock() = scc_core::util::now();
         }

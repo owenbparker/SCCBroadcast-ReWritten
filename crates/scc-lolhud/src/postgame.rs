@@ -30,6 +30,7 @@ fn name(n: Option<&Value>) -> String {
 pub fn parse(block: Option<&Value>) -> Option<Value> {
     let block = block.filter(|b| truthy(b));
     let mut players = Map::new();
+    let mut won: Vec<Value> = Vec::new();
     let teams = block.and_then(|b| b.get("teams")).filter(|t| truthy(t)).and_then(Value::as_array);
     for team in teams.into_iter().flatten() {
         for p in team.get("players").filter(|t| truthy(t)).and_then(Value::as_array).into_iter().flatten() {
@@ -42,6 +43,9 @@ pub fn parse(block: Option<&Value>) -> Option<Value> {
             for key in ["riotIdGameName", "summonerName", "riotId", "gameName"] {
                 if p.get(key).map(truthy).unwrap_or(false) {
                     players.insert(name(p.get(key)), entry.clone());
+                    if team.get("isWinningTeam") == Some(&json!(true)) {
+                        won.push(json!(name(p.get(key))));
+                    }
                 }
             }
         }
@@ -49,7 +53,11 @@ pub fn parse(block: Option<&Value>) -> Option<Value> {
     if players.is_empty() {
         return None;
     }
-    Some(json!({"game_id": block.and_then(|b| b.get("gameId")).cloned().unwrap_or(Value::Null), "players": players}))
+    let mut out = json!({"game_id": block.and_then(|b| b.get("gameId")).cloned().unwrap_or(Value::Null), "players": players});
+    if !won.is_empty() {
+        out["won"] = json!(won);
+    }
+    Some(out)
 }
 
 /// `apply(fields, game, gold_text)`: puts the end-of-game numbers on the last
@@ -69,6 +77,17 @@ pub fn apply(fields: &mut Map<String, Value>, game: &Value, gold_text: &dyn Fn(f
         fields.insert(format!("P{} VISION", n), p["vision"].clone());
     }
     matched
+}
+
+/// Which side of the last game's fields won ("" when the client doesn't say).
+pub fn winner(fields: &Map<String, Value>, game: &Value) -> &'static str {
+    let Some(won) = game.get("won").and_then(Value::as_array) else { return "" };
+    let on = |from: usize| (from..from + 5).filter(|n| won.contains(&json!(name(fields.get(&format!("P{} NAME", n)))))).count();
+    match (on(1), on(6)) {
+        (a, b) if a > b => "left",
+        (a, b) if b > a => "right",
+        _ => "",
+    }
 }
 
 /// `PostGameReader`: reads the end-of-game stats from this PC's League

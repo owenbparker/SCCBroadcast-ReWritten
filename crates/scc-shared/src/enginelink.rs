@@ -1292,6 +1292,10 @@ impl EngineLink {
             if let Some(gf) = snap.get("gameflow") {
                 body["gameflow"] = gf.clone();
             }
+            // (the last game that ended: the engine keeps its stats)
+            if let Some(end) = snap.get("game_end").filter(|v| truthy(v)) {
+                body["game_end"] = end.clone();
+            }
             if let Some(mb) = snap.get("map_bans").filter(|v| truthy(v)) {
                 body["map_bans"] = mb.clone();
             }

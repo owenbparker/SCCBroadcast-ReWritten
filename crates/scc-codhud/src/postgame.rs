@@ -1147,6 +1147,8 @@ struct State {
     pending: Option<Tally>,
     seen_at: f64,
     saved: u64,
+    /// (the tally the result came from, when its game was first read)
+    game: Option<(u64, f64)>,
     hud_on_since: Option<f64>,
 }
 
@@ -1181,6 +1183,7 @@ impl PostgameReader {
                 pending: None,
                 seen_at: 0.0,
                 saved: 0,
+                game: None,
                 hud_on_since: None,
             }),
             saver,
@@ -1197,6 +1200,21 @@ impl PostgameReader {
     /// The result (`info()["result"]`).
     pub fn result(&self) -> Option<Map<String, Value>> {
         self.st.lock().result.clone()
+    }
+
+    /// When the game the result is of was first read (its scoreboard being
+    /// read better is the same game). None: no result, or the next game's on.
+    pub fn game_at(&self) -> Option<f64> {
+        let st = self.st.lock();
+        let r = st.result.as_ref()?;
+        if r.get("stale") == Some(&json!(true)) {
+            return None;
+        }
+        if r.get("from") == Some(&json!("the game")) {
+            st.game.map(|g| g.1)
+        } else {
+            r.get("at").and_then(Value::as_f64)
+        }
     }
 
     pub fn status(&self) -> String {
@@ -1343,6 +1361,9 @@ impl PostgameReader {
         };
         if let Some((id, _)) = &save_best {
             st.saved = *id;
+        }
+        if st.game.map(|g| g.0) != Some(st.tally.as_ref().unwrap().id) {
+            st.game = Some((st.tally.as_ref().unwrap().id, now()));
         }
         drop(st);
         if let (Some(sv), Some((_, best))) = (&self.saver, save_best) {

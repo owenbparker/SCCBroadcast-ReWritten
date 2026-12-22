@@ -436,6 +436,8 @@ fn server_pages_and_series() {
     let state = h.post("/api/result", json!({"side": "left", "delta": 1}));
     assert_eq!(state["overlay"]["left"]["score"], 1);
     assert_eq!(state["overlay"]["map_no"], 2);
+    let end = h.app.engine_snapshot()["game_end"].clone(); // (for the GFX Engine to save)
+    assert_eq!((end["map"].as_str(), end["winner"].as_str()), (Some("Oasis"), Some("left")));
     let ov = h.get_json("/api/overlay");
     assert_eq!((ov["style"].as_i64(), ov["left"]["name"].as_str()), (Some(3), Some("Saints")));
     let bans = h.get_json("/api/map-bans");
@@ -608,5 +610,8 @@ fn workshop_watch_reads_a_map_that_ends() {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     assert_eq!(app.stats(None)["left"][0]["name"], "Saint1");
+    // The map that ended goes to the GFX Engine; who won it comes with the result.
+    let snap = app.engine_snapshot();
+    assert_eq!((snap["game_end"]["winner"].as_str(), snap["game_end"]["fields"]["left_p1_name"].as_str()), (Some(""), Some("Saint1")));
     app.stop();
 }

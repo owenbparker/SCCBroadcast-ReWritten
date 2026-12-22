@@ -380,3 +380,47 @@ fn sync_all_and_sync_gfx() {
     std::thread::sleep(Duration::from_millis(600));
     assert_eq!(obs_game.lock().seeks.len(), 1); // "Sync GFX" leaves the observers alone
 }
+
+// --- A game that ends, for the GFX Engine to save ----------------------------------
+
+/// A live game that a test plays.
+struct Played(Arc<Mutex<Option<Value>>>);
+
+impl scc_lolhud::source::Source for Played {
+    fn fetch(&mut self) -> Option<Value> {
+        self.0.lock().clone()
+    }
+    fn last_error(&self) -> Option<String> {
+        None
+    }
+}
+
+#[test]
+fn a_game_that_ends_goes_to_the_engine() {
+    use scc_lolhud::source::Source;
+    let dir = tempfile::tempdir().unwrap();
+    let config = Config::open(&dir.path().join("config.json"), dir.path()).unwrap();
+    let game = Arc::new(Mutex::new(None));
+    let app = HudApp::new(config, Dirs::new(dir.path().to_path_buf(), web_dir()), Some(Box::new(Played(game.clone()))), "live");
+    app.engine.stop();
+    let mut raw = DemoSource::new(1.0, 1200.0, Some(1)).fetch().unwrap();
+    let mut play = |clock: f64, over: bool| {
+        raw["gameData"]["gameTime"] = json!(clock);
+        raw["events"]["Events"] = if over { json!([{"EventID": 1, "EventName": "GameEnd", "EventTime": clock}]) } else { json!([]) };
+        *game.lock() = Some(raw.clone());
+        app.refresh(true);
+    };
+    let end = || app.engine_snapshot().get("game_end").cloned();
+    play(300.0, false);
+    *game.lock() = None; // the client's gone for a moment, early in the game: not over
+    app.refresh(true);
+    assert!(end().is_none());
+    play(1200.0, false);
+    assert!(end().is_none());
+    play(1210.0, true);
+    *game.lock() = None;
+    app.refresh(true);
+    let first = end().unwrap();
+    assert!(!first["fields"]["P1 NAME"].as_str().unwrap().is_empty());
+    assert!(first["fields"]["KILLS LEFT"].is_i64());
+}
