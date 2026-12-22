@@ -165,6 +165,38 @@ pub fn keep_good_copy(path: &Path) {
     let _ = fs::copy(path, suffixed(path, ".bak"));
 }
 
+type Alert = Box<dyn Fn(&str) + Send + Sync>;
+static ALERT: OnceLock<Alert> = OnceLock::new();
+
+/// `f` is told whenever a broken file was found (put back or not), so the
+/// app can tell the person. Once per program.
+pub fn on_broken(f: impl Fn(&str) + Send + Sync + 'static) {
+    let _ = ALERT.set(Box::new(f));
+}
+
+fn tell(log: Option<&Log>, message: String) {
+    if let Some(a) = ALERT.get() {
+        a(&message);
+    }
+    if let Some(l) = log {
+        l.error(message);
+    }
+}
+
+/// A HUD's settings file (an object), None when there isn't one. Broken: the
+/// newest good copy is put back and the broken file kept beside it.
+pub fn read_settings(path: &Path) -> Option<Value> {
+    let part = path.parent().and_then(Path::file_name).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let file = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let what = format!("The settings file {}/{}", part, file);
+    read_json_with(path, None, &ReadOpts { keep_copy: true, what: Some(&what), ..Default::default() })
+}
+
+/// Saves a HUD's settings, flushed to the disk before the old file goes.
+pub fn write_settings(path: &Path, data: &Value) -> std::io::Result<()> {
+    write_json(path, data, true, Some(2))
+}
+
 /// Options for [`read_json_with`].
 pub struct ReadOpts<'a> {
     pub want: Want,
@@ -206,23 +238,19 @@ pub fn read_json_with(path: &Path, default: Option<Value>, o: &ReadOpts) -> Opti
     for cand in cands {
         if let Some(v) = parse(&cand, o.want, o.check) {
             let _ = write_json(path, &v, true, Some(1));
-            if let Some(l) = o.log {
-                let mut m = format!("{} was empty or broken, so it was put back from {}", name, cand.display());
-                if let Some(a) = &aside {
-                    m.push_str(&format!(" (the broken one is kept as {})", a.display()));
-                }
-                l.error(m);
+            let mut m = format!("{} was empty or broken, so it was put back from {}", name, cand.display());
+            if let Some(a) = &aside {
+                m.push_str(&format!(" (the broken one is kept as {})", a.display()));
             }
+            tell(o.log, m);
             return Some(v);
         }
     }
-    if let Some(l) = o.log {
-        let mut m = format!("{} ({}) is empty or broken and there's no good copy to put back", name, path.display());
-        if let Some(a) = &aside {
-            m.push_str(&format!("; it's kept as {}", a.display()));
-        }
-        l.error(m);
+    let mut m = format!("{} ({}) is empty or broken and there's no good copy to put back", name, path.display());
+    if let Some(a) = &aside {
+        m.push_str(&format!("; it's kept as {}", a.display()));
     }
+    tell(o.log, m);
     default
 }
 

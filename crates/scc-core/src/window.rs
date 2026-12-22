@@ -18,6 +18,10 @@ pub struct WindowSpec {
     pub url: String,
     /// Where (None: centred, `size`).
     pub rect: Option<Rect>,
+    /// Overlays: which screen (as in [`WindowHost::monitors`]) `rect` is, so
+    /// the window follows it when the screens change ([`follow_screen`]).
+    /// None: it stays where `rect` says.
+    pub screen: Option<i64>,
     pub size: (u32, u32),
     /// Borderless, see-through, always on top, mouse passes through, never
     /// takes focus, not in the taskbar (the HUD over the game).
@@ -38,6 +42,7 @@ impl Default for WindowSpec {
             title: String::new(),
             url: String::new(),
             rect: None,
+            screen: None,
             size: (1280, 800),
             overlay: false,
             click_through: false,
@@ -46,6 +51,29 @@ impl Default for WindowSpec {
             background: None,
         }
     }
+}
+
+/// The screen numbered `index`: the last one when there are fewer, counted
+/// from the end when negative. None without screens.
+pub fn pick_screen(screens: &[Rect], index: i64) -> Option<Rect> {
+    let n = screens.len() as i64;
+    let i = index.min(n - 1);
+    let i = if i < 0 { (n + i).max(0) } else { i };
+    screens.get(i as usize).copied()
+}
+
+/// Where a window opened over `home` (screen number `index` then) belongs
+/// now: on the same screen, also at its new size (the game or Windows
+/// changed the resolution); when that screen has moved or is unplugged, on
+/// screen `index`. Back at `home` once it's there again.
+pub fn follow_screen(home: Rect, index: i64, screens: &[Rect]) -> Rect {
+    screens
+        .iter()
+        .find(|s| **s == home)
+        .or_else(|| screens.iter().find(|s| (s.0, s.1) == (home.0, home.1)))
+        .copied()
+        .or_else(|| pick_screen(screens, index))
+        .unwrap_or(home)
 }
 
 /// The app's window loop.
@@ -75,4 +103,37 @@ pub fn host() -> Option<Arc<dyn WindowHost>> {
 /// The app sets this once its window loop runs.
 pub fn set_host(h: Option<Arc<dyn WindowHost>>) {
     *slot().write() = h;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MAIN: Rect = (0, 0, 1920, 1080);
+    const RIGHT: Rect = (1920, 0, 1920, 1080);
+
+    #[test]
+    fn screens_by_number() {
+        assert_eq!(pick_screen(&[MAIN, RIGHT], 1), Some(RIGHT));
+        assert_eq!(pick_screen(&[MAIN, RIGHT], 5), Some(RIGHT));
+        assert_eq!(pick_screen(&[MAIN, RIGHT], -1), Some(RIGHT));
+        assert_eq!(pick_screen(&[MAIN], -3), Some(MAIN));
+        assert_eq!(pick_screen(&[], 0), None);
+    }
+
+    #[test]
+    fn a_window_follows_its_screen() {
+        assert_eq!(follow_screen(RIGHT, 1, &[MAIN, RIGHT]), RIGHT);
+        // the game changes the resolution
+        assert_eq!(follow_screen(MAIN, 0, &[(0, 0, 1280, 960), RIGHT]), (0, 0, 1280, 960));
+        // the main screen got wider, so the one on its right moved
+        assert_eq!(follow_screen(RIGHT, 1, &[(0, 0, 2560, 1440), (2560, 0, 1920, 1080)]), (2560, 0, 1920, 1080));
+        // unplugged: on the screen that's left; plugged in again: back
+        assert_eq!(follow_screen(RIGHT, 1, &[MAIN]), MAIN);
+        assert_eq!(follow_screen(RIGHT, 1, &[MAIN, RIGHT]), RIGHT);
+        // one plugged in on the left (it's number 2 now) doesn't move the HUD
+        assert_eq!(follow_screen(RIGHT, 1, &[MAIN, (-1920, 0, 1920, 1080), RIGHT]), RIGHT);
+        // no screens for a moment (locked, remote desktop): stays
+        assert_eq!(follow_screen(MAIN, 0, &[]), MAIN);
+    }
 }

@@ -130,7 +130,12 @@ impl StockReader {
         if on && !self.running() {
             self.stop.clear();
             let me = self.clone();
-            *self.thread.lock() = Some(std::thread::Builder::new().name("smash-stocks".into()).spawn(move || me.run()).expect("thread"));
+            *self.thread.lock() = Some(
+                std::thread::Builder::new()
+                    .name("smash-stocks".into())
+                    .spawn(move || scc_core::guard::keep("smash-stocks", |m| me.log.error(m), || me.clone().run()))
+                    .expect("thread"),
+            );
             self.log.info("Reading the game's stocks");
         } else if !on && self.running() {
             self.stop.set();

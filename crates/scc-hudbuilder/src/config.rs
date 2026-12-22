@@ -36,8 +36,8 @@ pub fn defaults() -> Value {
     })
 }
 
-/// `Config(path)`: the saved file merged over the defaults (a broken file:
-/// the defaults, the file left as it is).
+/// `Config(path)`: the saved file merged over the defaults (a broken file is
+/// put back from its last good copy).
 pub fn open(path: &Path) -> JsonStore {
     JsonStore::open(path, defaults(), &[])
 }

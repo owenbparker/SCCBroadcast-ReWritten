@@ -299,7 +299,7 @@ impl Sources {
             stop: Event::default(),
         });
         let w = Arc::downgrade(&s);
-        std::thread::Builder::new().name("gfx-sources".into()).spawn(move || Sources::run(w)).ok();
+        scc_core::guard::spawn("gfx-sources", crate::log(), move || Sources::run(w.clone()));
         s
     }
 

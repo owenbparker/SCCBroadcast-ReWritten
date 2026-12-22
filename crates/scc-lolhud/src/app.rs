@@ -1028,6 +1028,7 @@ impl HudApp {
     }
 
     pub fn swap_teams(&self, engine: bool) {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg = self.cfg();
         let pin = or_obj(sub(&cfg, "cams", "pin").into());
         let _ = self.config.update(&json!({"left": cfg["right"], "right": cfg["left"],

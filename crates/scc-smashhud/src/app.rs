@@ -318,6 +318,7 @@ impl HudApp {
     /// `swap_sides(engine)`: the crews change sides: their names, colours,
     /// players, who's on stage, games won and stocks left.
     pub fn swap_sides(&self, engine: bool) -> Result<(), PyErr> {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg;
         {
             let _g = self.lock.lock();

@@ -150,11 +150,12 @@ pub struct Config {
 }
 
 impl Config {
-    /// `Config(path)`: the saved file over the defaults (a broken one: the defaults).
+    /// `Config(path)`: the saved file over the defaults (a broken one is put
+    /// back from its last good copy).
     pub fn open(path: &Path) -> Config {
         let mut data = defaults();
         if path.exists() {
-            let saved = std::fs::read_to_string(path).ok().and_then(|t| scc_core::pyjson::loads(&t).ok());
+            let saved = scc_core::safefile::read_settings(path);
             if let Some(saved) = saved {
                 data = merge(&defaults(), &saved);
             }
@@ -225,16 +226,7 @@ impl Config {
     }
 
     fn save_snapshot(&self, snapshot: &Value) -> std::io::Result<()> {
-        // One write at a time: two threads saving at once shared <path>.tmp,
-        // and the second rename failed with "No such file" (a race the Python
-        // has too). Serialising them changes nothing else.
-        static WRITING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
-        let _w = WRITING.lock();
-        let mut tmp = self.path.as_os_str().to_owned();
-        tmp.push(".tmp");
-        let tmp = PathBuf::from(tmp);
-        std::fs::write(&tmp, scc_core::pyjson::dumps_indent(snapshot, 2))?;
-        std::fs::rename(&tmp, &self.path)
+        scc_core::safefile::write_settings(&self.path, snapshot)
     }
 }
 

@@ -46,9 +46,9 @@ impl Beacon {
     pub fn start(info: InfoFn) -> Arc<Beacon> {
         let b = Arc::new(Beacon { info, seen: Mutex::new(vec![]), stop: Event::default() });
         let w = Arc::downgrade(&b);
-        std::thread::Builder::new().name("gfx-beacon-listen".into()).spawn(move || Beacon::listen(w)).ok();
+        scc_core::guard::spawn("gfx-beacon-listen", crate::log(), move || Beacon::listen(w.clone()));
         let w = Arc::downgrade(&b);
-        std::thread::Builder::new().name("gfx-beacon".into()).spawn(move || Beacon::announce(w)).ok();
+        scc_core::guard::spawn("gfx-beacon", crate::log(), move || Beacon::announce(w.clone()));
         b
     }
 

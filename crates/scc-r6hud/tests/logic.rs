@@ -177,8 +177,8 @@ fn unreadable_settings_are_set_aside() {
     std::fs::write(&path, "{nope").unwrap();
     let c = Config::open(&path);
     assert_eq!(c.get()["http_port"], 8786);
-    assert!(d.path().join("config.json.unreadable").is_file());
-    assert!(!path.exists());
+    let kept = std::fs::read_dir(d.path()).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("config.json.broken-"));
+    assert!(kept);
 }
 
 // --- StatsTests -------------------------------------------------------------------

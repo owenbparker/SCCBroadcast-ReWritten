@@ -51,13 +51,8 @@ pub fn defaults() -> Value {
 }
 
 /// `Config(path)`: the saved file merged over the defaults ("names" replaced
-/// whole); a broken file is set aside as `<file>.broken`, never thrown away.
+/// whole); a broken file is put back from its last good copy (safefile).
 pub fn open(path: &Path) -> JsonStore {
-    if path.exists() && scc_core::safefile::load_json(path).filter(Value::is_object).is_none() {
-        let mut aside = path.as_os_str().to_owned();
-        aside.push(".broken");
-        let _ = std::fs::rename(path, PathBuf::from(aside));
-    }
     JsonStore::open(path, defaults(), &["names"])
 }
 

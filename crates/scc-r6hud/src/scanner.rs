@@ -163,9 +163,9 @@ impl Scanner {
     pub fn start(self: &Arc<Self>) {
         crate::capture::make_dpi_aware();
         let me = self.clone();
-        std::thread::Builder::new().name("scanner".into()).spawn(move || me.run()).expect("thread");
+        scc_core::guard::spawn("r6-scanner", self.log.clone(), move || me.run());
         let me = self.clone();
-        std::thread::Builder::new().name("reader".into()).spawn(move || me.run_reader()).expect("thread");
+        scc_core::guard::spawn("r6-reader", self.log.clone(), move || me.run_reader());
     }
 
     pub fn stop(&self) {

@@ -48,11 +48,12 @@ pub struct JsonStore {
 }
 
 impl JsonStore {
-    /// Loads `path` over `defaults` (a missing or broken file = defaults).
+    /// Loads `path` over `defaults` (missing = defaults; broken = the last
+    /// good copy, the broken file kept beside it).
     pub fn open(path: impl AsRef<Path>, defaults: Value, flat: &[&str]) -> JsonStore {
         let path = path.as_ref().to_path_buf();
         let flat_s: Vec<String> = flat.iter().map(|s| s.to_string()).collect();
-        let saved = crate::safefile::load_json(&path).filter(Value::is_object).unwrap_or(Value::Object(Map::new()));
+        let saved = crate::safefile::read_settings(&path).unwrap_or(Value::Object(Map::new()));
         let data = merge(&defaults, &saved, flat);
         JsonStore { path, defaults, flat: flat_s, data: Mutex::new(data), changed: Arc::new(Signal::new()), indent: Some(2) }
     }
@@ -132,7 +133,7 @@ impl JsonStore {
     }
 
     fn save_locked(&self, v: &Value) -> std::io::Result<()> {
-        crate::safefile::write_json(&self.path, v, false, self.indent)
+        crate::safefile::write_json(&self.path, v, true, self.indent)
     }
 
     pub fn version(&self) -> u64 {
@@ -161,5 +162,21 @@ mod tests {
         let back: Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
         assert_eq!(back["mine"], json!(true));
         assert_eq!(s.version(), 1);
+    }
+
+    /// A power cut can leave the settings half written: the last good copy
+    /// is used, and the broken file isn't thrown away.
+    #[test]
+    fn half_written_settings_come_back() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("config.json");
+        let defaults = json!({"left": {"name": "TEAM 1"}});
+        JsonStore::open(&p, defaults.clone(), &[]).update(&json!({"left": {"name": "Alpha"}})).unwrap();
+        assert_eq!(JsonStore::open(&p, defaults.clone(), &[]).get()["left"]["name"], "Alpha"); // (keeps the good copy)
+        let text = std::fs::read_to_string(&p).unwrap();
+        std::fs::write(&p, &text[..text.len() / 2]).unwrap();
+        assert_eq!(JsonStore::open(&p, defaults, &[]).get()["left"]["name"], "Alpha");
+        let aside = std::fs::read_dir(d.path()).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".broken-")).count();
+        assert_eq!(aside, 1);
     }
 }
