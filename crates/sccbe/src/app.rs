@@ -1051,6 +1051,7 @@ pub fn start(shell: &Arc<Shell>, port: Option<u16>) -> std::io::Result<u16> {
     *shell.ros_net.lock() = rosnet::start(shell.ros.clone(), rosnet::NET_PORT, Some(huds));
     let me = shell.clone();
     let _ = std::thread::Builder::new().name("ros-to-engine".into()).spawn(move || me.feed_run_of_show(3.0));
+    shell.updater.report_failed_update();
     shell.updater.clean_up_old_update();
     shell.updater.check_in_background();
     log(

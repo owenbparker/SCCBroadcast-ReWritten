@@ -120,6 +120,17 @@ pub fn run(argv: Vec<String>) -> i32 {
     }
     let data = PathBuf::from(std::env::var_os("SCCBE_DATA").unwrap());
     let _ = std::fs::create_dir_all(&data);
+    // Every crash is written down (the windowed app has no console), and a
+    // broken settings file is never replaced without a word.
+    scc_core::guard::record_panics(data.join("shell").join("crashes.txt"));
+    scc_core::safefile::on_broken(|m| {
+        log::log(m, "error");
+        #[cfg(windows)]
+        {
+            let m = m.to_string();
+            std::thread::spawn(move || gui::message_box(&m, gui::TITLE, true));
+        }
+    });
     if let Some(key) = &args.part {
         return child::run(key);
     }

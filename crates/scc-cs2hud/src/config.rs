@@ -47,6 +47,9 @@ pub fn defaults() -> Value {
         // map ends) and the maps played in it.
         "series": {"left": 0, "right": 0, "best_of": 3, "auto": true},
         "maps_played": [],
+        // The map end already counted ("de_mirage:13-8"; "" = none): not again
+        // when the app is started again on the end screen.
+        "map_counted": "",
         // Observer suggestions; auto: put the camera on the best one by itself
         // (at most every `hold` seconds, only when clearly better).
         "director": {"auto": false, "hold": 6},
@@ -95,14 +98,9 @@ pub fn defaults() -> Value {
     })
 }
 
-/// The saved file merged over the defaults; a broken file is set aside as
-/// `<file>.broken`, never thrown away.
+/// The saved file merged over the defaults; a broken file is put
+/// back from its last good copy (safefile), never thrown away.
 pub fn open(path: &Path) -> JsonStore {
-    if path.exists() && scc_core::safefile::load_json(path).filter(Value::is_object).is_none() {
-        let mut aside = path.as_os_str().to_owned();
-        aside.push(".broken");
-        let _ = std::fs::rename(path, PathBuf::from(aside));
-    }
     JsonStore::open(path, defaults(), &[])
 }
 

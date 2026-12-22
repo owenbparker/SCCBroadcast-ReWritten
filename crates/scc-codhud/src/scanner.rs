@@ -206,13 +206,13 @@ impl Scanner {
     pub fn start(self: &Arc<Self>) {
         crate::capture::make_dpi_aware();
         let me = self.clone();
-        std::thread::Builder::new().name("scanner".into()).spawn(move || me.run()).expect("thread");
+        scc_core::guard::spawn("cod-scanner", self.log.clone(), move || me.run());
         let me = self.clone();
-        std::thread::Builder::new().name("names".into()).spawn(move || me.run_names()).expect("thread");
+        scc_core::guard::spawn("cod-names", self.log.clone(), move || me.run_names());
         let me = self.clone();
-        std::thread::Builder::new().name("postgame".into()).spawn(move || me.run_postgame()).expect("thread");
+        scc_core::guard::spawn("cod-postgame", self.log.clone(), move || me.run_postgame());
         let me = self.clone();
-        std::thread::Builder::new().name("gameflow".into()).spawn(move || me.run_gameflow()).expect("thread");
+        scc_core::guard::spawn("cod-gameflow", self.log.clone(), move || me.run_gameflow());
     }
 
     pub fn stop(&self) {

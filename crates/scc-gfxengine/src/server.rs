@@ -620,6 +620,7 @@ fn get(e: &Arc<Engine>, req: &Req) -> Resp {
             let list: Vec<Value> = all.iter().rev().map(matchstats::summary).collect();
             return jr(&json!({"matches": list, "folder": e.matches.folder.to_string_lossy()}));
         }
+        "/api/matches/show" => return jr(&e.show_games()),
         "/api/matches/export" => {
             let raw = qs.get("ids").or_else(|| qs.get("id")).cloned().unwrap_or_default().join(",");
             let ids: Vec<&str> = raw.split(',').filter(|i| !i.is_empty()).collect();
@@ -1152,10 +1153,11 @@ fn post_inner(e: &Arc<Engine>, req: &Req, path: &str) -> R<Resp> {
         "/api/runofshow" => e.set_run_of_show(g(&body, "rows"))?,
         "/api/timer" => result = json!({"global": e.timer(&s_or(body.get("action")), opt(&body, "secs"), opt(&body, "down"))?}),
         "/api/teams" => {
+            // (never without a list: that would erase every team)
             let teams = match body.get("teams") {
                 Some(Value::Array(a)) => a.clone(),
                 Some(v) if py::truthy(v) => iter_values(v)?,
-                _ => Vec::new(),
+                _ => return Err(Error::Value("teams must be a list".into())),
             };
             result = json!({"teams": e.save_teams(&teams)?});
         }
@@ -1173,8 +1175,15 @@ fn post_inner(e: &Arc<Engine>, req: &Req, path: &str) -> R<Resp> {
         "/api/stats/clear" => e.clear_stats(),
         "/api/matches/save" => result = json!({"saved": e.save_match()?}),
         "/api/matches/delete" => e.delete_match(&s_or(body.get("id")))?,
+        "/api/matches/edit" => result = json!({"match": e.edit_match(&s_or(body.get("id")), &body)?}),
+        "/api/matches/end-stream" => result = json!({"show": e.end_stream(py::truthy(g(&body, "again")))?}),
+        "/api/matches/open-folder" => match e.last_show_folder() {
+            Some(p) => open_folder(&p),
+            None => return Err(crate::error::val("There's no End of stream folder yet")),
+        },
         "/api/matches/restore" => {
             result = json!({"restored": e.matches.restore_all()?});
+            e.games_restored();
             e.feeds_rev.fetch_add(1, Ordering::SeqCst);
             e.changed();
         }

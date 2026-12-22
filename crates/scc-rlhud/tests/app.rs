@@ -342,3 +342,15 @@ fn side_colour_stays_with_side_own_colour_goes_with_team() {
     let c = t.app.config.get();
     assert_eq!((c["left"]["color"].clone(), c["right"]["color"].clone()), (json!("#1BA9F5"), json!("#ff0000")));
 }
+
+#[test]
+fn a_match_that_ends_goes_to_the_engine() {
+    let t = make(false);
+    let app = &t.app;
+    app.state.apply("UpdateState", &update(), None).unwrap();
+    assert!(app.engine_snapshot(false, None).get("game_end").is_none());
+    app.state.apply("MatchEnded", &json!({"MatchGuid": "X", "WinnerTeamNum": 0}), None).unwrap();
+    let end = app.engine_snapshot(false, None)["game_end"].clone();
+    assert_eq!((&end["key"], &end["winner"], &end["score"]), (&json!("X"), &json!("left"), &json!({"left": 4, "right": 1})));
+    assert_eq!(end["fields"]["right_p1_goals"], 1);
+}

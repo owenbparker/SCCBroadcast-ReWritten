@@ -113,6 +113,8 @@ pub struct HudApp {
     pub stinger: Arc<ReplayStinger>,
     pub series: SeriesWatch,
     pub csv: CsvExport,
+    /// When the match on show ended (0: it hasn't).
+    ended_at: Mutex<f64>,
     pub browser_watch: Mutex<Option<WatchStop>>,
     /// the app itself (for callbacks made after `new`)
     me: Weak<HudApp>,
@@ -179,8 +181,12 @@ impl HudApp {
             let w = me.clone();
             let swap = move || {
                 let Some(a) = w.upgrade() else { return };
+                let hold = a.engine.hold_for_swap();
                 a.swap_sides(false);
-                let _ = std::thread::Builder::new().name("auto-swap".into()).spawn(move || a.engine.swap_global());
+                let _ = std::thread::Builder::new().name("auto-swap".into()).spawn(move || {
+                    a.engine.swap_global();
+                    drop(hold);
+                });
             };
             let l = log.clone();
             let eng = engine.clone();
@@ -229,6 +235,7 @@ impl HudApp {
                 stinger,
                 series,
                 csv,
+                ended_at: Mutex::new(0.0),
                 browser_watch: Mutex::new(None),
                 me: me.clone(),
                 config,
@@ -692,7 +699,35 @@ impl HudApp {
         let game = game.unwrap_or_else(|| self.state.snapshot(None));
         let players = self.cam_players(&game, &cfg);
         let cams = self.cams_state(&players, &cfg);
-        self.engine_snapshot_of(here, &cfg, &game, &players, &cams)
+        let mut out = self.engine_snapshot_of(here, &cfg, &game, &players, &cams);
+        if let Some(end) = self.game_end(&cfg, &game, &out["fields"]) {
+            out["game_end"] = end;
+        }
+        out
+    }
+
+    /// The match that's over, for the GFX Engine to save (see scc-gfxengine's
+    /// gamelog.rs): from MatchEnded until the next match, with whatever the
+    /// game still adds to its stats on the podium.
+    fn game_end(&self, cfg: &Value, game: &Value, fields: &Value) -> Option<Value> {
+        let winner = py::int(&game["winner"]).filter(|_| !game["winner"].is_null());
+        let over = matches!(game["phase"].as_str(), Some("ended" | "podium"));
+        let mut at = self.ended_at.lock();
+        let side = match winner {
+            Some(w @ (0 | 1)) if over && !self.demo_on() => ["left", "right"][w as usize],
+            _ => {
+                *at = 0.0;
+                return None;
+            }
+        };
+        if *at == 0.0 {
+            *at = now();
+        }
+        let guid = self.state.match_guid();
+        let key = if guid.is_empty() { format!("{:.0}", *at) } else { guid };
+        Some(json!({"key": key, "at": *at, "map": "", "mode": "", "winner": side,
+                    "score": {"left": game["teams"][0]["score"], "right": game["teams"][1]["score"]},
+                    "teams": {"left": cfg["left"]["name"], "right": cfg["right"]["name"]}, "fields": fields}))
     }
 
     fn engine_snapshot_of(&self, here: bool, cfg: &Value, game: &Value, cam_players: &[Value], cams: &Value) -> Value {
@@ -893,6 +928,7 @@ impl HudApp {
     /// names, tricodes, regions, logos, colours and games won (a team keeps
     /// its colour, as the engine's Global teams do when they swap).
     pub fn swap_sides(&self, engine: bool) {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg = self.cfg();
         let mut left = cfg["right"].clone();
         let mut right = cfg["left"].clone();

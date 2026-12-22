@@ -68,6 +68,8 @@ pub struct HudApp {
     pub st: Mutex<AppState>,
     /// (`with self._lock` in set_rounds)
     rounds_lock: Mutex<()>,
+    /// The last map that ended: (its number in the series, when).
+    map_ended: Mutex<Option<(i64, f64)>>,
     pub stop_ev: Event,
     pub browser_watch: Mutex<Option<WatchStop>>,
 }
@@ -228,6 +230,7 @@ impl HudApp {
                 engine: EngineLink::start(opts),
                 st: Mutex::new(AppState::default()),
                 rounds_lock: Mutex::new(()),
+                map_ended: Mutex::new(None),
                 stop_ev: Event::default(),
                 browser_watch: Mutex::new(None),
                 config,
@@ -411,28 +414,9 @@ impl HudApp {
     pub fn swap_sides(&self) -> Result<(), PyErr> {
         let cfg = self.cfg();
         let m = py::item(&cfg, "match")?.clone();
-        let (connected, url) = (self.engine.connected(), self.engine.url());
-        if connected && !url.is_empty() {
-            let r = (|| -> Result<(), String> {
-                let body = enginelink::http_get(&format!("{}/api/global", url), 5.0).map_err(|e| e.reason())?;
-                let text = String::from_utf8_lossy(&body);
-                let v = scc_core::pyjson::loads(&text).map_err(|e| scc_core::pyjson::loads_error(&text).unwrap_or_else(|| e.to_string()))?;
-                let g = v.get("global").filter(|x| truthy(x)).cloned().unwrap_or(json!({}));
-                let keys = ["name", "short", "logo", "color", "score", "game"];
-                let pick = |s: &str| -> Value {
-                    let t = get(&g, s);
-                    Value::Object(keys.iter().filter_map(|k| t.get(*k).map(|v| (k.to_string(), v.clone()))).collect())
-                };
-                let (left, right) = (pick("left"), pick("right"));
-                enginelink::http_post(&format!("{}/api/global", url), &json!({"global": {"left": right, "right": left}}), 5.0, "")
-                    .map_err(|e| e.reason())?;
-                Ok(())
-            })();
-            match r {
-                Ok(()) => self.log.info(format!("Swapped the sides in {}'s Global information too", self.engine.name())),
-                Err(e) => self.log.warn(format!("Couldn't swap the sides on the GFX Engine: {}", e)),
-            }
-        }
+        // (held: following Global stops until the HUD's own sides have swapped too)
+        let _hold = self.engine.hold_for_swap();
+        self.engine.swap_global();
         {
             let mut st = self.st.lock();
             let a = |k: &str| st.applied.get(k).cloned().unwrap_or(Value::Null);
@@ -564,6 +548,7 @@ impl HudApp {
         let winner = if left > right { "left" } else { "right" };
         self.config.update(&json!({"game": {"recorded": true}})).map_err(|e| io_err(e, &self.config.path))?;
         if let Some(c) = &cur {
+            *self.map_ended.lock() = c["n"].as_i64().map(|n| (n, scc_core::util::now()));
             self.config
                 .set(&format!("map_bans.results.{}", c["n"]), json!({"left": left, "right": right, "winner": winner}))
                 .map_err(PyErr::value)?;
@@ -1022,7 +1007,32 @@ impl HudApp {
     /// there are none).
     pub fn stats_fields(&self) -> Result<Map<String, Value>, PyErr> {
         let view = self.stats_view()?;
-        let total = &view["series"];
+        self.fields_of(&view["series"], &view)
+    }
+
+    /// The last map that ended, for the GFX Engine to save (see
+    /// scc-gfxengine's gamelog.rs): its own stats, not the series' totals,
+    /// and as its scoreboard is read after it.
+    fn game_end(&self, cfg: &Value) -> Result<Option<Value>, PyErr> {
+        let Some((n, at)) = *self.map_ended.lock() else { return Ok(None) };
+        if self.scanner.demo() {
+            return Ok(None);
+        }
+        let Some(map) = mapbans::maps(cfg, fmt_of(cfg)).into_iter().find(|m| m["n"].as_i64() == Some(n) && m["done"] == true) else { return Ok(None) };
+        let result = get(get(get(cfg, "map_bans"), "results"), &n.to_string());
+        let view = self.stats_view()?;
+        let fields = match view["maps"].get(n.to_string()) {
+            Some(m) => self.fields_of(m, &view)?,
+            None => Map::new(),
+        };
+        let name = |s: &str| or_empty(get(get(get(cfg, "match"), s), "name"));
+        Ok(Some(json!({"key": format!("{:.0}-{}", at, n), "at": at, "map": or_empty(&map["map"]), "mode": "", "winner": or_empty(get(result, "winner")),
+                       "score": {"left": get(result, "left"), "right": get(result, "right")},
+                       "teams": {"left": name("left"), "right": name("right")}, "fields": fields})))
+    }
+
+    /// Players' stats (one map's, or the series') as the GFX Engine's fields.
+    fn fields_of(&self, total: &Value, view: &Value) -> Result<Map<String, Value>, PyErr> {
         let mut fields = Map::new();
         if !SIDES.iter().any(|s| total[*s].as_array().is_some_and(|a| a.iter().any(|p| truthy(get(p, "name"))))) {
             return Ok(fields);
@@ -1111,14 +1121,19 @@ impl HudApp {
             // (following: the engine's series first, so connecting doesn't overwrite it with the HUD's)
             series = Map::new();
         }
-        Ok(json!({"fields": fields, "series": series,
+        let end = self.game_end(&cfg)?;
+        let mut out = json!({"fields": fields, "series": series,
             "hud": {"port": port, "network": truthy(get(&cfg, "allow_network")),
                 // The top bar and the map bans board: added to the engine's graphics (Game HUD)
                 "graphics": [{"id": "r6-top-bar", "name": "R6 top bar", "path": "/overlay", "kind": "overlay"},
                              {"id": "map-bans", "name": "Map bans", "path": "/map-bans",
                               "kind": "board", "backdrop": true},
                              {"id": "series-summary", "name": "Series summary", "path": "/series-summary",
-                              "kind": "board", "backdrop": true}]}}))
+                              "kind": "board", "backdrop": true}]}});
+        if let Some(end) = end {
+            out["game_end"] = end;
+        }
+        Ok(out)
     }
 
     /// `_engine_apply_global(g, fetch, force)`: the GFX Engine's Global
@@ -1281,11 +1296,15 @@ impl HudApp {
             if !follow || now() - self.st.lock().local_change < 4.0 {
                 continue;
             }
+            let mark = self.engine.swap_mark();
             let fetch = |u: &str| enginelink::http_get(u, 10.0).map_err(|e| e.to_string());
             let r = enginelink::http_get(&format!("{}/api/global", url), 5.0).map_err(|e| e.to_string()).and_then(|body| {
                 let text = String::from_utf8_lossy(&body);
                 let v = scc_core::pyjson::loads(&text).map_err(|e| e.to_string())?;
                 let g = enginelink::for_hud(v.get("global").filter(|x| truthy(x)).unwrap_or(&json!({})));
+                if !self.engine.unswapped_since(mark) {
+                    return Ok(String::new()); // (read before the sides were swapped)
+                }
                 self.engine_apply_global(&g, &fetch, false).map_err(|e| e.to_string())
             });
             // (the engine's away: the link's status says so)

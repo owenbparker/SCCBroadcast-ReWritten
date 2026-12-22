@@ -19,6 +19,7 @@
 //!   requests, replies, static files, server-sent events, https.
 //! * [`signal`]: a change counter a thread can wait on (`app.wait(1.0)`).
 
+pub mod guard;
 pub mod http;
 pub mod log;
 pub mod part;

@@ -584,7 +584,9 @@ async fn handle(r: hyper::Request<Incoming>, h: Handler, client: String, port: u
     let (parts, body) = r.into_parts();
     let body = match body.collect().await {
         Ok(b) => b.to_bytes(),
-        Err(_) => Bytes::new(),
+        // (cut off part way: never handled as if it were an empty request,
+        // which a save would take as "save nothing")
+        Err(_) => return to_hyper(Resp::error("The request was cut off before it all arrived", 400)),
     };
     let target = parts.uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| "/".into());
     let (path, query) = split_target(&target);
@@ -601,12 +603,7 @@ async fn handle(r: hyper::Request<Incoming>, h: Handler, client: String, port: u
     {
         Ok(Ok(r)) => r,
         Ok(Err(p)) => {
-            let msg = p
-                .downcast_ref::<String>()
-                .cloned()
-                .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
-                .unwrap_or_else(|| "internal error".into());
-            Resp::error(msg, 500)
+            Resp::error(crate::guard::message(p.as_ref()), 500)
         }
         Err(_) => Resp::error("internal error", 500),
     };
@@ -685,6 +682,30 @@ mod tests {
         assert!(e.is_err());
         // port taken
         assert_eq!(serve("127.0.0.1", s.port, Arc::new(|_| Resp::not_found())).err().unwrap().kind(), io::ErrorKind::AddrInUse);
+        s.stop();
+    }
+
+    /// A save cut off part way (the page closed, the network dropped) isn't
+    /// handled as an empty one, which would save "nothing".
+    #[test]
+    fn a_cut_off_request_is_never_handled() {
+        use std::io::{Read, Write};
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let n = calls.clone();
+        let h: Handler = Arc::new(move |_| {
+            n.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Resp::json(&json!({}))
+        });
+        let s = serve("127.0.0.1", 0, h).unwrap();
+        for sent in ["", "{\"teams\": [{\"name\": \"Al"] {
+            let mut c = std::net::TcpStream::connect(("127.0.0.1", s.port)).unwrap();
+            write!(c, "POST /api/teams HTTP/1.1\r\nHost: x\r\nContent-Length: 5000\r\n\r\n{}", sent).unwrap();
+            c.shutdown(std::net::Shutdown::Write).unwrap();
+            let mut reply = String::new();
+            let _ = c.read_to_string(&mut reply);
+            assert!(!reply.starts_with("HTTP/1.1 200"), "{reply}");
+        }
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
         s.stop();
     }
 }

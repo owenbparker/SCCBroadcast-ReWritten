@@ -624,6 +624,10 @@ struct St {
     followed: Option<GlobalKey>,
     followed_at: f64,
     following: bool,
+    /// The HUD's own sides are being swapped right now (see [`SwapHold`]) ...
+    swapping: u32,
+    /// ... and how many times they have been.
+    swaps: u64,
     follow_error: String,
     warning: String,
     key_needed: bool,
@@ -645,12 +649,43 @@ pub struct EngineLink {
     every: Mutex<Box<dyn Fn() -> f64 + Send + Sync>>,
 }
 
+/// The HUD's sides are being swapped, here and on the engine: until it's
+/// dropped, the engine's Global teams aren't followed (an answer from before
+/// the swap would undo it, and one from after it would swap twice).
+pub struct SwapHold(Arc<EngineLink>);
+
+impl Drop for SwapHold {
+    fn drop(&mut self) {
+        let mut s = self.0.st.lock();
+        s.swapping -= 1;
+        s.swaps += 1;
+    }
+}
+
 impl EngineLink {
+    /// Held from before the HUD's own sides change until the engine's have
+    /// too (its Swap sides button).
+    pub fn hold_for_swap(self: &Arc<Self>) -> SwapHold {
+        self.st.lock().swapping += 1;
+        SwapHold(self.clone())
+    }
+
+    /// Where the swaps are now: Global read after this is only good while
+    /// [`EngineLink::unswapped_since`] it.
+    pub fn swap_mark(&self) -> u64 {
+        self.st.lock().swaps
+    }
+
+    pub fn unswapped_since(&self, mark: u64) -> bool {
+        let s = self.st.lock();
+        s.swapping == 0 && s.swaps == mark
+    }
+
     /// Makes the link (loading where it was connected) and starts its thread.
     pub fn start(o: Options) -> Arc<EngineLink> {
         let link = Arc::new(Self::new(o));
         let l2 = link.clone();
-        std::thread::Builder::new().name("engine-link".into()).spawn(move || l2.run()).expect("thread");
+        std::thread::Builder::new().name("engine-link".into()).spawn(move || scc_core::guard::keep("The GFX Engine link", |m| l2.log(&m, "error"), || l2.clone().run())).expect("thread");
         link
     }
 
@@ -968,6 +1003,12 @@ impl EngineLink {
 
     /// Takes the engine's teams (names, short names, logos) into the HUD.
     pub fn use_global(&self) -> Result<Value, LinkError> {
+        self.take_in(None).map(|r| r.unwrap_or(Value::Null))
+    }
+
+    /// [`EngineLink::use_global`]; None when the sides were swapped since
+    /// `mark` (what was read is from before that).
+    fn take_in(&self, mark: Option<u64>) -> Result<Option<Value>, LinkError> {
         if self.st.lock().url.is_empty() {
             return Err(LinkError::Value("Connect to a GFX Engine first".into()));
         }
@@ -985,12 +1026,15 @@ impl EngineLink {
         }
         self.adopt(&rid, "");
         let g = for_hud(reply.get("global").filter(|v| truthy(v)).unwrap_or(&json!({})));
+        if mark.is_some_and(|m| !self.unswapped_since(m)) {
+            return Ok(None);
+        }
         let summary = (self.apply_global)(&g, &Self::fetch).map_err(LinkError::Value)?;
         let name = self.name();
         self.log(&format!("Took the global configuration from {}: {}", name, summary), "info");
         self.st.lock().last_body = None;
         self.wake.set();
-        Ok(json!({"summary": summary, "global": g}))
+        Ok(Some(json!({"summary": summary, "global": g})))
     }
 
     fn get_global(&self) -> Result<Value, LinkError> {
@@ -1015,7 +1059,8 @@ impl EngineLink {
 
     /// The HUD's sides were swapped (its Swap sides button): the engine's
     /// Global teams swap too. Quietly does nothing when not connected.
-    pub fn swap_global(&self) -> bool {
+    pub fn swap_global(self: &Arc<Self>) -> bool {
+        let _hold = self.hold_for_swap();
         let (connected, url, eid, key, name) = {
             let s = self.st.lock();
             (s.connected, s.url.clone(), s.engine_id.clone(), s.key.clone(), s.name.clone())
@@ -1042,13 +1087,18 @@ impl EngineLink {
             };
             let left = pick("left", &TEAM_KEYS);
             let right = pick("right", &TEAM_KEYS);
-            http_post(
-                &format!("{}/api/global", url),
-                &json!({"global": {"left": right, "right": left}, "engine": eid}),
-                5.0,
-                &key,
-            )
-            .map_err(LinkError::Net)?;
+            let mut posted = json!({"left": right, "right": left});
+            for (to, from) in [("left", "right"), ("right", "left")] {
+                if let Some(v) = side(&g, from).get("game") {
+                    posted[to]["game"] = v.clone(); // (the team's game goes with it)
+                }
+            }
+            let done = http_post(&format!("{}/api/global", url), &json!({"global": posted, "engine": eid}), 5.0, &key)
+                .map_err(LinkError::Net)?;
+            // (turned away, e.g. without its pairing code: nothing was swapped there)
+            if let Some(e) = self.reply_error(&done) {
+                return Err(e);
+            }
             let extra = |s: &str| {
                 let mut m = Map::new();
                 let t = side(&g, s);
@@ -1090,8 +1140,8 @@ impl EngineLink {
 
     // --- following the engine's Global teams -------------------------------------------
 
-    fn check_follow(self: &Arc<Self>, g: &Value, mine: &Value) {
-        if !self.follow || !g.is_object() || self.st.lock().following {
+    fn check_follow(self: &Arc<Self>, g: &Value, mine: &Value, mark: u64) {
+        if !self.follow || !g.is_object() || self.st.lock().following || !self.unswapped_since(mark) {
             return;
         }
         let g = for_hud(g);
@@ -1119,18 +1169,18 @@ impl EngineLink {
         let me = self.clone();
         std::thread::Builder::new()
             .name("follow-global".into())
-            .spawn(move || me.take_global(key, sw))
+            .spawn(move || me.take_global(key, sw, mark))
             .expect("thread");
     }
 
-    fn take_global(&self, key: GlobalKey, sw: bool) {
-        if sw {
+    fn take_global(&self, key: GlobalKey, sw: bool, mark: u64) {
+        if sw && self.unswapped_since(mark) {
             if let Some(f) = &self.swap {
                 f();
             }
             self.log(&format!("{} swapped the sides: swapped them here too", self.name()), "info");
         }
-        match self.use_global() {
+        match self.take_in(Some(mark)) {
             Ok(_) => self.st.lock().follow_error.clear(),
             Err(e) => {
                 let msg = e.to_string();
@@ -1142,9 +1192,11 @@ impl EngineLink {
             }
         }
         let mut s = self.st.lock();
-        s.followed = Some(key);
-        s.followed_at = now();
         s.following = false;
+        if s.swapping == 0 && s.swaps == mark {
+            s.followed = Some(key);
+            s.followed_at = now();
+        }
     }
 
     /// The engine's rosters for the two teams, with which of the HUD's
@@ -1222,6 +1274,7 @@ impl EngineLink {
         if !connected || url.is_empty() {
             return;
         }
+        let mark = self.swap_mark(); // (before the HUD's teams are read)
         let snap = match (self.snapshot)() {
             Ok(s) => s,
             Err(e) => {
@@ -1238,6 +1291,10 @@ impl EngineLink {
                                   "engine": s.engine_id, "hud_id": s.hud_id, "run": s.run_id, "protocol": PROTOCOL});
             if let Some(gf) = snap.get("gameflow") {
                 body["gameflow"] = gf.clone();
+            }
+            // (the last game that ended: the engine keeps its stats)
+            if let Some(end) = snap.get("game_end").filter(|v| truthy(v)) {
+                body["game_end"] = end.clone();
             }
             if let Some(mb) = snap.get("map_bans").filter(|v| truthy(v)) {
                 body["map_bans"] = mb.clone();
@@ -1263,7 +1320,7 @@ impl EngineLink {
             self.check_protocol(reply.get("protocol").unwrap_or(&json!(0)));
             let g = reply.get("global").cloned().unwrap_or(Value::Null);
             self.st.lock().engine_global = g.clone();
-            self.check_follow(&g, &mine);
+            self.check_follow(&g, &mine, mark);
             let (was_ok, name) = {
                 let s = self.st.lock();
                 (s.ok, s.name.clone())

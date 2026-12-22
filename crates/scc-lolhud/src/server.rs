@@ -563,10 +563,8 @@ impl HudApp {
                     return Ok(Some(Resp::json(&json!({"path": saved}))));
                 }
                 "/api/sponsors" => {
-                    let list = match g("sponsors")? {
-                        Some(v) => v.clone(),
-                        None => json!([]),
-                    };
+                    // (never without a list: that would take every sponsor out)
+                    let Some(list) = g("sponsors")? else { return Err("sponsors must be a list".into()) };
                     let items: Vec<Value> = match &list {
                         Value::Array(a) => a.clone(),
                         Value::String(t) => t.chars().map(|c| json!(c.to_string())).collect(),
@@ -773,9 +771,9 @@ pub fn start(app: &Arc<HudApp>) -> std::io::Result<()> {
     app.director.start();
     app.updater.check_in_background();
     let a = app.clone();
-    let _ = std::thread::Builder::new().name("lol-poller".into()).spawn(move || a.run_poller());
+    scc_core::guard::spawn("lol-poller", app.log.clone(), move || a.run_poller());
     let a = app.clone();
-    let _ = std::thread::Builder::new().name("lol-follower".into()).spawn(move || a.run_follower());
+    scc_core::guard::spawn("lol-follower", app.log.clone(), move || a.run_follower());
     if truthy(get(&app.config.key("draft"), "read")) {
         app.draft_reader.set_enabled(true);
     }

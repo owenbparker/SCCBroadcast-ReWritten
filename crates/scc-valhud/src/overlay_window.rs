@@ -246,13 +246,7 @@ impl OverlayWindow {
     }
 
     fn screen_rect(&self) -> Rect {
-        let mut screens = monitors();
-        if screens.is_empty() {
-            screens = vec![(0, 0, 1920, 1080)];
-        }
-        let i = self.screen_index().clamp(0, screens.len() as i64 - 1) as usize;
-        let i = if self.screen_index() < 0 { (screens.len() as i64 + self.screen_index()).max(0) as usize } else { i };
-        screens[i]
+        window::pick_screen(&monitors(), self.screen_index()).unwrap_or((0, 0, 1920, 1080))
     }
 
     fn spec(&self) -> WindowSpec {
@@ -262,6 +256,7 @@ impl OverlayWindow {
             title: self.title.clone(),
             url: self.target(),
             rect: Some(rect),
+            screen: Some(self.screen_index()),
             size: (rect.2.max(1) as u32, rect.3.max(1) as u32),
             overlay: true,
             click_through: true,

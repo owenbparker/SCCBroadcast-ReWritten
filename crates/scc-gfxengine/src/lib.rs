@@ -20,6 +20,7 @@
 pub mod adobefonts;
 pub mod aerender;
 pub mod assets;
+pub mod averages;
 pub mod companion;
 pub mod config;
 pub mod csvpy;
@@ -30,6 +31,7 @@ pub mod error;
 pub mod export;
 pub mod fonts;
 pub mod gameflow;
+pub mod gamelog;
 pub mod globalcfg;
 pub mod importers;
 pub mod live;

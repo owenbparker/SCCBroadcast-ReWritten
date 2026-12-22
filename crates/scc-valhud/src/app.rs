@@ -1468,7 +1468,10 @@ impl HudApp {
     pub fn engine_snapshot(&self) -> Value {
         let cfg = self.cfg();
         // (Once the HUD's cleared after a map, the stats are its last.)
-        let stats = self.core.lock().series.stats.clone();
+        let (stats, end) = {
+            let core = self.core.lock();
+            (core.series.stats.clone(), core.series.game_end.clone())
+        };
         let fields = match stats.filter(|s| !s.is_empty()) {
             Some(s) => s,
             None => self.shown.lock().fields.clone(),
@@ -1511,7 +1514,11 @@ impl HudApp {
             .collect();
         map_bans.insert("series".into(), Value::Array(played));
         map_bans.insert("current".into(), json!(int0(get(&cfg, "current_map")) + 1));
-        json!({"fields": fields, "series": series, "hud": hud, "map_bans": map_bans})
+        let mut out = json!({"fields": fields, "series": series, "hud": hud, "map_bans": map_bans});
+        if let Some(end) = end.filter(|_| self.mode() == "live") {
+            out["game_end"] = end;
+        }
+        out
     }
 
     /// The GFX Engine's teams (names, short names, logos) and sponsors into the HUD.
@@ -2119,6 +2126,7 @@ impl HudApp {
     }
 
     pub(crate) fn swap_sides_in(&self, core: &mut Core, engine: bool) {
+        let _hold = engine.then(|| self.engine.hold_for_swap());
         let cfg = self.cfg();
         let fl = |v: &Value| -> Value {
             match v.as_str().and_then(flip) {

@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCC GFX Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets-ui/badge.png">
+<link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="appearance.css">
+<script src="appearance.js"></script>
+<!-- SCC Broadcast Engine (overlays/) -->
+<link rel="stylesheet" href="sccbe-embed.css"><script src="sccbe-embed.js"></script>
+</head>
+<body>
+<header id="top">
+  <button class="brand" id="brand" title="Workspaces"><img src="assets-ui/badge.png" alt=""><span><b>GFX</b> ENGINE</span></button>
+  <div class="ws-chip"><button id="ws-pic" class="ws-pic" title="Workspaces"></button><input id="project-name" class="project-name" title="The workspace's name" spellcheck="false"></div>
+  <nav id="tabs">
+    <button data-tab="home" hidden>Home</button>
+    <button data-tab="control">Control</button>
+    <button data-tab="composer">Composer</button>
+    <button data-tab="global">Global</button>
+    <button data-tab="teams">Teams</button>
+    <button data-tab="tournament">Tournament</button>
+    <button data-tab="schedule">Upcoming Schedule</button>
+    <button data-tab="cameras">Camera Control Room</button>
+    <div class="extras" id="extras">
+      <button class="extras-btn" id="extras-btn" aria-haspopup="true" aria-expanded="false">Extras <span class="caret">▾</span></button>
+      <div class="extras-menu" id="extras-menu" hidden>
+        <button data-tab="assets">Assets</button>
+        <button data-tab="data">Data</button>
+        <button data-tab="transitions">Transitions</button>
+        <button data-tab="outputs">Outputs</button>
+        <button data-tab="appearance">Appearance</button>
+      </div>
+    </div>
+  </nav>
+  <div class="top-right">
+    <span id="net" class="pill" title="Other PCs reach this engine at"></span>
+    <button id="update" class="update" hidden></button>
+    <button id="update-back" class="update" hidden title="Put back the version you had before the last update"></button>
+    <span id="version" class="muted small"></span>
+  </div>
+</header>
+
+<!-- APPEARANCE: the look and highlight colour (appearance.js) -->
+<main id="page-appearance" class="page" hidden>
+  <div class="page-head"><h2>Appearance</h2><span class="muted">How GFX Engine looks on this PC. Graphics on air don't change.</span></div>
+  <div class="appearance-page"><div id="appearance-box"></div></div>
+</main>
+
+<!-- HOME: the workspaces -->
+<main id="page-home" class="page" hidden>
+  <div class="home">
+    <div class="home-hero">
+      <img src="assets-ui/logo.png" alt="St. Clair Saints GFX Engine" class="home-logo">
+    </div>
+    <div class="home-head">
+      <h2>My Workspaces</h2>
+      <span class="muted">One per event or show: its own graphics, files, data, transitions and global settings. Fonts are shared by all of them.</span>
+      <div class="spacer"></div>
+      <label class="btn small" title="Bring in a workspace exported on another PC (.sccws). It's added as a new workspace: nothing here is replaced">Import workspace…<input type="file" id="ws-import" accept=".sccws" hidden></label>
+    </div>
+    <div id="ws-grid" class="ws-grid"></div>
+  </div>
+</main>
+
+<!-- GLOBAL: the event's basics, used by every graphic and sent to/from the game HUDs -->
+<main id="page-global" class="page" hidden>
+  <div class="page-head">
+    <h2>Global configuration</h2>
+    <span class="muted">Set these once: every graphic in this workspace can use them, and connected game HUDs keep the score up to date.</span>
+    <div class="spacer"></div>
+    <button id="g-swap" class="small" title="Swap the left and right teams">⇄ Swap sides</button>
+    <button id="g-reset" class="small" title="Both scores back to 0">Reset series</button>
+  </div>
+  <div class="global">
+    <section class="panel team-card" data-side="left"></section>
+    <section class="panel series-card">
+      <div class="panel-head"><h3>Series</h3></div>
+      <div class="pad">
+        <div id="g-score" class="g-score"></div>
+        <div class="two">
+          <label>Best of<select id="g-bestof"><option>1</option><option>3</option><option>5</option><option>7</option><option>9</option></select></label>
+          <label>Game<input id="g-game" placeholder="(from the score)"></label>
+        </div>
+        <label>Event<input id="g-event" placeholder="e.g. NACE Varsity"></label>
+        <label>Stage<input id="g-stage" placeholder="e.g. Playoffs - Semi-final"></label>
+      </div>
+    </section>
+    <section class="panel team-card" data-side="right"></section>
+    <section class="panel g-brand">
+      <div class="panel-head"><h3>Tournament and game logos</h3></div>
+      <div class="pad">
+        <div class="g-tlogos">
+          <div class="g-tlogo"><span class="muted small">1:1 (square)</span>
+            <div id="g-tourney" class="logo-drop wide square" title="Click or drop the tournament's 1:1 (square) logo">Click or drop the 1:1 logo</div>
+            <button class="ghost small" id="g-tourney-clear" hidden>Remove</button></div>
+          <div class="g-tlogo"><span class="muted small">Wide (dynamic)</span>
+            <div id="g-tourney-wide" class="logo-drop wide" title="Click or drop the tournament's wide logo: any shape, e.g. the logo with text beside it">Click or drop the wide logo</div>
+            <button class="ghost small" id="g-tourney-wide-clear" hidden>Remove</button></div>
+        </div>
+        <p class="muted small" id="g-tourney-note">Each graphic picks the 1:1 or the wide logo (Control, its Tournament logo field). With only one set, every graphic shows that one.</p>
+        <h4 class="g-sub">Game logo</h4>
+        <div id="g-gamelogo" class="logo-drop wide" title="Click or drop the game's logo">Click or drop the game's logo</div>
+        <div class="row-gap" style="justify-content:center"><button class="ghost small" id="g-gamelogo-clear" hidden>Use the game's own logo</button></div>
+        <p class="muted small" id="g-gamelogo-note">Left empty, the graphics show the logo of the game being played (the connected game HUD's, else the teams' game).</p>
+      </div>
+    </section>
+    <section class="panel g-sponsors">
+      <div class="panel-head"><h3>Sponsors</h3><span class="muted small">Shown in turn in every sponsor spot</span>
+        <label class="toggle" title="The rows of sponsor logos at the foot of the full-page graphics: all white like the design's, or every logo in its own colours"><input type="checkbox" id="g-footer-white"> White logos in footers</label></div>
+      <div class="pad">
+        <div id="g-sponsor-list" class="sponsor-list"></div>
+        <div id="g-sponsor-add" class="sponsor-add" title="Click or drop sponsor logos">+ Click or drop sponsor logos</div>
+      </div>
+    </section>
+    <section class="panel g-loop">
+      <div class="panel-head"><h3>Background loop</h3>
+        <label class="toggle"><input type="checkbox" id="g-loop-on"> On</label></div>
+      <div class="pad">
+        <div class="loop-preview" id="g-loop-preview"><div class="loop-layer"><video id="g-loop-video" muted loop autoplay playsinline></video><div id="g-loop-tint" class="tint"></div></div></div>
+        <div class="loop-row">
+          <label>Colour<input type="color" id="g-loop-color"></label>
+          <label>Brightness <span id="g-loop-bright-v" class="muted"></span><input type="range" id="g-loop-bright" min="0.2" max="3" step="0.1"></label>
+          <label>Speed <span id="g-loop-speed-v" class="muted"></span><input type="range" id="g-loop-speed" min="0.1" max="3" step="0.1"></label>
+        </div>
+        <div class="row-gap">
+          <button class="small" id="g-loop-file">Choose video…</button>
+          <button class="small ghost" id="g-loop-default" title="The SCC loop that comes with the engine">Use the SCC loop</button>
+          <input type="file" id="g-loop-input" accept="video/*,.mov,.webm,.mp4,.mxf" hidden>
+        </div>
+        <p class="muted small">Plays behind the schedule and the other full-screen boards.</p>
+      </div>
+    </section>
+    <section class="panel g-accent">
+      <div class="panel-head"><h3>Graphics colours</h3><span class="muted small">Every graphic, on air too</span></div>
+      <div class="pad">
+        <div class="accent-label"><b>Primary colour</b><span class="muted small">The gold highlights: bars, underlines, dividers, frames, gold text</span></div>
+        <div class="accent-row">
+          <input type="color" id="g-accent-pick" title="Pick the graphics' primary colour">
+          <input type="text" id="g-accent-hex" maxlength="7" spellcheck="false" placeholder="#ffc52a" title="The colour as #rrggbb">
+          <button class="small ghost" id="g-accent-reset" title="Back to the SCC gold the graphics were made with">Reset to gold</button>
+        </div>
+        <div class="accent-swatches" id="g-accent-swatches"></div>
+        <div class="accent-label"><b>Secondary colour</b><span class="muted small">The dark panels and boxes behind the text, the ticker, the sponsor box</span></div>
+        <div class="accent-row">
+          <input type="color" id="g-accent2-pick" title="Pick the graphics' secondary colour">
+          <input type="text" id="g-accent2-hex" maxlength="7" spellcheck="false" placeholder="#000b05" title="The colour as #rrggbb">
+          <button class="small ghost" id="g-accent2-reset" title="Back to the dark green the graphics were made with">Reset to dark green</button>
+        </div>
+        <div class="accent-swatches" id="g-accent2-swatches"></div>
+        <div class="accent-preview" id="g-accent-preview"><i></i><b>PLAYOFFS | ROUND 1</b><i class="thin"></i></div>
+        <p class="muted small">PSD-imported graphics follow too. Pictures from the data (logos, headshots, agents, sponsors) never change. To keep one picture as designed, untick "Follows the graphics colours" on it in Composer.</p>
+      </div>
+    </section>
+    <section class="panel g-ticker">
+      <div class="panel-head"><h3>Ticker</h3><span class="muted small">One line each, shown one after another</span></div>
+      <div class="pad">
+        <textarea id="g-ticker" rows="7" placeholder="WELCOME TO ST. CLAIR SAINTS ESPORTS&#10;FOLLOW @SCCSAINTS FOR HIGHLIGHTS"></textarea>
+        <p class="muted small">Every ticker in the graphics scrolls these ({{Global!Ticker}}).</p>
+      </div>
+    </section>
+    <section class="panel g-custom">
+      <div class="panel-head"><h3>More fields</h3><button class="small" id="g-custom-add">+ Add</button></div>
+      <div id="g-custom" class="pad"></div>
+    </section>
+    <section class="panel g-tokens">
+      <div class="panel-head"><h3>Using them in graphics</h3></div>
+      <div class="pad">
+        <p class="muted small">Click to copy, then paste into a text layer or a field. A picture layer or field can use a logo the same way
+          (in Control, its list has the team logos).</p>
+        <div id="g-token-list" class="token-list"></div>
+      </div>
+    </section>
+    <section class="panel g-feeds">
+      <div class="panel-head"><h3>Game HUDs</h3><span class="muted small">In a HUD: Connect to GFX Engine</span></div>
+      <div class="pad stats-line"><span id="g-stats"></span><button class="ghost small" id="g-stats-clear" title="Forget the last game's stats">Clear stats</button></div>
+      <div id="g-feeds" class="pad"></div>
+    </section>
+    <section class="panel g-matches">
+      <div class="panel-head"><h3>Match stats</h3><span class="muted small" id="ms-count"></span>
+        <label class="check small" title="Each game's results and stats are saved on this PC when it ends. Turn it off for scrims and practice."><input type="checkbox" id="ms-record"> Record stats</label>
+        <div class="spacer"></div>
+        <button class="small ghost" id="ms-export-all" title="Every saved match as matches.csv, players.csv and matches.json">Export all</button>
+        <button class="small ghost" id="ms-save" title="For a game that didn't save itself: keeps this match (teams, series score, every player's stats, the HUDs' map picks and bans) on this PC and downloads it as CSV + JSON">Save stats and export data</button></div>
+      <div class="pad ms-end"><button class="end-stream" data-end-stream title="Exports the stats of every game since the last End of stream. It doesn't stop the stream or delete anything.">End of stream</button>
+        <span class="muted small" id="ms-end-note"></span></div>
+      <div id="ms-rows" class="pad ms-rows"></div>
+      <p class="pad muted small">Each game saves itself on this PC when it ends (every workspace can use them); Smash and EA FC keep results only, from the series score. Untick a game to leave it out of averages and results. Delete keeps a copy (Put back deleted).</p>
+    </section>
+  </div>
+</main>
+
+<!-- TEAMS: the team list every workspace shares -->
+<main id="page-teams" class="page" hidden>
+  <div class="page-head">
+    <h2>Teams</h2>
+    <span class="muted">Every workspace shares this list. Global's team dropdowns and the tournament pick from it.</span>
+    <div class="spacer"></div>
+    <button class="small" id="t-add">+ Add team</button>
+    <button class="small" id="t-import" title="Name, Short name, Logo, Colour, Game, Overlay name, Secondary colour columns">Import CSV…</button>
+    <a class="btn small" id="t-export" href="/library/teams.csv" download="teams.csv">Export CSV</a>
+    <input type="file" id="t-import-file" accept=".csv,text/csv" hidden>
+  </div>
+  <div class="teams-page">
+    <section class="panel teams-list">
+      <div class="panel-head"><input id="t-find" class="search" placeholder="Find a team…"><span class="muted small" id="t-count"></span></div>
+      <div class="pad t-filter"><select id="t-game"><option value="">All games</option></select></div>
+      <div id="t-list" class="team-list"></div>
+    </section>
+    <section class="panel team-edit" id="t-edit"></section>
+  </div>
+</main>
+
+<!-- TOURNAMENT: the brackets the bracket graphics show -->
+<main id="page-tournament" class="page" hidden>
+  <div class="page-head">
+    <h2>Tournament</h2>
+    <span class="muted">The standings and bracket graphics show these. Enter the scores and the winners go through.</span>
+  </div>
+    <section class="panel pad tn-saved" id="tn-saved">
+      <div class="tn-logos">
+        <div id="tn-logo" class="tn-logo" data-kind="square" title="Click or drop this tournament's 1:1 (square) logo">1:1 logo</div>
+        <div id="tn-logo-wide" class="tn-logo tn-logo-wide" data-kind="wide" title="Click or drop this tournament's wide logo (any shape: a logo with text beside it)">Wide logo</div>
+      </div>
+      <div class="tn-saved-main">
+        <div class="tn-saved-row">
+          <label class="tn-field">Tournament <select id="tn-pick"></select></label>
+          <label class="tn-field">Name <input id="tn-rename" maxlength="80"></label>
+          <button id="tn-new">New tournament</button>
+          <button class="ghost" id="tn-dup" title="A new tournament with this one's teams, brackets, standings and logo">Duplicate</button>
+          <button class="ghost" id="tn-del">Delete</button>
+        </div>
+        <p class="muted small">Each tournament keeps its own brackets, standings, schedule, logos (1:1 and wide) and event name. Picking one here (or from the tournament menu at the top of Control) changes what the graphics show.</p>
+      </div>
+    </section>
+    <section class="g-tournament">
+      <div class="tourney">
+        <div class="tn-part panel pad" id="st-part">
+          <div class="tn-head"><h4>Standings</h4>
+            <div class="seg" id="st-count"><button data-count="8">8 teams</button><button data-count="16">16 teams</button></div>
+            <label class="row-gap muted small">The box shows <select id="st-stat"></select></label>
+            <label class="row-gap muted small">Second box <select id="st-stat2"></select></label>
+            <div class="spacer"></div>
+            <button class="small ghost" id="st-sort" title="Most wins first (then fewest losses, most points, best map difference)">Sort by record</button>
+            <button class="small ghost" id="st-clear" title="Keep the teams, clear every result">Clear results</button></div>
+          <div class="st-top">
+            <label class="muted small">Title <input id="st-title" placeholder="(Global's event)"></label>
+            <label class="muted small">Under it <input id="st-subtitle" placeholder="e.g. LEADERBOARD"></label>
+            <div id="st-drop" class="st-drop" title="Click or drop team logos">Drop team logos here: each one fills the next empty row, named after its file (and goes in the team list)</div>
+          </div>
+          <div id="st-rows" class="st-rows"></div>
+          <p class="muted small">The Standings (8 teams) and Standings (16 teams) graphics show these, down the left column first. Pick a team from the team list, or type a new one; drop a logo on a row to give that team its logo.</p>
+        </div>
+        <div class="tn-part panel pad" id="rs-part">
+          <div class="tn-head"><h4>Past results</h4>
+            <span class="muted small" id="rs-count"></span>
+            <div class="spacer"></div>
+            <button class="small ghost" id="rs-current" title="Adds the match on Global now (its teams and series score) as a result">+ This match</button>
+            <button class="small ghost" id="rs-import" title="A spreadsheet (CSV or Excel) with a row for each match">Import…</button>
+            <button class="small" id="rs-add">+ Add result</button></div>
+          <div id="rs-rows" class="rs-rows"></div>
+          <p class="muted small">The Recent results graphic shows the latest 4 for the team picked in Control (newest first, by date), when Control has it on "Fill in data manually" (on "Recent match data" it shows the matches saved with Save stats and export data on Global instead). Each tournament keeps its own. Import takes a CSV or Excel file with a row for each match: Date, Label (e.g. Week 1 - Game 1), Team 1, Score 1, Score 2, Team 2 (column titles in the first row, or in that order), or the score as one "3-1" between the teams.</p>
+        </div>
+        <div class="tn-part panel pad">
+          <div class="tn-head"><h4>Knockout bracket</h4>
+            <div class="seg" id="tn-size"><button data-size="8">8 teams</button><button data-size="16">16 teams</button></div>
+            <div class="seg" id="tn-format"><button data-format="single">Single elimination</button><button data-format="double">Double elimination</button></div>
+            <span class="muted small" id="tn-count" title="Teams typed in. A team with nobody against it in the first round has a bye: it goes straight through, and the bracket graphic leaves that match out"></span>
+            <label class="row-gap muted small" title="The bracket graphic shows each team's short name (from the Teams tab) instead of the full name"><input type="checkbox" id="tn-short"> Short names on air</label>
+            <label class="row-gap muted small" id="tn-reset-wrap" title="If the lower bracket's team wins the grand final, they play it again"><input type="checkbox" id="tn-reset"> Grand final reset</label>
+            <div class="spacer"></div>
+            <button class="small ghost" id="tn-top-scores" title="Keep the teams, clear every score">Clear scores</button></div>
+          <div id="tn-top" class="tn-rounds"></div>
+        </div>
+        <div class="tn-part panel pad">
+          <div class="tn-head"><h4>Groups</h4>
+            <div class="seg" id="tn-gcount" title="How many groups this tournament has (all eight are kept, so changing this never loses a group)"><button data-count="4">4 groups</button><button data-count="6">6 groups</button><button data-count="8">8 groups</button></div>
+            <div class="spacer"></div>
+            <button class="small ghost" id="tn-group-scores" title="Keep the teams, clear every score">Clear scores</button></div>
+          <div id="tn-groups" class="tn-groups"></div>
+        </div>
+        <datalist id="team-names"></datalist>
+      </div>
+    </section>
+</main>
+
+<!-- UPCOMING SCHEDULE: the matches the Schedule graphic lists -->
+<main id="page-schedule" class="page" hidden>
+  <div class="page-head">
+    <h2>Upcoming Schedule</h2>
+    <span class="muted">The Schedule graphic lists these, top to bottom.</span>
+    <div class="spacer"></div>
+    <label class="row-gap muted">Show <select id="s-count"><option value="1">1 match</option><option value="2">2 matches</option><option value="3">3 matches</option></select></label>
+    <button class="small" id="s-add">+ Add match</button>
+    <span class="muted small" id="s-saved"></span>
+    <button class="small primary" id="s-save">Save</button>
+  </div>
+  <div class="schedule-page">
+    <div id="s-list" class="s-list"></div>
+  </div>
+</main>
+
+<!-- CAMERA CONTROL ROOM: the player cams, each camera set from here -->
+<main id="page-cameras" class="page" hidden>
+  <div class="page-head">
+    <h2>Camera Control Room</h2>
+    <span class="muted" id="cr-note"></span>
+    <div class="spacer"></div>
+    <label class="row-gap muted">Lighting <select id="cr-looks"></select></label>
+    <button class="small" id="cr-recall" title="Set every cam to this saved lighting">Recall</button>
+    <button class="small" id="cr-save" title="Save every cam's lighting under a name">Save as…</button>
+    <button class="small" id="cr-delete">Delete</button>
+    <button class="small" id="cr-add" title="A HUD that isn't connected to this engine">+ HUD address</button>
+  </div>
+  <div class="cr-body">
+    <div class="cr-grid" id="cr-grid"></div>
+    <aside class="panel cr-side" id="cr-side"></aside>
+  </div>
+</main>
+
+<!-- CONTROL: Preview / Program, the take bar, the rundown and the fields -->
+<main id="page-control" class="page" hidden>
+  <section class="monitors">
+    <div class="monitor pvw">
+      <div class="mon-head"><span class="tally pvw">PREVIEW</span><span id="pvw-list" class="mon-list"></span>
+        <button class="ghost small" id="pvw-clear" title="Take everything off Preview">Clear</button></div>
+      <div class="mon-box"><iframe id="mon-pvw" title="Preview"></iframe></div>
+    </div>
+    <div class="takebar">
+      <div id="tr-chips" class="tr-chips"></div>
+      <label id="stinger-delay-row" class="stinger-delay" title="When TAKE uses a stinger, the new graphics come in under it and play their animations this long after TAKE, so they're seen once the stinger clears. 0: they just cut in.">Delay Animations When Taking Stingers By:
+        <span><input id="stinger-delay" type="number" min="0" max="60000" step="50" placeholder="0"> ms</span></label>
+      <button id="take" class="take" title="Preview to Program with the transition above (Space)">TAKE</button>
+      <button id="cut" class="cut" title="Preview to Program at once (Enter)">CUT</button>
+      <button id="pgm-clear" class="ghost" title="Take everything off Program">Clear Program</button>
+    </div>
+    <div class="monitor pgm">
+      <div class="mon-head"><span class="tally pgm">PROGRAM</span><span id="pgm-list" class="mon-list"></span>
+        <a id="pgm-open" class="ghost small btn" target="_blank" title="Open the Program output in a window">Open ↗</a></div>
+      <div class="mon-box"><iframe id="mon-pgm" title="Program"></iframe></div>
+    </div>
+  </section>
+  <section class="control-bottom">
+    <div class="rundown panel">
+      <div class="panel-head"><h3>Graphics</h3><input id="rundown-filter" class="search" placeholder="Find…"></div>
+      <div id="rundown" class="rundown-list"></div>
+      <div class="rundown-end"><button class="end-stream" data-end-stream title="Exports the stats of every game since the last End of stream. It doesn't stop the stream or delete anything.">End of stream</button></div>
+    </div>
+    <div class="fields panel">
+      <div class="panel-head"><h3 id="fields-title">Fields</h3>
+        <div class="row-gap">
+          <button id="fields-send" class="primary small" title="Show these values on Program now, without a transition">Update on air</button>
+        </div>
+      </div>
+      <div id="fields" class="fields-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- COMPOSER: graphics, their layers, the canvas, the selected layer's properties -->
+<main id="page-composer" class="page" hidden>
+  <aside class="comp-left panel">
+    <div class="panel-head"><h3>Graphics</h3>
+      <div class="row-gap"><button class="small" id="comp-import" title="A new graphic from a Photoshop file (layers and text come across), OpenRaster or picture; or from a video (.mov from After Effects keeps its transparency), Lottie animation (.json / .lottie) or After Effects project (.aep, rendered with After Effects on this PC). A Figma file (.fig, from File &gt; Save local copy) makes a graphic of each frame, with its text, shapes and pictures. Affinity, Krita, GIMP, Procreate: save as .psd first. A vMix title (.gtzip) comes across with its pictures, its text as fields and its spinning parts. A .sccgfx file exported from another GFX Engine brings its graphics in with their files">Import</button>
+        <button class="small" id="comp-new" title="New, empty graphic">+ New</button>
+        <input type="file" id="comp-import-file" accept=".psd,.psb,.ora,.gtzip,.png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.bmp,.afdesign,.afphoto,.afpub,.af,.kra,.xcf,.procreate,.clip,.ptg,.ai,.sketch,.fig,.mov,.mp4,.webm,.m4v,.mxf,.avi,.mkv,.json,.lottie,.zip,.aep,.aepx,.sccgfx" hidden></div></div>
+    <div id="comp-list" class="comp-list"></div>
+    <div class="panel-head"><h3>Layers</h3>
+      <div class="add-layer">
+        <button class="small" data-add="text" title="Add text">T</button>
+        <button class="small" data-add="rect" title="Add a shape">▭</button>
+        <button class="small" data-add="image" title="Add a picture">🖼</button>
+        <button class="small" data-add="video" title="Add a video">▶</button>
+        <button class="small" data-add="lottie" title="Add a Lottie (After Effects) animation">✦</button>
+        <select id="add-special" class="small" title="Special elements: the teams' logos, names and scores, the tournament logo, the sponsors… from Global"></select>
+      </div></div>
+    <div id="layer-bar" class="layer-bar"></div>
+    <div id="layer-list" class="layer-list"></div>
+  </aside>
+  <section class="canvas-wrap">
+    <div class="canvas-bar">
+      <span id="canvas-name" class="strong"></span>
+      <span class="muted small" id="canvas-pos"></span>
+      <div class="spacer"></div>
+      <button class="small" id="canvas-zoom" title="Zoom: Ctrl + scroll wheel. Click (or Ctrl+0) to fit the whole graphic">Fit</button>
+      <button class="small" id="anim-in" title="Play the layers' In animation">▶ In</button>
+      <button class="small" id="anim-out" title="Play the layers' Out animation">Out</button>
+      <select id="canvas-bg" class="small" title="Canvas background">
+        <option value="checker">Checker</option><option value="black">Black</option><option value="grey">Grey</option><option value="white">White</option>
+      </select>
+      <button class="small" id="comp-export" title="This graphic and every file it uses (pictures, videos, fonts, data sources) as one .sccgfx file: send it to another PC and use Import in its GFX Engine">Export</button>
+      <button class="small" id="comp-dup">Duplicate</button>
+      <button class="small" id="comp-casters" title="Makes the 2 and 3 caster versions of this one-caster graphic (a name plate) as new graphics: the plate again for each caster, side by side 20 px apart, with every animation the same. Each caster's fields are their own in Control (Caster 1 → Caster 2, Name → Name 2). This graphic doesn't change.">2 + 3 casters</button>
+      <select id="comp-animfrom" class="small" title="Gives this graphic's layers the animations of another graphic (a new design of it): each layer takes the In / Out (type, duration, delay, easing) of the other graphic's layer that does the same job in the same place (the name, the handle, the logo, the lines, the box). Only this graphic changes; Undo takes it back."><option value="">Animations from…</option></select>
+      <button class="small danger" id="comp-del">Delete</button>
+    </div>
+    <div class="canvas-hold"><div id="canvas" class="canvas"><div id="canvas-stage" class="gfx-stage"></div><div id="canvas-sel"></div></div>
+      <div id="tool-dock" class="tool-dock"></div></div>
+  </section>
+  <aside class="props panel" id="props"></aside>
+</main>
+
+<!-- ASSETS -->
+<main id="page-assets" class="page" hidden>
+  <div class="page-head">
+    <h2>Assets</h2>
+    <div class="chips" id="asset-kinds"></div>
+    <div class="spacer"></div>
+    <label class="small muted" title="Frames per second for PNG sequences (in a .zip)">PNG sequence fps
+      <input type="number" id="seq-fps" value="30" min="1" max="120" style="width:64px"></label>
+    <button id="asset-folder" class="small">Open folder</button>
+    <button id="asset-add" class="primary">Add files…</button>
+    <input type="file" id="asset-file" multiple hidden>
+  </div>
+  <div id="jobs" class="jobs"></div>
+  <div id="missing-fonts" class="notice" hidden></div>
+  <details id="adobe-fonts" class="adobe-fonts">
+    <summary><b>Adobe Fonts</b> <span id="adobe-status" class="muted small"></span></summary>
+    <p class="muted small">Fonts you add in the Creative Cloud app on this PC are listed in the Composer's font list by themselves (under "Adobe Fonts").
+      For OBS on other PCs, make a <b>web project</b> at fonts.adobe.com with the same fonts (My Adobe Fonts &gt; Web Projects) and paste its ID or embed code here:
+      every output then loads them from Adobe. Font files are never copied.</p>
+    <div class="row-gap">
+      <input type="text" id="adobe-kit" placeholder="Web project ID (like abc1234) or its embed code" style="flex:1;min-width:220px">
+      <button id="adobe-save" class="small primary">Save</button>
+      <button id="adobe-refresh" class="small" title="Read the web project's fonts again (after adding fonts to it at fonts.adobe.com)">Refresh</button>
+      <button id="adobe-remove" class="small danger">Remove</button>
+    </div>
+  </details>
+  <div class="drop" id="asset-drop">Drop files here: Photoshop (.psd) or Figma (.fig) becomes a graphic; video (.mov with alpha from After Effects, .mp4, .webm, PNG sequences in a .zip) is made web-ready;
+    After Effects projects (.aep) are rendered by After Effects on this PC; fonts (.ttf, .otf), pictures, Lottie (.json / .lottie from After Effects), and spreadsheets (.csv, .xlsx).</div>
+  <div id="asset-grid" class="asset-grid"></div>
+</main>
+
+<!-- DATA -->
+<main id="page-data" class="page" hidden>
+  <aside class="panel data-left">
+    <div class="panel-head"><h3>Data sources</h3><button class="small primary" id="src-add">+ Add</button></div>
+    <div id="src-list" class="src-list"></div>
+    <div class="help">
+      <b>Using data in graphics</b>
+      <p>Click a cell to copy its reference, then paste it into a text field or a text layer:</p>
+      <p><code>{{Match!B2}}</code> the cell B2 of "Match"<br>
+         <code>{{Match!Team#3}}</code> the "Team" column, 3rd row<br>
+         <code>{{Match!Score}}</code> the cell next to "Score" in column A</p>
+      <p><code>{{time}}</code> <code>{{time24}}</code> <code>{{date}}</code> the clock;
+         <code>{{countdown:19:30}}</code> the time left until 7:30 PM.</p>
+    </div>
+  </aside>
+  <section class="panel data-main" id="src-main"></section>
+</main>
+
+<!-- TRANSITIONS -->
+<main id="page-transitions" class="page" hidden>
+  <div class="page-head">
+    <h2>Transitions</h2>
+    <span class="muted">What TAKE can use between Preview and Program. Turned-on ones show on the take bar.</span>
+    <div class="spacer"></div>
+    <button class="small" data-new-tr="fade">+ Fade</button>
+    <button class="small" data-new-tr="dip">+ Dip</button>
+    <button class="small" data-new-tr="wipe">+ Wipe</button>
+    <button class="small primary" data-new-tr="stinger">+ Stinger</button>
+  </div>
+  <div id="tr-list" class="tr-list"></div>
+</main>
+
+<!-- OUTPUTS -->
+<main id="page-outputs" class="page" hidden>
+  <div class="out-grid">
+    <section class="panel">
+      <div class="panel-head"><h3>Outputs</h3></div>
+      <p class="muted small">Add these as Browser sources (1920×1080) in OBS or vMix. They're see-through, and play the transitions.</p>
+      <div id="out-urls"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Network</h3></div>
+      <label class="toggle"><input type="checkbox" id="net-allow"> Let other PCs use this engine (outputs, control panel, finding it)</label>
+      <label>Other PCs reach it on<select id="net-address"></select></label>
+      <p class="muted small" id="net-address-note"></p>
+      <label>This engine's name on the network<input id="net-name" placeholder="(this PC's name)"></label>
+      <label class="toggle"><input type="checkbox" id="net-require"> Ask other PCs for the pairing code before they change anything</label>
+      <div class="url-row"><span class="lbl">Pairing code</span><code id="net-key">••••••</code>
+        <button class="small" id="net-key-show">Show</button><button class="small" id="net-key-new" title="Other PCs then need the new code">New code</button></div>
+      <p class="muted small">Outputs in OBS or vMix never need it. A game HUD on another PC, Companion, or this control panel opened on another PC asks for it once.</p>
+      <div class="panel-head"><h3>Bitfocus Companion</h3></div>
+      <p class="muted small">Import <a href="https://github.com/owenbparker/SCCBroadcastEngine/releases/latest/download/scc-broadcast-engine-companion.tgz" target="_blank" rel="noopener"><b>scc-broadcast-engine-companion.tgz</b></a>
+        (on every SCC Broadcast Engine release) on Companion's Modules page, then add an <b>SCC Broadcast Engine</b> connection with
+        the address and port below. It runs the graphics, scores, teams, the run of show, every game HUD and Multistream.</p>
+      <div id="companion-info"></div>
+      <div class="panel-head"><h3>Engines on the network</h3><button class="small" id="net-scan">Scan</button></div>
+      <div id="engines" class="engines"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Export</h3></div>
+      <p class="muted small">The ticked graphics, to take to another GFX Engine or to play without the engine.</p>
+      <div id="export-list" class="export-list"></div>
+      <div class="row-gap"><button id="export-all" class="small">All</button><button id="export-none" class="small">None</button>
+        <div class="spacer"></div><button id="share-go" title="The graphics with every file they use (pictures, videos, fonts, data sources) as one .sccgfx file: on the other PC, Composer &gt; Import it">For another GFX Engine</button>
+        <button id="export-go" class="primary" title="Plain web files: a browser source, CasparCG or SPX template, or a web page. The values on Preview are used">Export .zip</button></div>
+      <p class="muted small"><b>For another GFX Engine</b> makes one <code>.sccgfx</code> file of them with their pictures, videos, fonts and data sources:
+        on the other PC, use Import in Composer. An engine on this network can get them straight away: <b>Send graphics</b> beside it under Network.</p>
+      <p class="muted small"><b>Export .zip</b> is plain web files that play without the engine (browser source, CasparCG or SPX template, web page; the values on Preview are used).
+        In the zip, open <code>index.html</code>. Add <code>?autoplay=0</code> to wait for play(), <code>?Field=Text</code> to set a field,
+        or <code>?live=http://this-pc:8782</code> to follow this engine's Program.</p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Workspace</h3></div>
+      <div class="row-gap"><a class="btn" href="/api/backup">Download a backup (.zip)</a><button id="ws-folder">Open folder</button></div>
+      <div class="row-gap" style="margin-top:8px"><button id="ws-pack" title="The SCC graphics this workspace doesn't have yet, with their files">Add the SCC graphics it's missing</button></div>
+      <div class="panel-head"><h3>Log</h3></div>
+      <div id="log" class="log"></div>
+    </section>
+  </div>
+</main>
+
+<div id="dialog" class="dialog-back" hidden>
+  <form class="dialog panel" id="dialog-form" method="dialog">
+    <div class="panel-head"><h3 id="dialog-title">New workspace</h3></div>
+    <div class="pad">
+      <div class="ws-new">
+        <label class="pic-pick" title="Choose a picture"><span id="dlg-pic" class="ws-pic big"></span>
+          <input type="file" id="dlg-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><span class="small">Picture…</span></label>
+        <div style="flex:1">
+          <label>Name<input id="dlg-name" placeholder="e.g. NACE Spring 2027" maxlength="80" required></label>
+          <div id="dlg-template-row">
+            <label>Start with</label>
+            <label class="toggle"><input type="radio" name="dlg-template" value="scc" checked> The SCC graphics (scorebug, lower thirds, screens, stingers…)</label>
+            <label class="toggle"><input type="radio" name="dlg-template" value="empty"> Nothing (an empty workspace)</label>
+          </div>
+        </div>
+      </div>
+      <div id="dlg-share" class="ws-share" hidden>
+        <h4>Take it to another PC</h4>
+        <div class="row">
+          <button type="button" id="dlg-export" title="A .sccws file: Home > Import workspace on the other PC">Export file…</button>
+          <span class="muted small">or send it to</span>
+          <select id="dlg-send-to"></select>
+          <button type="button" id="dlg-send">Send</button>
+        </div>
+        <p class="muted small">Its graphics and files, Global, tournaments, schedule, data sources and transitions go along, with the teams, their logos, the fonts it uses and the run of show templates. The other PC adds it as a new workspace: nothing there is replaced or opened.</p>
+      </div>
+    </div>
+    <div class="dialog-btns">
+      <button type="button" id="dlg-delete" class="danger" hidden>Delete workspace</button>
+      <div class="spacer"></div>
+      <button type="button" id="dlg-cancel">Cancel</button>
+      <button type="submit" class="primary" id="dlg-ok">Create</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="vendor/lottie.min.js"></script>
+<script src="colorpick.js"></script>
+<script src="runtime.js"></script>
+<script src="control.js"></script>
+<script src="livedata.js"></script>
+<script src="pentool.js"></script>
+<script src="textink.js"></script>
+<script src="composer.js"></script>
+<script src="pages.js"></script>
+<script src="home.js"></script>
+<script src="tournament.js"></script>
+<script src="results.js"></script>
+<script src="matches.js"></script>
+<script src="schedule.js"></script>
+<script src="cameras.js"></script>
+</body>
+</html>

@@ -127,9 +127,10 @@ mod imp {
     use super::*;
     use crate::winframe::{FrameWindow, WindowApi, METHODS};
     use parking_lot::Mutex;
-    use scc_core::window::{Rect, WindowHost, WindowSpec};
+    use scc_core::window::{follow_screen, Rect, WindowHost, WindowSpec};
     use serde_json::Value;
     use std::collections::{HashMap, HashSet};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, OnceLock};
     use std::time::Instant;
     use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
@@ -295,11 +296,37 @@ mod imp {
         window: Window,
         webview: WebView,
         spec: WindowSpec,
+        /// The page couldn't be loaded (the part wasn't answering yet, the
+        /// GFX PC is off): the browser shows its error page. Tried again.
+        failed: Arc<AtomicBool>,
         /// Minimised: the page was hidden (shown again when the window comes back).
         hidden: bool,
     }
 
     impl Entry {
+        /// Where a HUD window belongs now (its screen can change size, move
+        /// or go away while it's open).
+        fn overlay_rect(&self, screens: &[Rect]) -> Rect {
+            match (self.spec.rect, self.spec.screen) {
+                (Some(home), Some(index)) => follow_screen(home, index, screens),
+                (Some(home), None) => home,
+                (None, _) => screens.first().copied().unwrap_or((0, 0, 1920, 1080)),
+            }
+        }
+
+        /// Loads the page again when the last look found the browser's error
+        /// page, then looks again (the answer comes back later, on this thread).
+        fn retry_page(&self) {
+            if self.failed.swap(false, Ordering::SeqCst) {
+                let _ = self.webview.load_url(&self.spec.url);
+                return;
+            }
+            let failed = self.failed.clone();
+            let _ = self.webview.evaluate_script_with_callback("location.protocol", move |v| {
+                failed.store(v.contains("chrome-error:"), Ordering::SeqCst);
+            });
+        }
+
         /// The window was minimised (a 0 x 0 size) or came back from it.
         ///
         /// Coming back from minimised to maximised (or full screen), WebView2
@@ -481,7 +508,7 @@ mod imp {
                 click_through(window.hwnd());
             }
             self.ids.insert(window.id(), spec.id.clone());
-            self.entries.insert(spec.id.clone(), Entry { window, webview, spec, hidden: false });
+            self.entries.insert(spec.id.clone(), Entry { window, webview, spec, failed: Default::default(), hidden: false });
         }
 
         fn forget(&mut self, id: &str) {
@@ -504,14 +531,16 @@ mod imp {
             }
         }
 
-        /// Keep the HUD windows above the game.
+        /// Keep the HUD windows above the game, over the whole of their
+        /// screen, with their page loaded.
         fn keep_on_top(&mut self) {
             let mut any = false;
+            let screens = monitors();
             for e in self.entries.values() {
                 if e.spec.overlay {
                     any = true;
-                    let rect = e.spec.rect.unwrap_or_else(|| monitors().first().copied().unwrap_or((0, 0, 1920, 1080)));
-                    make_overlay(e.window.hwnd(), true, rect);
+                    make_overlay(e.window.hwnd(), true, e.overlay_rect(&screens));
+                    e.retry_page();
                 }
             }
             self.next_top = if any { Some(Instant::now() + ON_TOP_EVERY) } else { None };
@@ -607,8 +636,22 @@ mod imp {
     /// and one it draws on (the white box).
     const EMPTY_POINTS: [(f64, f64); 5] = [(0.5, 0.6), (0.3, 0.75), (0.7, 0.75), (0.5, 0.45), (0.1, 0.3)];
     const HUD_POINT: (f64, f64) = (0.5, 0.2);
-    const TEST_PAGE: &str = "data:text/html,<html><body style='margin:0;background:transparent'>\
-        <div style='position:fixed;left:40%25;top:10%25;width:20%25;height:20%25;background:%23ffffff'></div></body></html>";
+    const TEST_PAGE: &str = "<html><body style='margin:0;background:transparent'>\
+        <div style='position:fixed;left:40%;top:10%;width:20%;height:20%;background:#ffffff'></div></body></html>";
+
+    /// Serves [`TEST_PAGE`] at `addr` until the program ends.
+    fn serve_test_page(addr: std::net::SocketAddr) {
+        use std::io::{Read, Write};
+        std::thread::spawn(move || {
+            let Ok(l) = std::net::TcpListener::bind(addr) else { return };
+            for mut c in l.incoming().flatten() {
+                std::thread::spawn(move || {
+                    let _ = c.read(&mut [0u8; 4096]);
+                    let _ = write!(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", TEST_PAGE.len(), TEST_PAGE);
+                });
+            }
+        });
+    }
 
     /// The whole of one screen, as 32-bit BGRA rows (top first).
     fn grab_screen(r: Rect) -> Vec<u8> {
@@ -668,13 +711,18 @@ mod imp {
 
     /// The build's check of the HUD window (as the Python's
     /// overlay_window.self_test): a red window fills the main screen, the HUD
-    /// window goes over it with a page that draws one white box; then the red
+    /// window goes over it with a page that draws one white box (and that only
+    /// starts answering once the window has tried it: it must try again); then the red
     /// must show through the empty parts, the box must be drawn, and a click
     /// on an empty part must reach the red window. Saves overlay-test.bmp in
     /// `out_dir`. Ok: what was seen (all passed); Err: what failed.
     pub fn overlay_self_test(out_dir: &std::path::Path) -> Result<String, String> {
-        use std::sync::atomic::{AtomicI64, Ordering};
+        use std::sync::atomic::AtomicI64;
         let (mut event_loop, mut lp) = new_loop(false);
+        // (a port nothing listens on yet)
+        let addr = std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(|e| e.to_string())?;
+        let mut kept = Instant::now();
+        let (mut next_look, mut clicked) = (24.0, 0.0);
         let screen = monitors().first().copied().unwrap_or((0, 0, 1920, 1080));
         let start = Instant::now();
         let clicks = Arc::new(AtomicI64::new(-1));
@@ -691,6 +739,11 @@ mod imp {
             let t = start.elapsed().as_secs_f64();
             let (x, y, w, h) = screen;
             let at = |fx: f64, fy: f64| ((fx * w as f64) as i32, (fy * h as f64) as i32);
+            // (as the app's loop does)
+            if kept.elapsed() > ON_TOP_EVERY {
+                kept = Instant::now();
+                lp.keep_on_top();
+            }
             match step {
                 0 => {
                     lp.open(target, WindowSpec {
@@ -707,14 +760,20 @@ mod imp {
                     lp.open(target, WindowSpec {
                         id: "overlay-test-hud".into(),
                         title: "overlay-test-hud".into(),
-                        url: TEST_PAGE.into(),
+                        url: format!("http://{addr}/"),
                         rect: Some(screen),
+                        screen: Some(0),
                         overlay: true,
                         ..Default::default()
                     });
                     step = 2;
                 }
                 2 if t > 12.0 => {
+                    serve_test_page(addr);
+                    step = 21;
+                }
+                21 if t > next_look => {
+                    next_look = t + 2.0;
                     let shot = grab_screen(screen);
                     save_bmp(&out.join("overlay-test.bmp"), w, h, &shot);
                     let px = |fx: f64, fy: f64| {
@@ -726,7 +785,10 @@ mod imp {
                     let empties: Vec<_> = EMPTY_POINTS.iter().map(|&(fx, fy)| px(fx, fy)).collect();
                     let hud = px(HUD_POINT.0, HUD_POINT.1);
                     seen = format!("method {}: empty parts {:?}, HUD box {:?}", overlay_method(), empties, hud);
-                    if !empties.iter().all(|&p| red(p)) {
+                    if (!empties.iter().all(|&p| red(p)) || red(hud)) && t < 70.0 {
+                        // Not drawn yet: WebView2 can take long to start on a busy
+                        // machine, so it's looked at again until it is.
+                    } else if !empties.iter().all(|&p| red(p)) {
                         result = Err(format!("the HUD window isn't see-through ({seen})"));
                         step = 9;
                     } else if red(hud) {
@@ -735,10 +797,11 @@ mod imp {
                     } else {
                         let (cx, cy) = at(0.5, 0.6);
                         click_at(x + cx, y + cy);
+                        clicked = t;
                         step = 3;
                     }
                 }
-                3 if t > 14.0 => {
+                3 if t > clicked + 2.0 => {
                     if let Some(e) = lp.entries.get("overlay-test-red") {
                         let c = clicks.clone();
                         let _ = e.webview.evaluate_script_with_callback("window.clicks||0", move |v| {
@@ -747,7 +810,7 @@ mod imp {
                     }
                     step = 4;
                 }
-                4 if t > 16.0 => {
+                4 if t > clicked + 4.0 => {
                     let n = clicks.load(Ordering::SeqCst);
                     result = if n > 0 { Ok(format!("{seen}; the click reached the window underneath")) } else { Err(format!("a click on the HUD window didn't reach the window underneath ({seen}; clicks {n})")) };
                     step = 9;
@@ -756,7 +819,7 @@ mod imp {
                     lp.close_all();
                     *flow = ControlFlow::Exit;
                 }
-                _ if t > 60.0 => {
+                _ if t > 90.0 => {
                     lp.close_all();
                     *flow = ControlFlow::Exit;
                 }
@@ -787,7 +850,7 @@ mod imp {
         // No Windows title bar: the page draws its own window buttons.
         api.on_shown();
         lp.ids.insert(window.id(), MAIN.into());
-        lp.entries.insert(MAIN.into(), Entry { window, webview, spec, hidden: false });
+        lp.entries.insert(MAIN.into(), Entry { window, webview, spec, failed: Default::default(), hidden: false });
         lp.main = Some(MAIN.into());
         if let Some(h) = HOST.get() {
             h.open.lock().insert(MAIN.into());

@@ -608,7 +608,7 @@ impl ScreenGold {
         if self.available {
             let me = Arc::downgrade(self);
             let stop = self.stop.clone();
-            std::thread::Builder::new().name("lol-screen-gold".into()).spawn(move || run(me, stop)).expect("thread");
+            scc_core::guard::spawn("lol-screen-gold", self.log.clone(), move || run(me.clone(), stop.clone()));
         } else {
             self.st.lock().status = self.reason.clone();
             self.log.warn(format!("Screen gold off: {}", self.reason));

@@ -147,7 +147,7 @@ impl LookSync {
             woken: AtomicBool::new(false),
         });
         let w = Arc::downgrade(&me);
-        let _ = std::thread::Builder::new().name("rl-look".into()).spawn(move || run(w, engine, on_change, log));
+        scc_core::guard::spawn("rl-look", log.clone(), move || run(w.clone(), &*engine, &*on_change, &log));
         me
     }
 
@@ -181,7 +181,7 @@ impl LookSync {
     }
 }
 
-fn run(w: Weak<LookSync>, engine: Box<dyn Fn() -> Option<Arc<EngineLink>> + Send>, on_change: Box<dyn Fn() + Send>, log: Arc<Log>) {
+fn run(w: Weak<LookSync>, engine: &dyn Fn() -> Option<Arc<EngineLink>>, on_change: &dyn Fn(), log: &Log) {
     let mut failed = String::new();
     loop {
         let Some(me) = w.upgrade() else { return };

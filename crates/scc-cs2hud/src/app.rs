@@ -112,8 +112,9 @@ pub struct Cs2App {
     /// (map, round -> "left"/"right" that won it), noted as each round ends
     /// (so halftime side changes don't move past rounds).
     round_log: Mutex<(String, std::collections::BTreeMap<i64, String>)>,
-    /// The map whose end was counted in the series ("" until one ends).
-    counted: Mutex<String>,
+    /// The last game that ended, for the GFX Engine to save ("game_end",
+    /// see scc-gfxengine's gamelog.rs).
+    game_end: Mutex<Option<Value>>,
     pub director: Mutex<crate::director::Director>,
     /// When the camera was last moved by the auto observer.
     last_auto: Mutex<f64>,
@@ -126,6 +127,27 @@ fn obj(v: Value) -> Value {
         v
     } else {
         json!({})
+    }
+}
+
+/// A played map with its two sides turned round: its winner, its players and
+/// each of `pairs`.
+fn turn_round(map: &mut Value, pairs: &[(&str, &str)]) {
+    let Some(o) = map.as_object_mut() else { return };
+    for (a, b) in pairs {
+        let (l, r) = (o.get(*a).cloned().unwrap_or_default(), o.get(*b).cloned().unwrap_or_default());
+        o.insert((*a).into(), r);
+        o.insert((*b).into(), l);
+    }
+    let w = match o.get("winner").and_then(Value::as_str) {
+        Some("left") => "right",
+        Some("right") => "left",
+        _ => "",
+    };
+    o.insert("winner".into(), json!(w));
+    if let Some(p) = o.get("players").filter(|p| p.is_object()) {
+        let p = json!({"left": p["right"], "right": p["left"]});
+        o.insert("players".into(), p);
     }
 }
 
@@ -142,7 +164,7 @@ impl Cs2App {
             let _ = config.save();
         }
         let log = scc_core::log::get(config::FOLDER);
-        let players = scc_core::safefile::load_json(&data_dir.join("players.json")).filter(Value::is_object).unwrap_or(json!({}));
+        let players = scc_core::safefile::read_settings(&data_dir.join("players.json")).unwrap_or(json!({}));
         Arc::new_cyclic(|me: &Weak<Cs2App>| {
             let (c_load, c_save) = (config.clone(), config.clone());
             let (w_snap, w_apply) = (me.clone(), me.clone());
@@ -176,7 +198,7 @@ impl Cs2App {
                 radar_cache: Mutex::new(Default::default()),
                 hlae: Mutex::new(None),
                 round_log: Mutex::new(Default::default()),
-                counted: Mutex::new(String::new()),
+                game_end: Mutex::new(None),
                 director: Mutex::new(crate::director::Director::new()),
                 last_auto: Mutex::new(-100.0),
                 cams: scc_codhud::cams::Hub::new(log.clone()),
@@ -247,7 +269,6 @@ impl Cs2App {
         }
         if let Some(map) = fed.new_map {
             self.log.info(format!("Map: {}", map));
-            self.counted.lock().clear();
             self.on_new_map();
         }
         if !fed.new_players.is_empty() {
@@ -264,6 +285,32 @@ impl Cs2App {
             *sent = fields;
             drop(sent);
             self.engine.send_now();
+        }
+    }
+
+    /// Keeps the link to CS2's console up while CS2 runs, so the settings run
+    /// on every map and the auto observer works without a command typed first.
+    fn keep_console(w: &std::sync::Weak<Cs2App>) {
+        let mut waited = 0;
+        loop {
+            std::thread::sleep(Duration::from_millis(250));
+            let Some(a) = w.upgrade() else { return };
+            if a.stopped.load(Ordering::SeqCst) {
+                return;
+            }
+            waited += 1;
+            if waited < 12 {
+                continue;
+            }
+            waited = 0;
+            let playing = a.tracker.lock().age(monotonic()).map(|t| t < 10.0).unwrap_or(false);
+            if a.console.connected() || !(playing || a.cs2_running()) {
+                continue;
+            }
+            if a.console.open(a.netcon_port(&a.cfg())).is_ok() {
+                a.log.info("Connected to CS2's console");
+                a.on_new_map();
+            }
         }
     }
 
@@ -522,6 +569,11 @@ impl Cs2App {
                 f.insert(format!("{side}_p{n}_name"), json!(s(&p["name"])));
                 f.insert(format!("{side}_p{n}_kills"), json!(p["kills"].to_string()));
                 f.insert(format!("{side}_p{n}_deaths"), json!(p["deaths"].to_string()));
+                f.insert(format!("{side}_p{n}_assists"), json!(p["assists"].to_string()));
+                f.insert(format!("{side}_p{n}_steamid"), json!(s(&p["steamid"])));
+                for k in ["hs_pct", "mvps"] {
+                    f.insert(format!("{side}_p{n}_{k}"), json!(p[k].as_f64().map(|v| format!("{v:.0}")).unwrap_or_default()));
+                }
                 f.insert(format!("{side}_p{n}_adr"), json!(format!("{:.0}", p["adr"].as_f64().unwrap_or(0.0))));
             }
         }
@@ -541,7 +593,29 @@ impl Cs2App {
                                       {"id": "postgame", "name": "CS2 post-game stats", "path": "/scoreboard?post=1", "kind": "board", "backdrop": true}]});
         let ser = get(&cfg, "series");
         let series = json!({"left": {"score": int(get(ser, "left"), 0)}, "right": {"score": int(get(ser, "right"), 0)}, "best_of": int(get(ser, "best_of"), 3)});
-        json!({"fields": self.engine_fields(), "series": series, "hud": hud, "map_bans": self.veto_snapshot(&cfg)})
+        let mut out = json!({"fields": self.engine_fields(), "series": series, "hud": hud, "map_bans": self.veto_snapshot(&cfg)});
+        if let Some(end) = self.game_end.lock().clone() {
+            out["game_end"] = end;
+        }
+        out
+    }
+
+    /// The map that just ended, as the engine saves it. The same map counted
+    /// again (the sides swapped or the maps reset after it) is the same game.
+    fn note_game_end(&self, cfg: &Value, map: &str, l: i64, r: i64, winner: &str) {
+        let now = scc_core::util::now();
+        let mut end = self.game_end.lock();
+        let same = end.as_ref().filter(|e| {
+            let (a, b) = (e["score"]["left"].as_i64(), e["score"]["right"].as_i64());
+            s(&e["map"]) == map && (a, b).min((b, a)) == (Some(l), Some(r)).min((Some(r), Some(l))) && now - e["at"].as_f64().unwrap_or(0.0) < 1800.0
+        });
+        let (key, at) = match same {
+            Some(e) => (s(&e["key"]), e["at"].as_f64().unwrap_or(now)),
+            None => (format!("{map}-{}", now as i64), now),
+        };
+        *end = Some(json!({"key": key, "at": at, "map": map, "mode": "", "score": {"left": l, "right": r}, "winner": winner,
+                           "teams": {"left": s(get(get(cfg, "left"), "name")), "right": s(get(get(cfg, "right"), "name"))},
+                           "fields": self.engine_fields()}));
     }
 
     // --- which CS2 team is which Global team -------------------------------------------
@@ -587,27 +661,34 @@ impl Cs2App {
     /// map into the maps played. Once per map.
     fn check_map_end(&self) {
         let m = self.live();
-        if s(&m["map"]["phase"]) != "gameover" || s(&m["status"]) != "live" {
+        if s(&m["status"]) != "live" {
+            return;
+        }
+        let phase = s(&m["map"]["phase"]);
+        if phase != "gameover" {
+            // (a new map, or the same one again, has begun)
+            let begun = phase == "warmup" || (phase == "live" && m["map"]["round"].as_i64().unwrap_or(0) <= 1);
+            if begun && !s(&self.config.key("map_counted")).is_empty() {
+                let _ = self.config.update(&json!({"map_counted": ""}));
+            }
             return;
         }
         let sides = self.sides(&m);
         let score = |w: &str| m["teams"][s(&sides[w]).as_str()]["score"].as_i64().unwrap_or(0);
         let (l, r) = (score("left"), score("right"));
-        let key = format!("{}:{}-{}", s(&m["map"]["name"]), l, r);
-        {
-            let mut c = self.counted.lock();
-            if *c == key || l == r {
-                return;
-            }
-            *c = key;
+        // (the higher score first: the same end whichever team is on the left)
+        let key = format!("{}:{}-{}", s(&m["map"]["name"]), l.max(r), l.min(r));
+        if l == r || s(&self.config.key("map_counted")) == key {
+            return;
         }
         let winner = if l > r { "left" } else { "right" };
         let cfg = self.cfg();
+        self.note_game_end(&cfg, &s(&m["map"]["name"]), l, r, winner);
         let mut maps = get(&cfg, "maps_played").as_array().cloned().unwrap_or_default();
         maps.push(json!({"map": s(&m["map"]["name"]), "left": l, "right": r, "winner": winner,
                          "left_name": s(get(get(&cfg, "left"), "name")), "right_name": s(get(get(&cfg, "right"), "name")),
                          "players": self.postgame_players(&m, &sides)}));
-        let mut ch = json!({"maps_played": maps});
+        let mut ch = json!({"maps_played": maps, "map_counted": key});
         let ser = get(&cfg, "series");
         if truthy(get(ser, "auto")) {
             let now = int(get(ser, winner), 0) + 1;
@@ -620,6 +701,36 @@ impl Cs2App {
             self.log.warn(format!("Couldn't save the map result: {e}"));
         }
         self.engine.send_now();
+    }
+
+    /// The Swap sides button: which CS2 team is Global's left one, turned
+    /// round. On the end screen, the map just counted was the other team's.
+    pub fn swap_by_hand(&self) -> std::io::Result<()> {
+        let m = self.live();
+        let cfg = self.cfg();
+        let mut ch = json!({"sides": {"swap": !truthy(get(get(&cfg, "sides"), "swap"))}});
+        let mut maps = get(&cfg, "maps_played").as_array().cloned().unwrap_or_default();
+        let mut turned = None;
+        let over = s(&m["status"]) == "live" && s(&m["map"]["phase"]) == "gameover" && !s(get(&cfg, "map_counted")).is_empty();
+        if let Some(last) = maps.last_mut().filter(|l| over && l["map"] == m["map"]["name"]) {
+            let was = s(&last["winner"]);
+            // (the scores and players change teams; the teams' names stay)
+            turn_round(last, &[("left", "right")]);
+            let now = s(&last["winner"]);
+            let ser = get(&cfg, "series");
+            if truthy(get(ser, "auto")) && SIDES.contains(&was.as_str()) {
+                ch["series"] = json!({was.as_str(): (int(get(ser, &was), 0) - 1).max(0), now.as_str(): int(get(ser, &now), 0) + 1});
+            }
+            turned = Some((last["left"].as_i64().unwrap_or(0), last["right"].as_i64().unwrap_or(0), now));
+            ch["maps_played"] = Value::Array(maps);
+        }
+        self.config.update(&ch)?;
+        if let Some((l, r, winner)) = turned {
+            // (the GFX Engine's saved game is put right too)
+            self.note_game_end(&self.cfg(), &s(&m["map"]["name"]), l, r, &winner);
+        }
+        self.log.info("Sides swapped by hand");
+        Ok(())
     }
 
     /// The players' post-game lines: `{left: [...], right: [...]}`, best first.
@@ -1096,13 +1207,14 @@ impl Cs2App {
         let host = scc_core::window::host().ok_or("The HUD over the game needs the SCC Broadcast Engine window (it isn't running with one)")?;
         let cfg = self.cfg();
         let mons = host.monitors();
-        let i = int(get(get(&cfg, "overlay_window"), "screen"), 0).max(0) as usize;
-        let rect = mons.get(i).or(mons.first()).copied();
+        let i = int(get(get(&cfg, "overlay_window"), "screen"), 0).max(0) ;
+        let rect = mons.get(i as usize).or(mons.first()).copied();
         host.open(scc_core::window::WindowSpec {
             id: OVERLAY_ID.into(),
             title: "SCC CS2 HUD - on top of the game".into(),
             url: format!("http://127.0.0.1:{}/overlay?window=1", self.port(&cfg)),
             rect,
+            screen: Some(i),
             size: (1920, 1080),
             overlay: true,
             click_through: true,
@@ -1163,13 +1275,51 @@ impl Cs2App {
         if done.is_empty() {
             return Err("The engine's Global configuration has no teams yet".into());
         }
-        if new_teams {
+        // The same two teams the other way round: a swap, not new teams.
+        let name = |v: &Value, side: &str| s(get(get(v, side), "name")).to_lowercase();
+        let (l, r) = (name(&cfg, "left"), name(&cfg, "right"));
+        let swapped = new_teams && !l.is_empty() && !r.is_empty() && name(g, "left") == r && name(g, "right") == l;
+        if swapped {
+            self.global_swapped(&cfg, &mut changes);
+        } else if new_teams {
             changes.insert("sides".into(), json!({"left": [], "right": [], "swap": false}));
             changes.insert("maps_played".into(), json!([]));
+            changes.insert("map_counted".into(), json!(""));
         }
+        let live = self.live();
+        let was = s(&self.sides(&live)["left"]);
         self.config.update(&Value::Object(changes)).map_err(|e| e.to_string())?;
+        if swapped && s(&live["status"]) == "live" && s(&self.sides(&live)["left"]) == was {
+            // (no lineups and no team names to go by: the teams still change screen sides)
+            let swap = truthy(get(get(&self.cfg(), "sides"), "swap"));
+            self.config.update(&json!({"sides": {"swap": !swap}})).map_err(|e| e.to_string())?;
+        }
         self.changes.bump();
         Ok(done.join(", "))
+    }
+
+    /// Global's two teams changed sides: everything kept per side goes with them.
+    fn global_swapped(&self, cfg: &Value, changes: &mut Map<String, Value>) {
+        let sc = get(cfg, "sides");
+        changes.insert("sides".into(), json!({"left": get(sc, "right"), "right": get(sc, "left")}));
+        let mut maps = get(cfg, "maps_played").as_array().cloned().unwrap_or_default();
+        for m in &mut maps {
+            turn_round(m, &[("left", "right"), ("left_name", "right_name")]);
+        }
+        changes.insert("maps_played".into(), Value::Array(maps));
+        let team_a = if s(get(get(cfg, "map_bans"), "team_a")) == "right" { "left" } else { "right" };
+        changes.insert("map_bans".into(), json!({"team_a": team_a}));
+        let ser = get(cfg, "series");
+        let new = changes.entry("series").or_insert_with(|| json!({}));
+        for (side, other) in [("left", "right"), ("right", "left")] {
+            if new.get(side).is_none() {
+                new[side] = json!(int(get(ser, other), 0)); // (Global has no score: ours goes with the team)
+            }
+        }
+        for w in self.round_log.lock().1.values_mut() {
+            *w = if w == "left" { "right".into() } else { "left".into() };
+        }
+        self.log.info("The teams changed sides in Global: the lineups, maps and round history go with them");
     }
 
     // --- what the pages see ---------------------------------------------------------
@@ -1286,6 +1436,8 @@ impl Cs2App {
             2.0,
         ));
         self.start_hlae_bridge();
+        let w = Arc::downgrade(self);
+        scc_core::guard::spawn("cs2-console-link", self.log.clone(), move || Cs2App::keep_console(&w));
         // (files installed before: kept up to date with this port and token)
         let cfg = self.cfg();
         if let Some(cs2) = self.cs2_dir(&cfg, steam::steam_dir().as_deref()) {
@@ -1566,9 +1718,7 @@ impl Cs2App {
                 "/api/sides" => {
                     match s(get(&body, "do")).as_str() {
                         "swap" => {
-                            let now = truthy(get(get(&self.cfg(), "sides"), "swap"));
-                            self.config.update(&json!({"sides": {"swap": !now}})).map_err(|e| e.to_string())?;
-                            self.log.info("Sides swapped by hand");
+                            self.swap_by_hand().map_err(|e| e.to_string())?;
                         }
                         "capture" => {
                             if !self.capture_lineups(true) {
@@ -1604,8 +1754,7 @@ impl Cs2App {
                     let on = body.get("on").map(truthy);
                     match s(get(&body, "action")).as_str() {
                         "swap_sides" => {
-                            let now = truthy(get(get(&self.cfg(), "sides"), "swap"));
-                            self.config.update(&json!({"sides": {"swap": !now}})).map_err(|e| e.to_string())?;
+                            self.swap_by_hand().map_err(|e| e.to_string())?;
                             self.changes.bump();
                             self.engine.send_now();
                         }
@@ -1742,7 +1891,6 @@ impl Cs2App {
                     let mut ch = json!({"series": c});
                     if truthy(get(&body, "reset_maps")) {
                         ch["maps_played"] = json!([]);
-                        self.counted.lock().clear();
                     }
                     self.config.update(&ch).map_err(|e| e.to_string())?;
                     self.changes.bump();
@@ -1834,5 +1982,34 @@ impl scc_core::part::PartApp for Part {
     }
     fn perf(&self) -> Value {
         perf::report(Some("cs2"), false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_map_that_ends_goes_to_the_engine() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = Cs2App::new(config::open(&dir.path().join("config.json")), dir.path().to_path_buf(), config::web_dir());
+        let mut g = crate::gsi::tests::sample();
+        app.feed(&g, monotonic());
+        assert!(app.engine_snapshot().get("game_end").is_none());
+        g["map"]["phase"] = json!("gameover");
+        g["map"]["team_ct"]["score"] = json!(13);
+        app.feed(&g, monotonic());
+        let end = app.engine_snapshot()["game_end"].clone();
+        assert_eq!(end["map"], "de_mirage");
+        let win = s(&end["winner"]);
+        assert_eq!(end["score"][win.as_str()], 13);
+        assert!(end["fields"].as_object().unwrap().iter().any(|(k, v)| k.ends_with("_steamid") && v == "76561198000000002"));
+        app.feed(&g, monotonic());
+        assert_eq!(app.engine_snapshot()["game_end"]["key"], end["key"]); // (one game)
+        // Swap sides on the end screen: the same game, won by the other team.
+        app.swap_by_hand().unwrap();
+        let after = app.engine_snapshot()["game_end"].clone();
+        assert_eq!((&after["key"], &after["score"]["left"], &after["score"]["right"]), (&end["key"], &end["score"]["right"], &end["score"]["left"]));
+        assert_ne!(after["winner"], end["winner"]);
     }
 }
