@@ -29,8 +29,15 @@ fn network_settings() {
     assert!(network::add_other(&s, &json!("10.0.0.0/8")).is_err());
 
     // check another PC says what's wrong
+    // (the sports' ports are only there on a PC that shows them)
+    std::env::set_var("SCCBE_SPORTS", "0");
+    let r = network::check("127.0.0.1").unwrap();
+    assert_eq!(r["results"].as_array().unwrap().len(), network::PORTS.iter().filter(|p| !(8804..=8809).contains(&p.0)).count());
+    assert!(!network::ports_text().contains("8804"));
+    std::env::set_var("SCCBE_SPORTS", "1");
     let r = network::check("127.0.0.1").unwrap();
     assert_eq!(r["results"].as_array().unwrap().len(), network::PORTS.len());
+    assert!(network::ports_text().contains("8804"));
     assert!(["ok", "not_running", "partly", "blocked"].contains(&r["verdict"].as_str().unwrap()));
     assert!(!r["summary"].as_str().unwrap().is_empty());
     assert!(network::check("10.230.2.0/24").is_err());

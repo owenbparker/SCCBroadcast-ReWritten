@@ -3141,6 +3141,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "scc-sports"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "parking_lot",
+ "scc-core",
+ "scc-shared",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "scc-valhud"
 version = "0.1.0"
 dependencies = [
@@ -3222,6 +3235,7 @@ dependencies = [
  "scc-rlhud",
  "scc-shared",
  "scc-smashhud",
+ "scc-sports",
  "scc-valhud",
  "serde_json",
  "sha2 0.10.9",

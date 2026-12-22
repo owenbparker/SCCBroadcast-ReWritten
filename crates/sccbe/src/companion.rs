@@ -85,15 +85,17 @@ pub struct Ctl {
     pub kind: &'static str,
     pub read: Option<Read>,
     pub act: Do,
+    /// The button's text, with {variable} for this HUD's own (below); "" to use the label.
+    pub text: String,
 }
 
 fn ctl(id: &str, label: &str, read: impl Fn(&Value) -> bool + Send + Sync + 'static, act: impl Fn(bool, &Value) -> Vec<(String, Value)> + Send + Sync + 'static) -> Ctl {
-    Ctl { id: id.into(), label: label.into(), kind: "toggle", read: Some(Box::new(read)), act: Box::new(act) }
+    Ctl { id: id.into(), label: label.into(), kind: "toggle", read: Some(Box::new(read)), act: Box::new(act), text: String::new() }
 }
 
 fn command(id: &str, label: &str, path: &str, body: Value) -> Ctl {
     let path = path.to_string();
-    Ctl { id: id.into(), label: label.into(), kind: "command", read: None, act: Box::new(move |_, _| vec![(path.clone(), body.clone())]) }
+    Ctl { id: id.into(), label: label.into(), kind: "command", read: None, act: Box::new(move |_, _| vec![(path.clone(), body.clone())]), text: String::new() }
 }
 
 /// A toggle that is a config setting, sent as a nested /api/config change.
@@ -152,6 +154,23 @@ fn demo(read: &'static str, mode: bool) -> Ctl {
         });
     }
     ctl("demo", "Demo match", move |st| gb(st, read), |want, _| post1("/api/demo", json!({"on": want})))
+}
+
+/// A sport's controls: its own list (scc-sports), a whole game from the buttons.
+fn sport(def: &'static scc_sports::Def) -> Vec<Ctl> {
+    (def.buttons)()
+        .into_iter()
+        .map(|b| {
+            let (path, body, off) = (b.path.to_string(), b.body, b.off);
+            let kind = if off.is_some() { "toggle" } else { "command" };
+            let act = move |want: bool, _: &Value| {
+                let body = off.as_ref().filter(|_| !want).unwrap_or(&body);
+                vec![(path.clone(), body.clone())]
+            };
+            let read = b.lit.map(|(at, is)| -> Read { Box::new(move |st| get_path(st, &at) == Some(&is)) });
+            Ctl { id: b.id, label: b.label, kind, read, act: Box::new(act), text: b.text }
+        })
+        .collect()
 }
 
 /// Each game HUD's controls (League has its own Companion API).
@@ -253,6 +272,7 @@ pub fn games() -> &'static Vec<(&'static str, Vec<Ctl>)> {
                 kind: "command",
                 read: Some(Box::new(move |st| gi(st, "config.overlay.style") == n)),
                 act: Box::new(move |_, _| post1("/api/config", json!({"overlay": {"style": n}}))),
+                text: String::new(),
             });
         }
         ow.push(cfg("logos", "Overlay: logos", "overlay.logos"));
@@ -276,6 +296,7 @@ pub fn games() -> &'static Vec<(&'static str, Vec<Ctl>)> {
                         body[side] = json!((gi(st, &format!("game.{}", side)) + if way == "up" { 1 } else { -1 }).max(0));
                         vec![("/api/rounds".into(), body)]
                     }),
+                    text: String::new(),
                 });
             }
         }
@@ -299,6 +320,9 @@ pub fn games() -> &'static Vec<(&'static str, Vec<Ctl>)> {
             ));
         }
         vec![("val", val), ("cod", cod), ("rl", rl), ("smash", smash), ("ow", ow), ("r6", r6), ("eafc", eafc)]
+            .into_iter()
+            .chain(scc_sports::ALL.iter().map(|d| (d.key, sport(d))))
+            .collect()
     })
 }
 
@@ -310,7 +334,7 @@ fn game_ctls(key: &str) -> &'static [Ctl] {
 /// (name, label, path, shown as m:ss)
 pub type GameVar = (&'static str, &'static str, &'static str, bool);
 
-pub const GAME_VARS: [(&str, &[GameVar]); 7] = [
+const GAME_VARS: [(&str, &[GameVar]); 7] = [
     ("val", &[("map", "Map", "fields.MAP", false), ("round", "Round", "fields.ROUND", false), ("phase", "Phase", "fields.PHASE", false),
               ("timer", "Round timer", "fields.TIMER", false), ("score_left", "Left team's rounds", "fields.SCORE LEFT", false),
               ("score_right", "Right team's rounds", "fields.SCORE RIGHT", false), ("side_left", "Left team's side (ATK/DEF)", "fields.SIDE LEFT", false),
@@ -331,6 +355,15 @@ pub const GAME_VARS: [(&str, &[GameVar]); 7] = [
     ("ow", &[("map_no", "Map number", "overlay.map_no", false), ("map", "Map", "overlay.map", false),
              ("score_left", "Left team's maps", "overlay.left.score", false), ("score_right", "Right team's maps", "overlay.right.score", false)]),
 ];
+
+/// Every part's variables, the sports' too.
+fn game_vars() -> &'static Vec<(&'static str, Vec<GameVar>)> {
+    static V: OnceLock<Vec<(&'static str, Vec<GameVar>)>> = OnceLock::new();
+    V.get_or_init(|| {
+        let sports = scc_sports::ALL.iter().map(|d| (d.key, d.vars.iter().map(|&(name, label, path)| (name, label, path, false)).collect()));
+        GAME_VARS.iter().map(|(k, v)| (*k, v.to_vec())).chain(sports).collect()
+    })
+}
 
 pub const ROS_COMMANDS: [(&str, &str); 4] = [
     ("next", "Run of show: next segment"),
@@ -375,6 +408,8 @@ fn variables_table() -> Map<String, Value> {
 }
 
 pub const GAME_TTL: f64 = 0.6;
+/// (a sport's clock is on its button)
+pub const SPORT_TTL: f64 = 0.15;
 pub const TTL: f64 = 0.15;
 
 /// A game HUD's last state: (when, its state, why it couldn't be read).
@@ -422,7 +457,7 @@ impl Companion {
         let now = scc_core::util::monotonic();
         if !fresh {
             if let Some((t, st, _)) = self.games.lock().get(part.key) {
-                if now - t < GAME_TTL {
+                if now - t < if part.kind == "sport" { SPORT_TTL } else { GAME_TTL } {
                     return st.clone();
                 }
             }
@@ -502,8 +537,8 @@ impl Companion {
         add(&mut controls, "ros.auto".into(), "Run of show", "Run of show: follow the Schedule (auto)", "toggle", json!(truthy(&ros["auto"])));
 
         // The game HUDs and Multistream.
-        for part in parts::all() {
-            if part.kind != "game" && part.key != "stream" {
+        for part in parts::shown() {
+            if !part.is_hud() && part.key != "stream" {
                 continue;
             }
             let status = part.status();
@@ -575,9 +610,13 @@ impl Companion {
                         _ => Value::Null,
                     };
                     add(&mut controls, format!("{}.{}", part.key, c.id), group, &c.label, c.kind, on);
+                    if !c.text.is_empty() {
+                        // ({clock} -> {bball_clock}: the variable's whole name)
+                        controls[&format!("{}.{}", part.key, c.id)]["text"] = json!(c.text.replace('{', &format!("{{{}_", part.key)));
+                    }
                 }
-                for (key, table) in GAME_VARS {
-                    if key != part.key {
+                for (key, table) in game_vars() {
+                    if *key != part.key {
                         continue;
                     }
                     for (name, _, path, mm) in table.iter() {
@@ -596,8 +635,8 @@ impl Companion {
         let bs = parts::by_key("builder").map(|p| p.status()).unwrap_or("off");
         controls.insert("part.builder".into(), json!({"label": "HUD Builder: running (switch on / off)", "group": "Parts", "kind": "toggle",
             "on": bs == "on" || bs == "starting"}));
-        let plist: Vec<Value> = parts::all().iter().map(|p| json!({"key": p.key, "title": p.title, "status": p.status()})).collect();
-        for p in parts::all() {
+        let plist: Vec<Value> = parts::shown().map(|p| json!({"key": p.key, "title": p.title, "status": p.status()})).collect();
+        for p in parts::shown() {
             variables.insert(format!("part_{}", p.key), json!(p.status()));
         }
         let names = variable_names(&variables);
@@ -882,7 +921,10 @@ impl Companion {
 
 fn variable_names(variables: &Map<String, Value>) -> Map<String, Value> {
     let mut names = variables_table();
-    for (key, table) in GAME_VARS {
+    for (key, table) in game_vars() {
+        if !parts::shown().any(|p| p.key == *key) {
+            continue;
+        }
         let title = parts::by_key(key).map(|p| p.title).unwrap_or(key);
         for (name, label, _, _) in table.iter() {
             names.insert(format!("{}_{}", key, name), json!(format!("{}: {}", title, label)));
@@ -904,6 +946,16 @@ fn variable_names(variables: &Map<String, Value>) -> Map<String, Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sports_switch_goes_both_ways_and_lights() {
+        let clock = &game_ctls("hockey")[0];
+        assert_eq!((clock.id.as_str(), clock.kind), ("clock", "toggle"));
+        assert_eq!((clock.act)(true, &json!({}))[0].1, json!({"do": "clock", "mode": "start"}));
+        assert_eq!((clock.act)(false, &json!({}))[0].1, json!({"do": "clock", "mode": "stop"}));
+        assert!((clock.read.as_ref().unwrap())(&json!({"game": {"running": true}})));
+        assert_eq!(game_vars().iter().filter(|(k, _)| scc_sports::by_key(k).is_some()).count(), scc_sports::ALL.len());
+    }
 
     #[test]
     fn paths_and_times() {

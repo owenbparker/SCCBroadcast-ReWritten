@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCC Broadcast Engine</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="bg" class="bg solid"><video id="bg-video" muted loop playsinline preload="none"></video></div>
+
+<header class="bar glass" id="bar">
+  <a class="brand" href="#home"><img src="assets/logo.png" alt=""><span>SCC Broadcast Engine</span><em class="vtag" id="vtag" hidden></em></a>
+  <nav id="nav">
+    <a class="t" data-go="home" href="#home"><i data-i="home"></i>Home</a>
+    <a class="t" data-go="engine/control" href="#engine/control"><i data-i="live"></i>Control</a>
+    <a class="t" data-go="engine/cameras" href="#engine/cameras"><i data-i="cams"></i>Cameras</a>
+    <a class="t" data-go="stream" href="#stream"><i data-i="stream"></i>Stream<span class="d" id="d-stream"></span></a>
+    <button class="t" data-menu="games"><i data-i="games"></i>Esports<span class="d" id="d-games"></span><span class="dd">▾</span></button>
+    <button class="t" data-menu="sports" hidden><i data-i="sports"></i>Sports<span class="d" id="d-sports"></span><span class="dd">▾</span></button>
+    <button class="t" data-menu="build"><i data-i="composer"></i>Build<span class="dd">▾</span></button>
+    <button class="t" data-menu="event"><i data-i="global"></i>Event<span class="dd">▾</span></button>
+    <button class="t" data-menu="system"><i data-i="outputs"></i>System<span class="dd">▾</span></button>
+  </nav>
+  <div class="right">
+    <button class="chip ws tnchip" id="chip-tn" data-menu="tn" title="Tournaments: each one keeps its own brackets, standings, schedule and logo" hidden><span class="tnpic"></span><b></b><span class="dd">▾</span></button>
+    <button class="chip ws" id="chip-ws" data-menu="ws" title="Workspaces" hidden><span class="wspic"></span><b></b><span class="dd">▾</span></button>
+    <span class="chip" id="chip-engine" title="The GFX Engine this PC uses"><span class="dot"></span><span>Engine</span><b>…</b></span>
+    <span class="chip" id="chip-match" hidden><i data-i="global" class="sm"></i><b></b></span>
+    <a class="chip update" id="chip-update" href="#settings/updates" hidden></a>
+    <a class="chip icon" id="chip-settings" data-go="settings" href="#settings" title="Settings"><i data-i="settings"></i></a>
+  </div>
+</header>
+
+<!-- The window's own buttons (no Windows title bar; sccbe/winframe.py). Shown only in the app window. -->
+<div class="wincaps glass" id="wincaps" hidden>
+  <button class="wb" data-w="min" title="Minimise"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
+  <button class="wb" data-w="max" title="Maximise"><svg viewBox="0 0 10 10" class="mx"><rect x=".5" y=".5" width="9" height="9" rx="1.5"/></svg><svg viewBox="0 0 10 10" class="rs"><rect x=".5" y="2.5" width="7" height="7" rx="1.2"/><path d="M2.5 2.5V1.7c0-.66.54-1.2 1.2-1.2h4.6c.66 0 1.2.54 1.2 1.2v4.6c0 .66-.54 1.2-1.2 1.2H7.5"/></svg></button>
+  <button class="wb x" data-w="close" title="Close"><svg viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>
+</div>
+<div id="wedges" hidden><i data-e="n"></i><i data-e="s"></i><i data-e="e"></i><i data-e="w"></i><i data-e="ne"></i><i data-e="nw"></i><i data-e="se"></i><i data-e="sw"></i></div>
+
+<div class="menu glass" id="menu-games" hidden></div>
+<div class="menu glass" id="menu-sports" hidden></div>
+<div class="menu glass" id="menu-build" hidden>
+  <div class="hd">Build</div>
+  <a class="mi" href="#engine/composer"><i data-i="composer"></i>Composer<span class="st">graphics</span></a>
+  <a class="mi" href="#builder"><i data-i="builder"></i>HUD Builder<span class="st" id="st-builder"></span></a>
+  <a class="mi" href="#engine/assets"><i data-i="assets"></i>Assets</a>
+  <a class="mi" href="#engine/transitions"><i data-i="transitions"></i>Transitions</a>
+</div>
+<div class="menu glass" id="menu-event" hidden>
+  <div class="hd">Event</div>
+  <a class="mi" href="#engine/global"><i data-i="global"></i>Global<span class="st">teams, scores, casters</span></a>
+  <a class="mi" href="#engine/teams"><i data-i="teams"></i>Teams</a>
+  <a class="mi" href="#engine/tournament"><i data-i="bracket"></i>Tournament</a>
+  <a class="mi" href="#engine/schedule"><i data-i="schedule"></i>Schedule</a>
+  <a class="mi" href="#ros"><i data-i="log"></i>Run of show<span class="st">templates per game</span></a>
+</div>
+<div class="menu glass" id="menu-system" hidden>
+  <div class="hd">System</div>
+  <a class="mi" href="#engine/outputs"><i data-i="outputs"></i>Outputs &amp; Network<span class="st">OBS links</span></a>
+  <a class="mi" href="#engine/data"><i data-i="data"></i>Data sources</a>
+  <a class="mi" href="#engine/appearance"><i data-i="appearance"></i>Engine appearance</a>
+  <a class="mi" href="#settings"><i data-i="settings"></i>Settings<span class="st">this PC</span></a>
+</div>
+<div class="menu glass" id="menu-ws" hidden></div>
+<div class="menu glass" id="menu-tn" hidden></div>
+<div class="colours glass" id="rb-colours" hidden></div>
+<div class="rb-modal" id="rb-modal" hidden><div class="box glass" id="rb-modal-box"></div></div>
+
+<main id="main">
+  <!-- Home -->
+  <section class="view" id="v-home" hidden>
+    <div class="home">
+      <div class="home-main">
+        <h1 id="greeting">Good evening.</h1>
+        <p class="lead">Pick tonight's game. Its HUD, readers and cams run next to the engine, all in this one app.</p>
+        <div class="games" id="home-games"></div>
+        <h3 class="also-h" id="home-sports-h" hidden>Sports</h3>
+        <div class="games" id="home-sports"></div>
+        <a class="gfxonly glass2" href="#engine/control">
+          <img src="assets/games/gfx.png" alt="">
+          <div><b>Graphics only</b><span>No game HUD: Control, Composer, Tournament, Standings, Schedule, Sponsors, Camera Control Room</span></div>
+          <span class="pills"><span>Bitfocus Companion</span><span>Outputs</span><span>.sccgfx import</span></span>
+        </a>
+        <h3 class="also-h">Also in this app</h3>
+        <div class="also">
+          <a class="glass2" href="#builder"><i data-i="builder"></i><b>HUD Builder</b><span>Design a HUD for any game</span></a>
+          <a class="glass2" href="#engine/tournament"><i data-i="bracket"></i><b>Tournament</b><span>Brackets, standings, schedule</span></a>
+          <a class="glass2" href="#engine/cameras"><i data-i="cams"></i><b>Camera Control Room</b><span>Every player cam in one place</span></a>
+          <a class="glass2" href="#stream"><i data-i="stream"></i><b>Multistream</b><span>OBS to 5 platforms</span></a>
+          <a class="glass2" href="#engine/outputs"><i data-i="outputs"></i><b>Outputs</b><span>Browser sources for OBS</span></a>
+        </div>
+      </div>
+      <aside class="home-side">
+        <div class="card glass2" id="card-match">
+          <h3><i data-i="global"></i>Tonight's match<a class="r" href="#engine/global">Edit in Event</a></h3>
+          <div class="match">
+            <div class="team" id="m-left"><div class="logo"></div><b></b></div>
+            <div class="score" id="m-score">– </div>
+            <div class="team" id="m-right"><div class="logo"></div><b></b></div>
+          </div>
+          <div class="li"><span>Event</span><span class="v" id="m-event">–</span></div>
+          <div class="li"><span>Format</span><span class="v" id="m-format">–</span></div>
+          <div class="li"><span>Workspace</span><span class="v" id="m-ws">–</span></div>
+        </div>
+        <div class="card glass2" id="card-air">
+          <h3><i data-i="outputs"></i>On air now<a class="r" href="#engine/control">Open Control</a></h3>
+          <div class="mons">
+            <div><div class="mon" id="mon-pvw"></div><small id="t-pvw">Preview</small></div>
+            <div><div class="mon" id="mon-pgm"></div><small id="t-pgm">Program</small></div>
+          </div>
+        </div>
+        <div class="card glass2">
+          <h3><i data-i="link"></i>On this PC<a class="r" href="#settings">Settings</a></h3>
+          <div id="home-parts"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- A part that isn't running -->
+  <section class="view" id="v-off" hidden>
+    <div class="offcard glass">
+      <img id="off-icon" alt="">
+      <h2 id="off-title"></h2>
+      <p id="off-text"></p>
+      <div class="row" id="off-actions"></div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="view" id="v-settings" hidden>
+    <div class="settings">
+      <h1>Settings</h1>
+      <div class="cols">
+        <div>
+          <div class="card glass2">
+            <h3>This PC's role</h3>
+            <p class="mut">What this PC does. It only changes which parts are switched on; you can change those one by one below.</p>
+            <div class="roles" id="roles"></div>
+          </div>
+          <div class="card glass2">
+            <h3>Parts on this PC</h3>
+            <p class="mut">Switched-on parts start with the app. Each keeps its usual port, so OBS links, Companion and cam links don't change.</p>
+            <div id="parts-list"></div>
+            <div class="part-set"><div class="nm"><b>Run game HUDs as separate programs</b><span>A HUD that crashes starts again by itself, and can't take the GFX Engine or the other HUDs down with it. Running HUDs restart when you change this.</span></div>
+              <button class="toggle" id="separate-huds" title="Run game HUDs as separate programs"></button></div>
+            <p class="mut small note" id="own-note">With this off, a game HUD can still run as its own program by itself: its “Own program” switch above. VALORANT's is on to start with (its screen reader would otherwise hold up the GFX Engine while it reads).</p>
+          </div>
+          <div class="card glass2" id="perf">
+            <h3>Performance</h3>
+            <p class="mut">Where this PC's CPU and memory go: the app, its HUD programs, the app window, OBS and vMix, the VALORANT reader's timings and the overlays' frame rates. Only measured while this is open or a recording runs.</p>
+            <div class="row"><button id="perf-watch">Watch live</button><button class="k" id="perf-record">Record 2 minutes</button><button id="perf-folder">Open folder</button></div>
+            <p class="mut small note" id="perf-status"></p>
+            <div id="perf-body" hidden>
+              <h4 class="net-h">Programs</h4>
+              <div id="perf-programs" class="perf-t"></div>
+              <h4 class="net-h">Held up (how late a 20 ms wait wakes, last minute)</h4>
+              <div id="perf-stalls" class="perf-t"></div>
+              <h4 class="net-h">VALORANT reader (last minute)</h4>
+              <div id="perf-timers" class="perf-t"></div>
+              <h4 class="net-h">Overlay pages</h4>
+              <div id="perf-pages" class="perf-t"></div>
+              <h4 class="net-h">Busiest threads</h4>
+              <div id="perf-threads" class="perf-t"></div>
+              <h4 class="net-h">Rust fast paths (capture, matching, text reading)</h4>
+              <div id="perf-native" class="perf-t"></div>
+            </div>
+          </div>
+          <div class="card glass2" id="network">
+            <h3>Network</h3>
+            <p class="mut">Connects SCC Broadcast Engine PCs on different networks (VLANs), e.g. 10.230.5.x and 10.230.2.x.</p>
+            <div class="li"><span>This PC</span><span class="v mono" id="net-me"></span></div>
+            <h4 class="net-h">Other networks and PCs</h4>
+            <p class="mut small">PCs are found by themselves only on this PC's own network. Add the other VLANs (or single PCs) here, and every part looks there too: HUDs finding the GFX Engine, the engine's list of engines, the observer PC, Send to another PC.</p>
+            <div id="net-others"></div>
+            <div class="row"><input id="net-add" placeholder="e.g. 10.230.2.0/24, 10.230.2.15 or HUD-PC-3" spellcheck="false" style="flex:1;min-width:0"><button id="net-add-go">Add</button></div>
+            <p class="mut small note" id="net-suggest"></p>
+            <h4 class="net-h">Can other PCs reach this one?</h4>
+            <div id="net-parts"></div>
+            <div class="row" id="net-fw-row" hidden><button id="net-fw-check">Check Windows Firewall</button><button class="k" id="net-fw-fix">Allow through Windows Firewall</button></div>
+            <p class="mut small note" id="net-fw"></p>
+            <h4 class="net-h">Check another PC</h4>
+            <div class="row"><input id="net-check" placeholder="The other PC's address, e.g. 10.230.2.15" spellcheck="false" style="flex:1;min-width:0"><button id="net-check-go">Check</button></div>
+            <div id="net-result"></div>
+            <p class="mut small note" id="net-ports"></p>
+          </div>
+        </div>
+        <div>
+          <div class="card glass2" id="card-controlpc">
+            <h3>Control PC</h3>
+            <p class="mut">With no GFX Engine on this PC, Control, Composer and Event open the Control PC's. Its engine needs "Let other PCs connect" on (Outputs &amp; Network).</p>
+            <div class="row"><input id="control-pc" placeholder="e.g. 192.168.2.40" spellcheck="false"><button id="save-control-pc">Save</button></div>
+            <div class="row"><input id="control-pc-key" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Its pairing code, if it asks (Outputs &amp; Network there)"><button id="save-control-pc-key">Save</button></div>
+            <p class="mut small note" id="control-pc-status"></p>
+          </div>
+          <div class="card glass2" id="card-browser">
+            <h3>Browser control</h3>
+            <p class="mut">Control this PC's game HUDs from a browser on another device (a laptop, tablet or phone on the network) with this PC's browser code.</p>
+            <div class="part-set"><div class="nm"><b>Let browsers control the HUDs</b><span>A browser needs the code below. Off: only this PC can change the HUDs.</span></div>
+              <button class="toggle" id="browser-on" title="Browser control"></button></div>
+            <div class="li"><span>Browser code</span><span class="v mono" id="browser-code" style="font-size:16px;letter-spacing:.12em;color:var(--text)">–</span></div>
+            <div class="li"><span>Open in the browser</span><span class="v mono" id="browser-urls">–</span></div>
+            <div class="row end"><button id="browser-copy">Copy address</button><button id="browser-renew" title="Every browser that has the old code is signed out">New code</button></div>
+            <p class="mut small note" id="browser-note"></p>
+          </div>
+          <div class="card glass2">
+            <h3>Appearance</h3>
+            <div class="li"><span>Background</span>
+              <span class="segbtns" id="bg-seg"><button data-bg="solid">Solid colour</button><button data-bg="loop">BG loop</button></span></div>
+            <div class="li"><span>Solid colour</span><input type="color" id="solid-colour"></div>
+            <div class="li"><span>Name on Home</span><input id="home-name" placeholder="SCC" maxlength="40"></div>
+            <p class="mut small note">Each part's own look (Studio Black, Graphite, Daylight, Liquid Glass) is still in its Appearance page.</p>
+          </div>
+          <div class="card glass2" id="updates">
+            <h3>Updates</h3>
+            <div class="li"><span>Channel</span><span class="segbtns" id="u-channel"><button data-ch="stable" title="Normal releases only (the latest release)">Stable</button><button data-ch="nightly" title="The newest build, test builds (pre-releases) included">Nightly</button></span></div>
+            <div class="li"><span>Version</span><span class="v" id="u-version"></span></div>
+            <div class="li"><span>Latest</span><span class="v" id="u-latest"></span></div>
+            <div class="row"><button id="u-check" class="u-check">Check now</button><button class="k" id="u-install" hidden>Install update</button><button id="u-back" hidden title="Put back the version you had before the last update"></button></div>
+            <p class="mut small note" id="u-channel-note"></p>
+            <p class="mut small note">One update for everything: the engine, every game HUD, HUD Builder and Multistream. Your graphics and settings stay.</p>
+          </div>
+          <div class="card glass2">
+            <h3>Folders</h3>
+            <div class="li"><span>Installed in</span><span class="v mono" id="f-app"></span></div>
+            <div class="li"><span>Your data</span><span class="v mono" id="f-data"></span></div>
+            <div class="row"><button id="open-data">Open data folder</button><button id="open-app">Open install folder</button></div>
+          </div>
+          <div class="card glass2">
+            <h3>Data from the old apps</h3>
+            <p class="mut small">Teams, workspaces and settings from the GFX Engine and game HUDs you had installed on their own (like C:\SCC GFX Engine) are brought in when the app starts. It only adds: nothing here is replaced, and the old folders aren't changed.</p>
+            <div id="imp-list" class="small"></div>
+            <div class="row"><input id="imp-folder" placeholder="Another folder (optional), e.g. D:\SCC GFX Engine" style="flex:1;min-width:0"><button id="imp-go">Import</button></div>
+            <p class="mut small" id="imp-result"></p>
+          </div>
+          <div class="card glass2">
+            <h3>Backups</h3>
+            <p class="mut small">A copy of your data folder is made before each update's first start and before every import, so nothing can be lost. The last 10 are kept. To put one back, close the app and copy its folders over the ones in your data folder.</p>
+            <div id="bk-list" class="small"></div>
+            <div class="row"><button id="open-backups">Open backups folder</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- First start -->
+  <section class="view" id="v-setup" hidden>
+    <div class="setup glass">
+      <img src="assets/logo.png" class="setup-logo" alt="">
+      <h1>Welcome to SCC Broadcast Engine</h1>
+      <p class="lead">What does this PC do? You can change it any time in Settings.</p>
+      <div class="roles big" id="setup-roles"></div>
+      <h3>Which games does it run?</h3>
+      <div class="gamepick" id="setup-games"></div>
+      <h3 id="setup-sports-h" hidden>Which sports?</h3>
+      <div class="gamepick" id="setup-sports"></div>
+      <div class="row" id="setup-controlpc" hidden>
+        <input id="setup-control-pc" placeholder="Control PC's address, e.g. 192.168.2.40 (you can add it later)" spellcheck="false">
+      </div>
+      <div class="row end"><button class="k big" id="setup-go">Start</button></div>
+    </div>
+  </section>
+
+  <!-- Run of show builder -->
+  <section class="view" id="v-ros" hidden>
+    <div class="rb">
+      <aside class="rb-left glass2"><h2>Run of show</h2><div class="sub">Templates per game</div><div id="rb-templates"></div>
+        <div class="rb-share"><button id="rb-import" title="Add templates from an .sccros file (or drop one on this page)">Import…</button><button id="rb-shareall" title="Save templates as a file, or send them to another PC">Export…</button></div>
+        <input type="file" id="rb-file" accept=".sccros,.json" multiple hidden></aside>
+      <div class="rb-mid glass2"><div class="rb-banner" id="rb-banner"></div><div id="rb-editor"></div></div>
+      <aside class="rb-right glass2" id="rb-tonight"></aside>
+    </div>
+  </section>
+
+  <aside class="ros-panel glass2" id="ros-panel" hidden></aside>
+  <div id="frames"></div>
+</main>
+
+<script src="app.js"></script>
+<script src="ros.js"></script>
+<script src="winframe.js"></script>
+</body>
+</html>
