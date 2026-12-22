@@ -39,6 +39,11 @@ function paintIcons(root = document) {
 // What each game's card shows (its own pages, as in its app today).
 const GAME_INFO = {
   bball: { short: "Basketball", text: "Scoring, clock and scorebug", tags: ["Bitfocus Companion", "Shot clock"] },
+  football: { short: "Football", text: "Scoring, downs and scorebug", tags: ["Bitfocus Companion", "Play clock"] },
+  soccer: { short: "Soccer", text: "Scoring, clock and scorebug", tags: ["Bitfocus Companion", "Shootout"] },
+  baseball: { short: "Baseball", text: "Count, bases and scorebug", tags: ["Bitfocus Companion", "Pitch count"] },
+  volley: { short: "Volleyball", text: "Points, sets and scorebug", tags: ["Bitfocus Companion", "Set point"] },
+  hockey: { short: "Hockey", text: "Scoring, penalties and scorebug", tags: ["Bitfocus Companion", "Power play"] },
   lol: { short: "League", tags: ["Live Game", "Champ Select", "Sponsors"] },
   val: { short: "VALORANT", tags: ["Live Game", "Agent Select", "Map Bans"] },
   cod: { short: "Call of Duty", tags: ["Live Game", "Webcams", "Post-game Stats"] },
@@ -116,7 +121,7 @@ function alertBox(msg) {
 const part = key => S && S.parts.find(p => p.key === key);
 const isHud = p => p.kind === "game" || p.kind === "sport";
 const partUrl = p => `http://127.0.0.1:${p.port}${p.entry}`;
-const iconSrc = p => p.icon.endsWith(".svg") && !["lol.svg", "valorant.svg", "basketball.svg"].includes(p.icon) ? "" : `assets/games/${p.icon}`;
+const iconSrc = p => p.icon.endsWith(".svg") && !["lol.svg", "valorant.svg", "basketball.svg", "football.svg", "soccer.svg", "baseball.svg", "volleyball.svg", "hockey.svg"].includes(p.icon) ? "" : `assets/games/${p.icon}`;
 function partIcon(p, cls = "") {
   const src = iconSrc(p);
   if (src) return `<img class="${cls}" src="${src}" alt="">`;

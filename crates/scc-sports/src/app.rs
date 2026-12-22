@@ -1,18 +1,18 @@
-//! Basketball's web server, its GFX Engine link and the saved game.
+//! A sport's web server, its GFX Engine link and the saved game.
 //!
 //! ```text
 //! /control            the operator page
 //! /overlay            the scorebug, 1920x1080, see-through (OBS / vMix browser source)
 //! GET  /api/state     the settings, teams and game (also /api/stream, as events)
-//! POST /api/action    one thing in the game (game::Game::act)
-//! POST /api/config    settings: rules, ruleset, show, timeout_stops_clock, left / right (the teams)
+//! POST /api/action    one thing in the game (each sport's Sport::act)
+//! POST /api/config    settings: rules, ruleset, show, options, left / right (the teams)
 //! ```
 //!
-//! The GFX Engine gets it as the "Basketball" table, so Composer graphics can
+//! The GFX Engine gets it as a table ("Basketball"), so Composer graphics can
 //! show the score, clock, fouls and so on too.
 
-use crate::config;
-use crate::game::{Game, Rules, State};
+use crate::defs::Def;
+use crate::sport::{fields, steady, AnyGame};
 use parking_lot::Mutex;
 use scc_core::http::{self, Req, Resp, Server};
 use scc_core::log::Log;
@@ -33,16 +33,32 @@ const SIDES: [&str; 2] = ["left", "right"];
 /// A running clock is saved this often (a crash loses at most this much of it).
 const SAVE_EVERY: f64 = 1.0;
 
+/// Until this long after the last thing done, a game without a running clock
+/// still counts as on (halftime, baseball): the app doesn't update itself.
+const QUIET_SECS: f64 = 1200.0;
+
+/// What the clock's thread has seen last.
+#[derive(Default)]
+struct Seen {
+    running: bool,
+    steady: Value,
+    fields: Map<String, Value>,
+    saved_at: f64,
+}
+
 pub struct App {
+    pub def: &'static Def,
     pub config: Arc<JsonStore>,
     pub engine: Arc<EngineLink>,
-    game: Mutex<Game>,
+    game: Mutex<Box<dyn AnyGame>>,
+    last_act: Mutex<Option<f64>>,
     log: Arc<Log>,
     data_dir: PathBuf,
-    web_dir: PathBuf,
+    /// This sport's own pages, then what they all share.
+    web: [PathBuf; 2],
     changes: Signal,
     /// The game as it was last written to game.json.
-    saved: Mutex<Option<State>>,
+    saved: Mutex<Option<Value>>,
     stopped: AtomicBool,
     server: Mutex<Option<(Server, String)>>,
     browser_watch: Mutex<Option<WatchStop>>,
@@ -52,25 +68,21 @@ fn text(v: &Value, max: usize) -> String {
     if truthy(v) { py_str(v).trim().chars().take(max).collect() } else { String::new() }
 }
 
-pub fn rules_of(cfg: &Value) -> Rules {
-    serde_json::from_value::<Rules>(cfg["rules"].clone()).unwrap_or_default().clean()
-}
-
 impl App {
-    pub fn new(config: JsonStore, data_dir: PathBuf, web_dir: PathBuf) -> Arc<App> {
+    pub fn new(def: &'static Def, config: JsonStore, data_dir: PathBuf, web: [PathBuf; 2]) -> Arc<App> {
         let config = Arc::new(config);
-        let log = scc_core::log::get(config::FOLDER);
+        let log = scc_core::log::get(def.folder);
         // (a game that was on when the app closed is still there, its clock stopped)
-        let saved = scc_core::safefile::read_json(&data_dir.join("game.json"), None).and_then(|v| serde_json::from_value::<State>(v).ok());
-        let game = Mutex::new(Game::new(saved.clone().unwrap_or_else(|| State::new(&rules_of(&config.get())))));
+        let saved = scc_core::safefile::read_json(&data_dir.join("game.json"), None);
+        let game = Mutex::new((def.game)(&config.key("rules"), saved.clone()));
         let app = Arc::new_cyclic(|me: &Weak<App>| {
             let (c_load, c_save) = (config.clone(), config.clone());
             let (w_snap, w_apply, w_swap) = (me.clone(), me.clone(), me.clone());
             let opts = Options {
-                source: "Basketball".into(),
-                game: "basketball".into(),
-                snapshot: Box::new(move || w_snap.upgrade().map(|a| a.engine_snapshot()).ok_or_else(|| "Basketball stopped".into())),
-                apply_global: Box::new(move |g, fetch| w_apply.upgrade().ok_or("Basketball stopped")?.apply_global(g, fetch)),
+                source: def.title.into(),
+                game: def.folder.into(),
+                snapshot: Box::new(move || w_snap.upgrade().map(|a| a.engine_snapshot()).ok_or_else(|| format!("{} stopped", def.title))),
+                apply_global: Box::new(move |g, fetch| w_apply.upgrade().ok_or_else(|| format!("{} stopped", def.title))?.apply_global(g, fetch)),
                 load: Box::new(move || c_load.key("gfx_engine")),
                 save: Box::new(move |d| {
                     let _ = c_save.update(&json!({"gfx_engine": d}));
@@ -85,12 +97,14 @@ impl App {
             }
             .log_to(log.clone());
             App {
+                def,
                 config: config.clone(),
                 engine: EngineLink::start(opts),
                 game,
+                last_act: Mutex::new(None),
                 log: log.clone(),
                 data_dir,
-                web_dir,
+                web,
                 changes: Signal::new(),
                 saved: Mutex::new(saved),
                 stopped: AtomicBool::new(false),
@@ -100,44 +114,50 @@ impl App {
         });
         let w = Arc::downgrade(&app);
         std::thread::Builder::new()
-            .name("basketball-clock".into())
+            .name(format!("{}-clock", def.folder))
             .spawn(move || {
-                let (mut shown, mut saved_at) = (String::new(), 0.0);
+                let mut seen = Seen::default();
                 loop {
                     std::thread::sleep(Duration::from_millis(50));
                     let Some(a) = w.upgrade() else { return };
                     if a.stopped.load(Ordering::SeqCst) {
                         return;
                     }
-                    a.tick(&mut shown, &mut saved_at);
+                    a.tick(&mut seen);
                 }
             })
             .expect("thread");
         app
     }
 
-    /// The end of a period, the engine's clock each second, and the saved game.
-    fn tick(&self, shown: &mut String, saved_at: &mut f64) {
+    /// A running clock: the pages hear when something else changes with it (a
+    /// period or a penalty ends), the engine each second, and the game is saved.
+    fn tick(&self, seen: &mut Seen) {
         let now = monotonic();
-        let (over, running) = {
-            let mut g = self.game.lock();
-            (g.expired(now), g.running(now))
+        let v = {
+            let g = self.game.lock();
+            // (once more after it stopped: that's a change too)
+            if !g.running(now) && !seen.running {
+                return;
+            }
+            g.view(&self.config.key("rules"), now)
         };
-        if over {
+        let running = truthy(&v["running"]);
+        if seen.running && !running && v["timers"]["clock"]["ms"] == 0 {
             self.log.info("The clock ran out");
+        }
+        seen.running = running;
+        let (steady, fields) = (steady(&v), fields(&v));
+        if seen.steady != steady {
+            seen.steady = steady;
             self.changed();
         }
-        if !running {
-            return;
-        }
-        let v = self.game.lock().view(&Rules::default(), now);
-        let clock = format!("{} {}", v["clock_ms"].as_i64().unwrap_or(0) / 1000, v["shot"]);
-        if clock != *shown {
-            *shown = clock;
+        if seen.fields != fields {
+            seen.fields = fields;
             self.engine.send_now();
         }
-        if now - *saved_at >= SAVE_EVERY {
-            *saved_at = now;
+        if now - seen.saved_at >= SAVE_EVERY {
+            seen.saved_at = now;
             self.save();
         }
     }
@@ -149,8 +169,7 @@ impl App {
         if saved.as_ref() == Some(&st) {
             return;
         }
-        let v = serde_json::to_value(&st).expect("a game is JSON");
-        match scc_core::safefile::write_json(&self.data_dir.join("game.json"), &v, false, Some(1)) {
+        match scc_core::safefile::write_json(&self.data_dir.join("game.json"), &st, false, Some(1)) {
             Ok(()) => *saved = Some(st),
             Err(e) => {
                 self.log.log_once("save", format!("Couldn't save the game: {}", e), "error", 30.0);
@@ -166,8 +185,9 @@ impl App {
 
     pub fn act(&self, body: &Value) -> Result<(), String> {
         let cfg = self.config.get();
-        let stops = truthy(&cfg["timeout_stops_clock"]);
-        let done = self.game.lock().act(body, &rules_of(&cfg), stops, monotonic())?;
+        let now = monotonic();
+        let done = self.game.lock().act(body, &cfg["rules"], &cfg["options"], now)?;
+        *self.last_act.lock() = Some(now);
         self.log.info(done);
         self.changed();
         Ok(())
@@ -192,21 +212,21 @@ impl App {
     fn set_config(&self, body: &Value) -> Result<(), String> {
         let mut change = Map::new();
         if let Some(id) = body.get("ruleset") {
-            let p = config::presets().into_iter().find(|(k, _, _)| id == k).ok_or("No such rules")?;
+            let p = (self.def.presets)().into_iter().find(|(k, _, _)| id == k).ok_or("No such rules")?;
             change.insert("ruleset".into(), json!(p.0));
-            change.insert("rules".into(), serde_json::to_value(p.2).expect("rules"));
+            change.insert("rules".into(), p.2);
         }
         if let Some(r) = body.get("rules") {
             let mut all = self.config.key("rules");
             scc_core::store::merge_into(&mut all, r, &[]);
-            let clean = serde_json::from_value::<Rules>(all).map_err(|e| format!("Those rules can't be used: {}", e))?.clean();
-            change.insert("rules".into(), serde_json::to_value(clean).expect("rules"));
+            change.insert("rules".into(), (self.def.clean)(all)?);
             change.insert("ruleset".into(), json!("custom"));
         }
-        if let Some(show) = body.get("show").and_then(Value::as_object) {
-            let known = config::defaults()["show"].clone();
-            let on: Map<String, Value> = show.iter().filter(|(k, _)| known.get(k).is_some()).map(|(k, v)| (k.clone(), json!(truthy(v)))).collect();
-            change.insert("show".into(), Value::Object(on));
+        for (key, known) in [("show", self.def.show), ("options", self.def.options)] {
+            if let Some(new) = body.get(key).and_then(Value::as_object) {
+                let on: Map<String, Value> = new.iter().filter(|(k, _)| known.iter().any(|x| x.0 == *k)).map(|(k, v)| (k.clone(), json!(truthy(v)))).collect();
+                change.insert(key.into(), Value::Object(on));
+            }
         }
         for side in SIDES {
             // (typed here when there's no GFX Engine; its Global fills them in otherwise)
@@ -217,9 +237,6 @@ impl App {
                 change.insert(side.into(), Value::Object(new));
             }
         }
-        if let Some(v) = body.get("timeout_stops_clock") {
-            change.insert("timeout_stops_clock".into(), json!(truthy(v)));
-        }
         self.config.update(&Value::Object(change)).map_err(|e| e.to_string())?;
         self.changed();
         Ok(())
@@ -228,7 +245,7 @@ impl App {
     // --- what the pages see -----------------------------------------------------
 
     fn port(&self) -> u16 {
-        self.server.lock().as_ref().map_or(config::PORT, |(s, _)| s.port)
+        self.server.lock().as_ref().map_or(self.def.port, |(s, _)| s.port)
     }
 
     fn network(&self) -> bool {
@@ -239,51 +256,36 @@ impl App {
         let (cfg, game) = {
             let g = self.game.lock(); // (held for both: see swap_sides)
             let cfg = self.config.get();
-            let v = g.view(&rules_of(&cfg), monotonic());
+            let v = g.view(&cfg["rules"], monotonic());
             (cfg, v)
         };
         let port = self.port();
         let lan = self.network().then(|| format!("http://{}:{}", scc_core::util::lan_ip(), port));
-        let presets: Vec<Value> = config::presets().iter().map(|(id, name, _)| json!({"id": id, "name": name})).collect();
+        let presets: Vec<Value> = (self.def.presets)().iter().map(|(id, name, _)| json!({"id": id, "name": name})).collect();
         let name = |side: &str, or: &str| {
             let t = &cfg[side];
             [&t["short"], &t["name"]].into_iter().find(|v| truthy(v)).cloned().unwrap_or(json!(or))
         };
         let names = json!({"left": name("left", "HOME"), "right": name("right", "AWAY")});
         json!({"config": cfg, "names": names, "game": game, "presets": presets,
-               "app": {"port": port, "lan_url": lan, "engine": self.engine.status()}})
+               "app": {"title": self.def.title, "port": port, "lan_url": lan, "engine": self.engine.status()}})
     }
 
     // --- the GFX Engine -----------------------------------------------------------
 
     pub fn engine_snapshot(&self) -> Value {
         let cfg = self.config.get();
-        let rules = rules_of(&cfg);
-        let g = self.game.lock().view(&rules, monotonic());
-        let flag = |on: bool| json!(if on { "1" } else { "" });
-        let secs = g["clock_ms"].as_i64().unwrap_or(0) / 1000;
-        let mut f = Map::new();
-        // (whole seconds: the table is sent once a second; the scorebug does its own tenths)
-        f.insert("clock".into(), json!(format!("{}:{:02}", secs / 60, secs % 60)));
-        f.insert("running".into(), flag(truthy(&g["running"])));
-        f.insert("period".into(), g["period_text"].clone());
-        f.insert("period_long".into(), g["period_long"].clone());
-        f.insert("shot".into(), if truthy(&cfg["show"]["shot"]) { g["shot"].clone() } else { json!("") });
+        let mut f = fields(&self.game.lock().view(&cfg["rules"], monotonic()));
         for s in SIDES {
             f.insert(format!("{}_team", s), cfg[s]["name"].clone());
             f.insert(format!("{}_short", s), cfg[s]["short"].clone());
-            for k in ["score", "fouls", "timeouts", "bonus"] {
-                f.insert(format!("{}_{}", s, k), g[s][k].clone());
-            }
-            f.insert(format!("{}_arrow", s), flag(g["arrow"] == s));
-            f.insert(format!("{}_timeout", s), flag(g["timeout"] == s));
         }
         // (names only, never a score: the points aren't Global's series score. The link
         // needs them to see that the engine swapped the sides.)
         let series = json!({"left": {"name": cfg["left"]["name"]}, "right": {"name": cfg["right"]["name"]}});
         json!({"fields": f, "series": series,
                "hud": {"port": self.port(), "network": self.network(),
-                       "graphics": [{"id": "scorebug", "name": "Basketball scorebug", "path": "/overlay", "kind": "overlay"}]}})
+                       "graphics": [{"id": "scorebug", "name": format!("{} scorebug", self.def.title), "path": "/overlay", "kind": "overlay"}]}})
     }
 
     /// Global's two teams (names, short names, logos, colours).
@@ -330,13 +332,13 @@ impl App {
             port,
             Arc::new(move |req: Req| match w.upgrade() {
                 Some(app) => app.handle(req),
-                None => Resp::error("Basketball stopped", 503),
+                None => Resp::error("It stopped", 503),
             }),
         )
     }
 
     pub fn start_server(self: &Arc<Self>) -> std::io::Result<u16> {
-        let port = scc_core::util::int(&self.config.key("http_port"), i64::from(config::PORT)) as u16;
+        let port = scc_core::util::int(&self.config.key("http_port"), i64::from(self.def.port)) as u16;
         let host = self.host();
         let server = self.bind(&host, port)?;
         let port = server.port;
@@ -349,7 +351,7 @@ impl App {
             }
         };
         *self.browser_watch.lock() = Some(remoteaccess::watch(watch, 2.0));
-        self.log.info(format!("Basketball running: control page http://localhost:{0}/control, scorebug http://localhost:{0}/overlay", port));
+        self.log.info(format!("{1} running: control page http://localhost:{0}/control, scorebug http://localhost:{0}/overlay", port, self.def.title));
         Ok(port)
     }
 
@@ -422,7 +424,7 @@ impl App {
         };
         let full = match file.strip_prefix("logos/") {
             Some(r) => scc_core::paths::safe_join(&self.data_dir.join("logos"), r),
-            None => scc_core::paths::safe_join(&self.web_dir, &file),
+            None => self.web.iter().find_map(|w| scc_core::paths::safe_join(w, &file)),
         };
         full.map_or_else(Resp::not_found, |f| Resp::file(&f))
     }
@@ -454,7 +456,7 @@ impl App {
 
     fn do_post(self: &Arc<Self>, req: &Req) -> Resp {
         if !scc_core::util::is_local(&req.client) {
-            return Resp::error("The game can only be run on Basketball's own PC, or from a browser with that PC's code (Settings > Browser control)", 403);
+            return Resp::error("The game can only be run on this app's own PC, or from a browser with that PC's code (Settings > Browser control)", 403);
         }
         let r = (|| -> Result<Option<Resp>, String> {
             let body = req.json()?;
@@ -488,11 +490,13 @@ impl App {
     }
 
     fn busy(&self) -> Option<String> {
-        self.game.lock().running(monotonic()).then(|| "a game is on".into())
+        let now = monotonic();
+        let on = self.game.lock().running(now) || self.last_act.lock().is_some_and(|t| now - t < QUIET_SECS);
+        on.then(|| "a game is on".into())
     }
 }
 
-/// What the app keeps of a running Basketball.
+/// What the app keeps of a running sport.
 pub struct Part {
     pub app: Arc<App>,
 }
@@ -511,7 +515,7 @@ impl scc_core::part::PartApp for Part {
         self.app.stop();
     }
     fn perf(&self) -> Value {
-        perf::report(Some("bball"), false)
+        perf::report(Some(self.app.def.key), false)
     }
 }
 
@@ -520,7 +524,8 @@ mod tests {
     use super::*;
 
     fn open(dir: &std::path::Path) -> Arc<App> {
-        App::new(config::open(&dir.join("config.json")), dir.to_path_buf(), dir.join("web"))
+        let def = crate::by_key("bball").unwrap();
+        App::new(def, def.open(&dir.join("config.json")), dir.to_path_buf(), [dir.join("web"), dir.join("shared")])
     }
 
     #[test]
@@ -535,7 +540,7 @@ mod tests {
         let b = open(dir.path());
         let g = b.state()["game"].clone();
         assert_eq!((g["left"]["score"].as_i64(), g["running"].as_bool()), (Some(3), Some(false)));
-        let ms = g["clock_ms"].as_i64().unwrap();
+        let ms = g["timers"]["clock"]["ms"].as_i64().unwrap();
         assert!((590_000..=599_700).contains(&ms), "{}", ms);
         b.stop();
     }

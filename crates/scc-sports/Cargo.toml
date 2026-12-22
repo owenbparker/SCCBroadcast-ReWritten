@@ -1,6 +1,6 @@
 [package]
-name = "scc-basketball"
-description = "Basketball: the game clock, shot clock, score, fouls and timeouts, run by hand or from Bitfocus Companion, and its scorebug"
+name = "scc-sports"
+description = "Sports: basketball, football, soccer, baseball, volleyball and hockey, run by hand or from Bitfocus Companion, and their scorebugs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -39,8 +39,13 @@ pub static PARTS: &[PartDef] = &[
     part!("eafc", "EA SPORTS FC", "game", "eafchud", "/control", 8789, "eafc.png", false, Some(scc_eafchud::start)),
     // (Rust app only: its pages are in overrides/cs2hud/web)
     part!("cs2", "Counter-Strike 2", "game", "cs2hud", "/start", 8802, "cs2.png", true, Some(scc_cs2hud::start)),
-    // (Rust app only: overrides/basketball/web. The other sports get ports 8805-8809.)
-    part!("bball", "Basketball", "sport", "basketball", "/control", 8804, "basketball.svg", false, Some(scc_basketball::start)),
+    // The sports (Rust app only: overrides/<folder>/web and overrides/sports/web).
+    part!("bball", "Basketball", "sport", "basketball", "/control", 8804, "basketball.svg", false, Some(scc_sports::basketball)),
+    part!("football", "Football", "sport", "football", "/control", 8805, "football.svg", false, Some(scc_sports::football)),
+    part!("soccer", "Soccer", "sport", "soccer", "/control", 8806, "soccer.svg", false, Some(scc_sports::soccer)),
+    part!("baseball", "Baseball", "sport", "baseball", "/control", 8807, "baseball.svg", false, Some(scc_sports::baseball)),
+    part!("volley", "Volleyball", "sport", "volleyball", "/control", 8808, "volleyball.svg", false, Some(scc_sports::volleyball)),
+    part!("hockey", "Hockey", "sport", "hockey", "/control", 8809, "hockey.svg", false, Some(scc_sports::hockey)),
     part!("builder", "HUD Builder", "tool", "hudbuilder", "/", 8800, "builder.svg", false, Some(scc_hudbuilder::start)),
     part!("stream", "Multistream", "tool", "multistream", "/", 8775, "stream.svg", false, Some(scc_multistream::start)),
 ];

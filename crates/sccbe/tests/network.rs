@@ -32,7 +32,7 @@ fn network_settings() {
     // (the sports' ports are only there on a PC that shows them)
     std::env::set_var("SCCBE_SPORTS", "0");
     let r = network::check("127.0.0.1").unwrap();
-    assert_eq!(r["results"].as_array().unwrap().len(), network::PORTS.iter().filter(|p| p.2 != "bball").count());
+    assert_eq!(r["results"].as_array().unwrap().len(), network::PORTS.iter().filter(|p| !(8804..=8809).contains(&p.0)).count());
     assert!(!network::ports_text().contains("8804"));
     std::env::set_var("SCCBE_SPORTS", "1");
     let r = network::check("127.0.0.1").unwrap();

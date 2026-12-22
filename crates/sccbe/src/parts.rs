@@ -555,7 +555,7 @@ mod tests {
         assert_eq!(
             ports,
             [("engine", 8782), ("lol", 8777), ("val", 8778), ("cod", 8780), ("rl", 8781), ("smash", 8784), ("ow", 8785),
-             ("r6", 8786), ("eafc", 8789), ("cs2", 8802), ("bball", 8804), ("builder", 8800), ("stream", 8775)]
+             ("r6", 8786), ("eafc", 8789), ("cs2", 8802), ("bball", 8804), ("football", 8805), ("soccer", 8806), ("baseball", 8807), ("volley", 8808), ("hockey", 8809), ("builder", 8800), ("stream", 8775)]
         );
         let i = by_key("val").unwrap().info();
         assert_eq!(i["status"], "off");

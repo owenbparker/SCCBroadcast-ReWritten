@@ -20,7 +20,7 @@ fn pages(key: &str) -> &'static [&'static str] {
         "cod" | "ow" | "r6" => &["/start", "/control", "/observer", "/overlay"],
         "smash" => &["/control", "/overlay"],
         "eafc" => &["/control", "/cam"],
-        "bball" => &["/control", "/overlay", "/api/state"],
+        "bball" | "football" | "soccer" | "baseball" | "volley" | "hockey" => &["/control", "/overlay", "/api/state"],
         "cs2" => &["/start", "/control", "/api/live"],
         _ => &["/"],
     }

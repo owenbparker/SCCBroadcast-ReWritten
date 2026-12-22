@@ -70,7 +70,7 @@ pub fn defaults() -> Value {
         "setup_done": false,
         "role": "control",
         "parts": {"engine": true, "builder": true, "stream": false,
-                  "lol": false, "val": false, "cod": false, "rl": false, "smash": false, "ow": false, "r6": false, "eafc": false, "cs2": false, "bball": false},
+                  "lol": false, "val": false, "cod": false, "rl": false, "smash": false, "ow": false, "r6": false, "eafc": false, "cs2": false, "bball": false, "football": false, "soccer": false, "baseball": false, "volley": false, "hockey": false},
         "control_pc": "",
         "control_pc_key": "",
         "separate_huds": false,

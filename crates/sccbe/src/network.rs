@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 /// Every port another SCC Broadcast Engine PC may use on this one: (port, what, part key or "").
-pub const PORTS: [(u16, &str, &str); 16] = [
+pub const PORTS: [(u16, &str, &str); 21] = [
     (8771, "SCC Broadcast Engine (finding PCs, run of show, browser control)", ""),
     (8782, "GFX Engine (HUDs connect here, Control, Companion, Send to engine)", "engine"),
     (8777, "League of Legends HUD", "lol"),
@@ -36,9 +36,14 @@ pub const PORTS: [(u16, &str, &str); 16] = [
     (8789, "EA SPORTS FC HUD (player cams)", "eafc"),
     (8802, "Counter-Strike 2 HUD", "cs2"),
     (8804, "Basketball", "bball"),
+    (8805, "Football", "football"),
+    (8806, "Soccer", "soccer"),
+    (8807, "Baseball", "baseball"),
+    (8808, "Volleyball", "volley"),
+    (8809, "Hockey", "hockey"),
 ];
 pub const UDP_PORT: u16 = 8783;
-pub const GAMES: [&str; 10] = ["lol", "val", "cod", "rl", "smash", "ow", "r6", "eafc", "cs2", "bball"];
+pub const GAMES: [&str; 15] = ["lol", "val", "cod", "rl", "smash", "ow", "r6", "eafc", "cs2", "bball", "football", "soccer", "baseball", "volley", "hockey"];
 pub const RULE_NAME: &str = "SCC Broadcast Engine";
 
 /// PORTS, without the parts this PC doesn't show.

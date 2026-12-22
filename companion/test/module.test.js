@@ -126,6 +126,22 @@ async function main() {
 		assert.equal(inst.presetDefs['c_bball.clock'].style.text, '$(sccbe:bball_period)\n$(sccbe:bball_clock)')
 		await run(inst, 'control', { id: 'bball.new_game', mode: 'toggle' })
 	}
+	// The other sports, if they're running: one of each kind of button, and its live text.
+	const sport = async (key, steps) => {
+		if (!inst.data.controls[`${key}.undo`] || inst.data.controls[`${key}.show_bug`].on === null) return
+		await run(inst, 'control', { id: `${key}.new_game`, mode: 'toggle' })
+		for (const [id, name, value] of steps) {
+			await run(inst, 'control', { id: `${key}.${id}`, mode: 'toggle' })
+			assert.equal(inst.values[`${key}_${name}`], value, `${key}.${id}: ${name}`)
+		}
+		await run(inst, 'control', { id: `${key}.new_game`, mode: 'toggle' })
+		console.log(`${key}: ${steps.length} buttons work`)
+	}
+	await sport('football', [['ball_left', 'down', '1ST & 10'], ['gain_4', 'down', '2ND & 6'], ['td_left', 'score_left', '6'], ['timeout_right', 'timeouts_right', '1'], ['undo', 'timeouts_right', '2']])
+	await sport('soccer', [['goal_right', 'score_right', '1'], ['added_up', 'added', '1'], ['end', 'period', 'HT'], ['end', 'period', '1ST'], ['period_next', 'clock', '45:00']])
+	await sport('baseball', [['ball', 'count', '1-0'], ['out', 'outs', '1'], ['hit_4', 'score_left', '1'], ['half_next', 'inning', 'BOT 1'], ['undo', 'inning', 'TOP 1']])
+	await sport('volley', [['point_left', 'score_left', '1'], ['serve_right', 'undo', 'serve: right'], ['timeout_left', 'timeouts_left', '1']])
+	await sport('hockey', [['penalty_right_2', 'strength', 'POWER PLAY'], ['shot_left', 'shots_left', '1'], ['goal_left', 'strength', ''], ['undo', 'strength_time', '2:00']])
 	// The run of show, if it has segments.
 	const segs = inst.data.ros.segments
 	if (segs.length > 1) {

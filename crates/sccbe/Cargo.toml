@@ -35,7 +35,7 @@ ctrlc = { version = "3.4", features = ["termination"] }
 # (each part crate is added here and in src/registry.rs)
 scc-eafchud = { path = "../scc-eafchud" }
 scc-cs2hud = { path = "../scc-cs2hud" }
-scc-basketball = { path = "../scc-basketball" }
+scc-sports = { path = "../scc-sports" }
 scc-valhud = { path = "../scc-valhud" }
 scc-codhud = { path = "../scc-codhud" }
 scc-r6hud = { path = "../scc-r6hud" }

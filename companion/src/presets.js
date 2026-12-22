@@ -26,6 +26,11 @@ const ABBR = {
 	'Smash Ultimate': 'SMASH',
 	Overwatch: 'OW',
 	Basketball: 'BBALL',
+	Football: 'FBALL',
+	Soccer: 'SOCCER',
+	Baseball: 'BASEB',
+	Volleyball: 'VOLLEY',
+	Hockey: 'HOCKEY',
 	Multistream: 'STREAM',
 	Parts: 'APP',
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="assets/icon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Basketball Control</title>
+<title>Control</title>
 <link rel="stylesheet" href="shell.css">
 <style>
   @font-face { font-family: "Inter"; src: url("fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
@@ -48,13 +48,26 @@
   button.on { background: var(--accent) !important; border-color: var(--accent) !important; color: #161006; font-weight: 700; }
   .mid { display: flex; flex-direction: column; gap: 12px; }
   .mid .clock { font-size: 104px; text-align: center; }
+  .mid .clock.long { font-size: 62px; line-height: 104px; }
   .mid .period { text-align: center; color: var(--muted); font-weight: 600; }
   #go { padding: 20px; font-size: 24px; font-weight: 800; background: var(--good) !important; color: #04140e; border: 0; }
   #go.stop { background: #d3202e !important; color: #fff; }
   .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .shotbox { display: flex; align-items: center; gap: 12px; }
-  .shotbox .num { font-size: 46px; min-width: 56px; text-align: center; color: #f0a51e; }
-  .shotbox .grid3 { flex: 1; }
+  .box { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .box > .num { font-size: 40px; min-width: 60px; text-align: center; color: #f0a51e; }
+  .box > div:last-child { flex: 1; }
+  .pen { flex-wrap: nowrap; gap: 6px; } .pen button { flex: 1; padding: 8px 2px; font-size: 13px; } .pen input { padding: 8px 6px; }
+  #spot button { white-space: nowrap; }
+  .big { font-size: 34px; text-align: center; min-height: 36px; }
+  .teambar { display: flex; gap: 8px; align-items: center; }
+  .pens { display: flex; flex-direction: column; gap: 6px; }
+  .pens div { display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--c); padding: 2px 0 2px 10px; }
+  .pens span { flex: 1; }
+  .bases { position: relative; width: 104px; height: 78px; margin: 4px auto; }
+  .bases button { position: absolute; width: 34px; height: 34px; padding: 0; transform: rotate(45deg); border-radius: 4px; }
+  .bases button:nth-child(1) { right: 6px; bottom: 8px; } .bases button:nth-child(2) { left: 35px; top: 2px; } .bases button:nth-child(3) { left: 6px; bottom: 8px; }
+  .team .pts.four { grid-template-columns: repeat(4, 1fr); } .team .pts.two { grid-template-columns: repeat(2, 1fr); }
+  .team .pts.small button { padding: 11px 4px; font-size: 14px; font-weight: 700; }
   .checks label { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; margin: 8px 0; }
   .checks input { width: 16px; height: 16px; accent-color: var(--accent); }
   .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
@@ -67,31 +80,12 @@
 <script src="appearance.js"></script>
 </head>
 <body>
-<header><h1>Basketball</h1><span id="offline">Not connected: trying again…</span></header>
+<header><h1></h1><span id="offline">Not connected: trying again…</span></header>
 <div class="layout">
 <main>
   <section class="wide" data-page="game">
-    <div class="desk">
-      <div class="team" data-side="left"></div>
-      <div class="mid">
-        <div class="period" id="period"></div>
-        <div class="clock num" id="clock"></div>
-        <button id="go"></button>
-        <div class="grid4">
-          <button data-act='{"do":"clock","adjust":-10000}'>−10 s</button><button data-act='{"do":"clock","adjust":-1000}'>−1 s</button>
-          <button data-act='{"do":"clock","adjust":1000}'>+1 s</button><button data-act='{"do":"clock","adjust":10000}'>+10 s</button>
-        </div>
-        <form class="row" id="setclock"><input id="clocktext" style="flex:1;width:auto" placeholder="Set the clock: 4:32 or 12.5" spellcheck="false" autocomplete="off"><button>Set</button></form>
-        <div class="shotbox"><span class="num" id="shot"></span>
-          <div class="grid3"><button data-act='{"do":"shot","mode":"full"}' id="sfull"></button><button data-act='{"do":"shot","mode":"short"}' id="sshort"></button><button data-act='{"do":"shot","mode":"off"}'>Off</button></div></div>
-        <div class="grid2">
-          <button data-act='{"do":"period","delta":-1}'>◀ Period back</button><button data-act='{"do":"period","delta":1}'>Next period ▶</button>
-          <button data-act='{"do":"undo"}' id="undo"></button><button id="bug">Scorebug on air</button>
-        </div>
-      </div>
-      <div class="team" data-side="right"></div>
-    </div>
-    <p class="note">Keys: <kbd>Space</kbd> clock · <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> left +1 +2 +3 · <kbd>I</kbd> <kbd>O</kbd> <kbd>P</kbd> right +1 +2 +3 · <kbd>A</kbd> / <kbd>L</kbd> foul left / right · <kbd>F</kbd> <kbd>G</kbd> shot clock full / short · <kbd>Z</kbd> undo. Undo never moves a running clock.</p>
+    <div class="desk"><div class="team" data-side="left"></div><div class="mid"></div><div class="team" data-side="right"></div></div>
+    <p class="note" id="keys"></p>
   </section>
   <section data-page="game">
     <h2>Scorebug</h2>
@@ -99,7 +93,7 @@
   </section>
   <section data-page="game">
     <h2>New game</h2>
-    <p class="note" style="margin:0 0 10px">0-0, period 1, full clocks and timeouts. Undo brings the old game back.</p>
+    <p class="note" style="margin:0 0 10px">Everything back to the start. Undo brings the old game back.</p>
     <button id="newgame">Start a new game</button>
   </section>
 
@@ -111,8 +105,7 @@
   <section data-page="setup" class="checks">
     <h2>On the scorebug</h2>
     <div id="shows"></div>
-    <h2 style="margin-top:18px">Timeouts</h2>
-    <label><input type="checkbox" id="tostop"> Calling a timeout stops the clock</label>
+    <div id="options"></div>
   </section>
   <section class="wide" data-page="setup">
     <h2>Rules</h2>
@@ -131,10 +124,11 @@
 </main>
 </div>
 <div id="say" hidden></div>
-<script>window.SHELL = {"app": "Basketball", "logo": "assets/icon.svg", "pages": [{"id": "game", "label": "Game", "icon": "live"}, {"id": "setup", "label": "Setup", "icon": "settings"}, {"id": "engine", "label": "GFX Engine", "icon": "engine", "group": "Connections"}]};</script>
+<script src="live.js"></script>
+<script src="desk.js"></script>
+<script src="sport.js"></script>
+<script src="control.js"></script>
 <script src="enginelink.js"></script>
 <script src="shell.js"></script>
-<script src="live.js"></script>
-<script src="control.js"></script>
 </body>
 </html>
